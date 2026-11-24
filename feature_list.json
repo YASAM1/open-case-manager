@@ -1130,7 +1130,7 @@
       "See 3 action bubbles, each naming a matter, an action and why (e.g. 'Moved to Demand yesterday')",
       "With no API key, bubbles fall back to rule-based suggestions"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F081",

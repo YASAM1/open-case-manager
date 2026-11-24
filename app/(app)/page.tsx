@@ -1,6 +1,7 @@
 import { Panel } from "@/components/Panel";
 import { PlusIcon, SendIcon } from "@/components/icons";
 import { requireUser } from "@/lib/current-user";
+import { getSuggestions } from "@/lib/suggestions";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ function greeting(now = new Date()) {
 // Home · Chat (start), from Paper "Screens v2 · AI-native".
 export default async function HomePage() {
   const user = await requireUser();
+  const suggestions = await getSuggestions(user); // F080
   return (
     <Panel title="New chat">
       <div className="flex grow basis-0 flex-col items-center justify-center gap-7 px-14 pb-[150px]">
@@ -55,6 +57,28 @@ export default async function HomePage() {
             </button>
           </div>
         </form>
+
+        {/* F080: Paper "Suggested from your cases" — three bubbles, each naming a matter, an action and why. */}
+        {suggestions.items.length > 0 && (
+          <section aria-label="Suggested actions" className="flex w-[720px] max-w-full flex-col gap-[10px]">
+            <p className="pl-1 text-[12px] leading-4 text-faint">
+              Suggested from your cases · updated {suggestions.updatedAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+              {suggestions.source === "rules" && " · rule-based (AI unavailable)"}
+            </p>
+            <div className="flex gap-[10px]">
+              {suggestions.items.map((s) => (
+                <div key={s.id} data-suggestion={s.action} className="flex grow basis-0 flex-col gap-2 rounded-[12px] border border-line bg-panel p-[14px]">
+                  <div className="flex items-center gap-[7px]">
+                    <span className="size-[6px] shrink-0 rounded-full" style={{ backgroundColor: s.tone === "warn" ? "#B7791F" : s.tone === "danger" ? "#C2410C" : "#6F6E69" }} aria-hidden />
+                    <span className="text-[11px] font-semibold uppercase leading-[14px] tracking-[0.04em] text-faint">{s.tag}</span>
+                  </div>
+                  <span className="text-[14px] font-medium leading-5 text-ink">{s.title}</span>
+                  <span className="text-[12px] leading-[17px] text-muted">{s.reason}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </Panel>
   );
