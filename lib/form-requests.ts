@@ -40,3 +40,22 @@ export function markOpened(requestId: string) {
   db.update(schema.formRequest).set({ status: "opened", openedAt: new Date(), updatedAt: new Date() })
     .where(and(eq(schema.formRequest.id, requestId), eq(schema.formRequest.status, "sent"))).run();
 }
+
+export const REQUEST_STATUSES = ["sent", "opened", "started", "completed"] as const;
+export type RequestStatus = (typeof REQUEST_STATUSES)[number];
+
+// /requests (F070): every request with what it's for, newest first, plus counts per status.
+export function listRequests(status?: RequestStatus) {
+  const rows = db.select({
+    req: schema.formRequest, formTitle: schema.intakeForm.title, by: schema.user.name,
+    matterName: schema.matter.name, matterNumber: schema.matter.number, leadFirst: schema.lead.firstName, leadLast: schema.lead.lastName,
+  })
+    .from(schema.formRequest)
+    .innerJoin(schema.intakeForm, eq(schema.intakeForm.id, schema.formRequest.formId))
+    .innerJoin(schema.user, eq(schema.user.id, schema.formRequest.createdById))
+    .leftJoin(schema.matter, eq(schema.matter.id, schema.formRequest.matterId))
+    .leftJoin(schema.lead, eq(schema.lead.id, schema.formRequest.leadId))
+    .orderBy(desc(schema.formRequest.createdAt)).all();
+  const counts = Object.fromEntries(REQUEST_STATUSES.map((s) => [s, rows.filter((r) => r.req.status === s).length])) as Record<RequestStatus, number>;
+  return { rows: status ? rows.filter((r) => r.req.status === status) : rows, counts, total: rows.length };
+}

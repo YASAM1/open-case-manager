@@ -989,7 +989,7 @@
       "The linked lead or matter shows the answers and the request is Completed",
       "Open /requests and see Sent, Opened, Started and Completed requests with filters"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F071",

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import FormLinkButton from "@/components/FormLinkButton";
-import { btnPrimary } from "@/components/ui";
+import { btnPrimary, btnSecondary } from "@/components/ui";
 import { requireUser } from "@/lib/current-user";
 import { formatDate } from "@/lib/format";
 import { listForms } from "@/lib/forms";
@@ -18,7 +18,7 @@ export default async function FormsPage() {
   return (
     <Panel title="Forms">
       <Content>
-        <PageHeader title="Forms" subtitle={`${forms.length} intake ${forms.length === 1 ? "form" : "forms"} · public links create leads`} actions={<Link href="/forms/new" className={btnPrimary}>+ New form</Link>} />
+        <PageHeader title="Forms" subtitle={`${forms.length} intake ${forms.length === 1 ? "form" : "forms"} · public links create leads`} actions={<div className="flex gap-2"><Link href="/requests" className={btnSecondary}>Requests</Link><Link href="/forms/new" className={btnPrimary}>+ New form</Link></div>} />
         {forms.length === 0 ? (
           <p className="text-[13px] text-faint">No forms yet.</p>
         ) : (

@@ -173,7 +173,8 @@ export async function submitIntake(token: string, _prev: IntakeState, fd: FormDa
   return { ok: true, attempt: Date.now() };
 }
 
-// F067: a client answers a form request. The answers are saved on the request's matter (no new lead).
+// F067/F070: a client answers a form request. The answers are saved on the request's lead or matter (no new lead),
+// the request is marked Completed, and empty fields on that record are filled in.
 export async function submitRequest(token: string, _prev: IntakeState, fd: FormData): Promise<IntakeState> {
   const found = getPublicRequest(token);
   if (!found) return { errors: { form: "This link is no longer available." }, attempt: Date.now() };
@@ -189,13 +190,45 @@ export async function submitRequest(token: string, _prev: IntakeState, fd: FormD
       id: submissionId, formId: form.id, matterId: request.matterId, leadId: request.leadId, requestId: request.id,
       answers: JSON.stringify(answers), files: JSON.stringify(stored), ipHash: hash,
     }).run();
-    tx.update(schema.formRequest).set({ submissionId, updatedAt: new Date() }).where(eq(schema.formRequest.id, request.id)).run();
-    if (request.matterId) {
-      tx.insert(schema.auditLog).values({
-        userId: null, userName: "Public form", action: "create", entityType: "form_request", entityId: request.id,
-        summary: `Client submitted “${form.title}” for ${m?.number ?? "matter"}${stored.length ? ` with ${stored.length} file(s)` : ""}`,
-      }).run();
+    const now = new Date();
+    // F070: the request is Completed, and the answers fill gaps on the linked record (never overwrite).
+    tx.update(schema.formRequest).set({
+      submissionId, status: "completed", completedAt: now, draft: null,
+      openedAt: request.openedAt ?? now, startedAt: request.startedAt ?? now, updatedAt: now,
+    }).where(eq(schema.formRequest.id, request.id)).run();
+    const val = (t: keyof typeof MAP_TARGETS) => answers.find((a) => a.mapTo === t)?.value || "";
+    const filled: string[] = [];
+    if (request.leadId) {
+      const l = tx.select().from(schema.lead).where(eq(schema.lead.id, request.leadId)).get();
+      if (l) {
+        const set: Partial<typeof schema.lead.$inferInsert> = {};
+        if (!l.email && val("email")) { set.email = val("email"); filled.push("email"); }
+        if (!l.phone && val("phone")) { set.phone = val("phone"); filled.push("phone"); }
+        if (!l.referralSource && val("referralSource")) { set.referralSource = val("referralSource"); filled.push("source"); }
+        if (!l.referredBy && val("referredBy")) { set.referredBy = val("referredBy"); filled.push("referred by"); }
+        if (Object.keys(set).length) tx.update(schema.lead).set({ ...set, updatedAt: now }).where(eq(schema.lead.id, l.id)).run();
+      }
     }
+    if (request.matterId) {
+      const mm = tx.select().from(schema.matter).where(eq(schema.matter.id, request.matterId)).get();
+      if (mm && !mm.incidentDate && val("incidentDate")) {
+        tx.update(schema.matter).set({ incidentDate: val("incidentDate"), updatedAt: now }).where(eq(schema.matter.id, mm.id)).run();
+        filled.push("incident date");
+      }
+      const primary = tx.select({ id: schema.contact.id, email: schema.contact.email, phone: schema.contact.phone })
+        .from(schema.matterClient).innerJoin(schema.contact, eq(schema.contact.id, schema.matterClient.contactId))
+        .where(and(eq(schema.matterClient.matterId, request.matterId), eq(schema.matterClient.isPrimary, true))).get();
+      if (primary) {
+        const set: Partial<typeof schema.contact.$inferInsert> = {};
+        if (!primary.email && val("email")) { set.email = val("email"); filled.push("client email"); }
+        if (!primary.phone && val("phone")) { set.phone = val("phone"); filled.push("client phone"); }
+        if (Object.keys(set).length) tx.update(schema.contact).set(set).where(eq(schema.contact.id, primary.id)).run();
+      }
+    }
+    tx.insert(schema.auditLog).values({
+      userId: null, userName: "Public form", action: "create", entityType: request.leadId ? "lead" : "form_request", entityId: request.leadId ?? request.id,
+      summary: `Client completed “${form.title}”${m ? ` for ${m.number}` : ""}${stored.length ? ` with ${stored.length} file(s)` : ""}${filled.length ? `; filled ${filled.join(", ")}` : ""}`,
+    }).run();
   });
   after(() => analyzeSubmission(submissionId)); // F116: summarize + flag, display only
   return { ok: true, attempt: Date.now() };
