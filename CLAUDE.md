@@ -57,6 +57,8 @@ Every feature has `id`, `milestone`, `category`, `description`, `steps`, `passes
   Paper tools (`get_jsx`, `get_computed_styles`). Never guess from screenshots.
 - **Build from the page "Screens v2 · AI-native"** (the approved designs). Ignore every other page, including
   any screens drawn earlier in this session (for example a "Rehearsal scratch" page); those are demos only.
+  For screens v2 doesn't have yet (Matters, Leads, Matter detail, forms, board), extend the v2 shell: same sidebar,
+  page header, tokens, table and button styles, read with `get_jsx`. Don't stop to ask about this.
 - Clean, calm, professional. No gradients for decoration, no emoji icons. Use one accent color (evergreen)
   for UI. Charts may also use the channel colors from the Paper file (slate blue, amber, stone).
 - Billable-hours and utilization views count attorneys only (partners and associates), never paralegals.
