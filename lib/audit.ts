@@ -10,7 +10,7 @@ export function audit(
   tx: Tx | typeof db,
   who: CurrentUser,
   action: AuditAction,
-  entityType: "matter" | "lead" | "contact" | "matter_person" | "conflict_check" | "referral_source",
+  entityType: "matter" | "lead" | "contact" | "matter_person" | "conflict_check" | "referral_source" | "intake_form",
   entityId: string,
   summary: string,
 ) {

@@ -894,7 +894,7 @@
       "Add fields: text, email, phone, date, dropdown, long text, file upload",
       "Save and see the form in /forms"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F063",

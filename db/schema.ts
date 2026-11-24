@@ -147,6 +147,17 @@ export const automationRun = sqliteTable(
   (t) => [index("automation_run_matter_idx").on(t.matterId)],
 );
 
+// Intake forms built in /forms (F062). Fields are JSON (see lib/forms.ts).
+export const intakeForm = sqliteTable("intake_form", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  intro: text("intro"),
+  fields: text("fields").notNull(), // JSON FormField[]
+  createdById: text("created_by_id").notNull().references(() => user.id),
+  archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
+  ...timestamps,
+});
+
 // Personal Injury demand and offer history (F124).
 export const negotiationEntry = sqliteTable(
   "negotiation_entry",

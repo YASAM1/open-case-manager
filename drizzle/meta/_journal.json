@@ -71,6 +71,13 @@
       "when": 1795496845730,
       "tag": "0009_redundant_photon",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1795497124284,
+      "tag": "0010_even_luminals",
+      "breakpoints": true
     }
   ]
 }
