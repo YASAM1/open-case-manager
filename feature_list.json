@@ -531,7 +531,7 @@
       "The public intake form dropdown shows the same options",
       "The dashboard counts the converted matter once, under its referral source"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F123",
