@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F117** (2026-11-23): Matter numbers from an only-increasing per-prefix/year counter (lib/matter-number.ts, built in F004); edit form shows the number disabled and the action never reads it. Verified in Chrome: PI-26-042, FL-26-118, PI-26-043 on list + detail; forged number on edit ignored.
 - **F017** (2026-11-23): "Someone already on file" mode links an existing contact; per-row Edit (shared contact + this role) and Remove (this matter only), all audited. Verified in Chrome: Dale Ortiz on Okonkwo + Rivera, phone edit showed on both, removal from Rivera left Okonkwo.
 - **F016** (2026-11-23): Role list comes from PERSON_ROLES (6 roles), enforced by a zod enum. Verified in Chrome: dialog dropdown lists exactly the six roles.
 - **F015** (2026-11-23): People section on the matter page + "Add person" on-page dialog (name, role, org, email, phone) -> contact + matter_person link + audit. Verified in Chrome: Jordan Pike / Opposing counsel on Okonkwo after reload.
