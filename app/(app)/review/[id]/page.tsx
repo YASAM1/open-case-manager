@@ -6,22 +6,22 @@ import { PageHeader, Content, Panel } from "@/components/Panel";
 import { btnSecondary } from "@/components/ui";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/current-user";
-import { loadDemandLetter } from "@/lib/demand-letter/load";
-import { draftBannerMarkdown } from "@/lib/demand-letter/markdown";
+import { countBlanks } from "@/lib/demand-letter/doc";
+import { loadLetter } from "@/lib/demand-letter/load";
 
 export const dynamic = "force-dynamic";
 
-// Letter preview and editor: the demand letter rendered from Markdown inside the app, editable, with the same downloads.
+// The demand letter as an editable page (word-processor style), with PDF, Word and Markdown downloads.
 export default async function LetterPreviewPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireUser();
   const { id } = await params;
-  const loaded = loadDemandLetter(id);
+  const loaded = loadLetter(id);
   if (!loaded) notFound();
   const d = db.select({ matterId: schema.aiDraft.matterId, status: schema.aiDraft.status, editedAt: schema.aiDraft.letterEditedAt, editedById: schema.aiDraft.letterEditedById })
     .from(schema.aiDraft).where(eq(schema.aiDraft.id, id)).get()!;
   const m = db.select({ number: schema.matter.number, name: schema.matter.name }).from(schema.matter).where(eq(schema.matter.id, d.matterId)).get()!;
   const editor = d.editedById ? db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, d.editedById)).get() : null;
-  const blanks = (loaded.markdown.match(/`\[[^\]]+\]`/g) ?? []).length;
+  const blanks = countBlanks(loaded.doc);
   const approved = d.status === "approved";
   const editable = d.status === "needs_review" || approved;
   const canEdit = editable && !(approved && me.role === "paralegal");
@@ -45,8 +45,9 @@ export default async function LetterPreviewPage({ params }: { params: Promise<{ 
         <LetterEditor
           key={`${loaded.edited}-${d.editedAt?.getTime() ?? 0}`}
           draftId={id}
-          markdown={loaded.markdown}
-          banner={draftBannerMarkdown(loaded.letter.draftBanner)}
+          doc={loaded.doc}
+          banner={loaded.meta.draftBanner}
+          firm={loaded.meta.firm}
           canEdit={canEdit}
           edited={loaded.edited}
           lockedReason={!editable ? undefined : approved && !canEdit ? "Approved · only an attorney or admin can change it." : undefined}

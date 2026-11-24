@@ -45,3 +45,21 @@ body {
   font-synthesis: none;
   overflow-wrap: anywhere;
 }
+
+/* Demand letter document (in-app word-processor editor). Matches the PDF/Word layout. */
+.letter-doc .ProseMirror { outline: none; font-size: 14.5px; line-height: 1.85; color: var(--color-ink); min-height: 200px; }
+.letter-doc p { margin: 0 0 14px; }
+.letter-doc p[data-indent="1"], .letter-doc h2[data-indent="1"], .letter-doc h3[data-indent="1"] { margin-left: 50%; margin-bottom: 4px; text-align: left; }
+.letter-doc h2 { margin: 26px 0 12px; text-align: center; font-size: 14.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.letter-doc h3 { margin: 26px 0 12px; font-size: 14.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; white-space: pre-wrap; }
+.letter-doc strong { font-weight: 700; }
+.letter-doc mark { background: var(--color-note); color: #9A5B00; border-radius: 3px; padding: 0 2px; }
+.letter-doc ul { list-style: disc; margin: 0 0 14px 40px; }
+.letter-doc ol { list-style: decimal; margin: 0 0 14px 40px; }
+.letter-doc li p { margin: 0 0 4px; }
+.letter-doc table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 13.5px; table-layout: fixed; }
+.letter-doc th, .letter-doc td { border: 1px solid var(--color-ink); padding: 6px 10px; vertical-align: top; position: relative; }
+.letter-doc th { background: #D9D9D9; font-weight: 700; }
+.letter-doc th p, .letter-doc td p { margin: 0; line-height: 1.6; }
+.letter-doc .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgb(30 91 71 / 0.12); pointer-events: none; }
+.letter-doc[data-editing="true"] .ProseMirror { caret-color: var(--color-primary); }

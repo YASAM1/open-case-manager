@@ -1,69 +1,57 @@
-import { runs, type DemandLetter, type LetterBlock } from "./model";
+import { has, type Block, type Inline, type LetterDoc } from "./doc";
+import type { LetterMeta } from "./load";
 
-// Markdown writer: same letter model as the PDF and DOCX. Conventions the in-app preview styles:
-//   # = letterhead · #### = confidentiality heading · ## = centered section heading · ### = numbered damages heading
-//   `[BLANK]` = a blank to fill (highlighted) · > block = signature (right half)
+// Markdown download: the same letter document as the PDF and Word files, as plain Markdown text.
+// Highlighted blanks become `[BLANK]` code spans so they stand out in any Markdown viewer.
 const esc = (s: string) => s.replace(/([\\`*_{}[\]<>#|~])/g, "\\$1");
 
-function inline(text: string, bold: string[] = []) {
-  // Consecutive bold runs (which may include a `[BLANK]`) share one **…** so the whole phrase stays bold.
-  const groups: { bold: boolean; md: string }[] = [];
-  for (const p of runs(text, bold)) {
-    const md = p.blank ? `\`${p.text}\`` : esc(p.text);
-    const last = groups[groups.length - 1];
-    if (last && last.bold === p.bold) last.md += md; else groups.push({ bold: p.bold, md });
-  }
-  return groups.map((g) => {
-    if (!g.bold) return g.md;
-    const lead = g.md.match(/^\s*/)![0], trail = g.md.match(/\s*$/)![0];
-    return `${lead}**${g.md.trim()}**${trail}`;
+function inline(content: Inline[] = []): string {
+  return content.map((n) => {
+    if (n.type === "hardBreak") return "  \n";
+    if (has(n, "highlight")) return `\`${n.text.trim()}\``;
+    const lead = n.text.match(/^\s*/)![0], trail = n.text.match(/\s*$/)![0], core = n.text.trim();
+    if (!core) return n.text;
+    let t = esc(core);
+    if (has(n, "italic")) t = `*${t}*`;
+    if (has(n, "bold")) t = `**${t}**`;
+    return `${lead}${t}${trail}`;
   }).join("");
 }
 
-function block(b: LetterBlock): string {
+function block(b: Block): string {
   switch (b.type) {
-    case "heading": return `## ${esc(b.text.replace(/:$/, ""))}`;
-    case "numbered": return `### ${b.n}. ${esc(b.text)}`;
-    case "paragraph": return inline(b.text, b.boldSpans);
-    case "bullets": return b.items.map((i) => `- ${inline(i)}`).join("\n");
+    case "paragraph": return b.attrs?.indent ? inline(b.content).split("\n").map((l) => `> ${l}`).join("\n") : inline(b.content);
+    case "heading": return `${b.attrs.level === 2 ? "##" : "###"} ${inline(b.content).replace(/\s*\n\s*/g, " ")}`;
+    case "bulletList": case "orderedList":
+      return b.content.map((li, i) => `${b.type === "orderedList" ? `${(b.attrs?.start ?? 1) + i}.` : "-"} ${li.content.map((p) => inline(p.content)).join(" ")}`).join("\n");
     case "table": {
-      const row = (cells: string[]) => `| ${cells.map((c) => inline(c)).join(" | ")} |`;
-      return [
-        row(b.columns),
-        `| --- | ${b.columns.slice(1).map(() => "---:").join(" | ")} |`,
-        ...b.rows.map(row),
-        ...(b.totalLabel || b.total ? [`| **${esc(b.totalLabel ?? "")}** | ${b.columns.slice(2).map(() => " |").join("")} **${inline(b.total ?? "")}** |`] : []),
-        ...(b.note ? ["", `*${esc(b.note)}*`] : []),
-      ].join("\n");
+      const rows = b.content.map((r) => r.content.flatMap((c) => [c.content.map((p) => inline(p.content)).join(" ").replace(/\|/g, "\\|"), ...Array((c.attrs?.colspan ?? 1) - 1).fill("")]));
+      const n = Math.max(...rows.map((r) => r.length));
+      const line = (r: string[]) => `| ${[...r, ...Array(n - r.length).fill("")].join(" | ")} |`;
+      return [line(rows[0]), `| ${Array(n).fill("---").join(" | ")} |`, ...rows.slice(1).map(line)].join("\n");
     }
   }
 }
 
-export const draftBannerMarkdown = (banner: string | null) => (banner ? `> **${esc(banner.toUpperCase())}**\n\n` : "");
-
-// The letter body (no draft banner): what the in-app editor edits and saves.
-export function renderDemandMarkdown(l: DemandLetter, { banner = true }: { banner?: boolean } = {}): string {
-  const br = (lines: string[]) => lines.map((x) => inline(x)).join("  \n");
+export function renderLetterMarkdown(meta: LetterMeta, letter: LetterDoc): string {
+  // Consecutive signature-column paragraphs join into one quoted block.
+  const chunks: string[] = [];
+  let prevSig = false;
+  for (const b of letter.content) {
+    const sig = b.type === "paragraph" && !!b.attrs?.indent;
+    if (sig && prevSig) chunks[chunks.length - 1] += `\n>\n${block(b)}`;
+    else chunks.push(block(b));
+    prevSig = sig;
+  }
   return [
-    ...(banner && l.draftBanner ? [`> **${esc(l.draftBanner.toUpperCase())}**`, ""] : []),
-    `# ${esc(l.firm.name)}`,
+    ...(meta.draftBanner ? [`> **${esc(meta.draftBanner.toUpperCase())}**`, ""] : []),
+    `# ${esc(meta.firm.name)}`,
     "",
-    esc(l.date),
-    "",
-    [...l.delivery.map((d) => { const [label, ...rest] = d.split(":"); return `***${esc(label)}:*** ${inline(rest.join(":").trim())}`; }), ...l.recipient.map((r) => inline(r))].join("  \n"),
-    "",
-    `#### ${esc(l.confidentiality)}`,
-    "",
-    `**Re:** ${inline(`${l.re.bold}${l.re.rest}`, [l.re.bold])}`,
-    "",
-    inline(l.salutation),
-    "",
-    ...l.blocks.flatMap((b) => [block(b), ""]),
-    `> ${esc(l.signature.closing)}  \n> **${esc(l.signature.firm)}**  \n> */s/ ${esc(l.signature.attorney)}*  \n> ${esc(l.signature.attorney)}  \n> ${br(l.signature.lines).split("  \n").join("  \n> ")}  \n>  \n> **${esc(l.signature.role)}**`,
+    chunks.join("\n\n"),
     "",
     "---",
     "",
-    `*${esc(`${l.firm.addressLines.join(", ")} · ${l.firm.phone} · ${l.firm.website}`)}*`,
+    `*${esc(`${meta.firm.addressLines.join(", ")} · ${meta.firm.phone} · ${meta.firm.website}`)}*`,
     "",
   ].join("\n");
 }

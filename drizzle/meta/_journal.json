@@ -113,6 +113,20 @@
       "when": 1795548945529,
       "tag": "0015_bored_scalphunter",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1795549532980,
+      "tag": "0016_bouncy_colossus",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1795549533308,
+      "tag": "0017_flat_blazing_skull",
+      "breakpoints": true
     }
   ]
 }

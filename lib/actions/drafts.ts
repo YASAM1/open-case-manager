@@ -7,6 +7,7 @@ import { db, schema } from "@/db";
 import type { DraftContent } from "@/lib/ai/steps";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/current-user";
+import { sanitizeDoc } from "@/lib/demand-letter/doc";
 
 export type DraftResult = { ok: true } | { ok: false; error: string };
 
@@ -77,12 +78,7 @@ export async function rejectDraft(draftId: string, note: string): Promise<DraftR
   return { ok: true };
 }
 
-// ── Demand letter editing (in-app Markdown editor) ──────────────────────────────────────────────
-const letterSchema = z.object({
-  draftId: z.string().min(1),
-  markdown: z.string().max(60000, "The letter is too long (60,000 characters max).").refine((s) => s.trim().length > 0, "The letter is empty."),
-});
-
+// ── Demand letter editing (in-app word-processor editor) ───────────────────────────────────────
 // Who may change the letter: anyone signed in while it's a draft; once approved, attorneys and admins only.
 function letterDraftFor(draftId: string, role: string): { ok: true; draft: typeof schema.aiDraft.$inferSelect } | { ok: false; error: string } {
   const d = db.select().from(schema.aiDraft).where(eq(schema.aiDraft.id, draftId)).get();
@@ -91,20 +87,25 @@ function letterDraftFor(draftId: string, role: string): { ok: true; draft: typeo
   return { ok: true, draft: d };
 }
 
-export async function saveLetter(draftId: string, markdown: string): Promise<DraftResult> {
+// Save the edited letter. The browser sends the editor's document; it's rebuilt from scratch on the server
+// (sanitizeDoc) so only letter text and formatting are stored.
+export async function saveLetter(draftId: string, docJson: string): Promise<DraftResult> {
   const me = await requireUser();
-  const input = letterSchema.safeParse({ draftId, markdown });
-  if (!input.success) return { ok: false, error: input.error.issues[0]?.message ?? "Check the letter." };
+  if (typeof draftId !== "string" || !draftId) return { ok: false, error: "This letter can't be edited." };
+  if (typeof docJson !== "string" || docJson.length > 1_000_000) return { ok: false, error: "The letter is too long." };
+  let parsed: unknown;
+  try { parsed = JSON.parse(docJson); } catch { return { ok: false, error: "The letter couldn't be read. Try again." }; }
+  const clean = sanitizeDoc(parsed);
+  if (!clean.ok) return clean;
   const found = letterDraftFor(draftId, me.role);
   if (!found.ok) return found;
   const d = found.draft;
-  // The draft banner follows approval status, so a pasted banner line is dropped rather than saved.
-  const body = input.data.markdown.replace(/\r\n/g, "\n").replace(/^\s*>\s*\*\*DRAFT ·[^\n]*\n+/, "");
-  if (body === d.letterMarkdown) return { ok: true };
+  const body = JSON.stringify(clean.doc);
+  if (body === d.letterDoc) return { ok: true };
   const m = db.select({ number: schema.matter.number }).from(schema.matter).where(eq(schema.matter.id, d.matterId)).get();
 
   db.transaction((tx) => {
-    tx.update(schema.aiDraft).set({ letterMarkdown: body, letterEditedById: me.id, letterEditedAt: new Date(), updatedAt: new Date() }).where(eq(schema.aiDraft.id, draftId)).run();
+    tx.update(schema.aiDraft).set({ letterDoc: body, letterEditedById: me.id, letterEditedAt: new Date(), updatedAt: new Date() }).where(eq(schema.aiDraft.id, draftId)).run();
     audit(tx, me, "update", "matter", d.matterId, `Edited the demand letter for ${m?.number ?? "matter"} ("${d.title}"${d.status === "approved" ? ", after approval" : ""})`);
   });
   revalidatePath(`/review/${draftId}`);
@@ -118,10 +119,10 @@ export async function restoreGeneratedLetter(draftId: string): Promise<DraftResu
   const found = letterDraftFor(draftId, me.role);
   if (!found.ok) return found;
   const d = found.draft;
-  if (!d.letterMarkdown) return { ok: true };
+  if (!d.letterDoc) return { ok: true };
   const m = db.select({ number: schema.matter.number }).from(schema.matter).where(eq(schema.matter.id, d.matterId)).get();
   db.transaction((tx) => {
-    tx.update(schema.aiDraft).set({ letterMarkdown: null, letterEditedById: null, letterEditedAt: null, updatedAt: new Date() }).where(eq(schema.aiDraft.id, draftId)).run();
+    tx.update(schema.aiDraft).set({ letterDoc: null, letterEditedById: null, letterEditedAt: null, updatedAt: new Date() }).where(eq(schema.aiDraft.id, draftId)).run();
     audit(tx, me, "update", "matter", d.matterId, `Restored the generated demand letter for ${m?.number ?? "matter"} ("${d.title}"), discarding edits`);
   });
   revalidatePath(`/review/${draftId}`);

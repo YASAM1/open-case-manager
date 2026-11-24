@@ -248,8 +248,9 @@ export const aiDraft = sqliteTable(
     reviewedById: text("reviewed_by_id").references(() => user.id),
     reviewedAt: integer("reviewed_at", { mode: "timestamp_ms" }),
     reviewNote: text("review_note"),
-    // Human-edited demand letter (Markdown). When set, the preview and every export use it instead of the generated letter.
-    letterMarkdown: text("letter_markdown"),
+    // Demand letter edited in the app's word-processor editor (TipTap JSON, sanitized on save). When set, the
+    // letter page and every download (PDF, Word, Markdown) use it instead of the generated letter.
+    letterDoc: text("letter_doc"),
     letterEditedById: text("letter_edited_by_id").references(() => user.id),
     letterEditedAt: integer("letter_edited_at", { mode: "timestamp_ms" }),
     ...timestamps,

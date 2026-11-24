@@ -1,0 +1,1 @@
+ALTER TABLE `ai_draft` DROP COLUMN `letter_markdown`;
