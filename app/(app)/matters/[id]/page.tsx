@@ -124,6 +124,36 @@ export default async function MatterPage({
         ) : (
         <div className="flex items-start gap-12">
           <div className="flex min-w-0 grow flex-col gap-8">
+            {/* F038: the next 3 open tasks by due date, with owners. */}
+            <section aria-label="What needs to be done next" className="flex flex-col gap-2 rounded-[12px] border border-line bg-card-soft px-[18px] py-4">
+              <div className="flex items-center gap-2">
+                <h2 className="grow text-[14px] font-semibold leading-[18px] text-ink">What needs to be done next</h2>
+                {tasks.length > 3 && <span className="text-[12px] leading-4 text-muted">{tasks.length - 3} more below</span>}
+              </div>
+              {tasks.length === 0 ? (
+                <p className="text-[13px] leading-[19px] text-faint">Nothing open. Add a task or move the matter to its next stage.</p>
+              ) : (
+                <ol className="flex flex-col">
+                  {tasks.slice(0, 3).map((t, i) => {
+                    const overdue = !!t.dueDate && t.dueDate < today;
+                    return (
+                      <li key={t.id} data-next-task={t.title} className="flex min-h-10 items-center gap-3 border-b border-line-soft py-2 last:border-b-0">
+                        <span className="w-5 shrink-0 font-mono text-[12px] leading-4 text-faint">{String(i + 1).padStart(2, "0")}</span>
+                        <span className="min-w-0 grow text-[14px] font-medium leading-[18px] text-ink">{t.title}</span>
+                        <span className="flex w-[150px] shrink-0 items-center gap-2 text-[13px] text-body">
+                          {t.ownerInitials && <Avatar initials={t.ownerInitials} color={t.ownerColor ?? "#6F6E69"} />}
+                          <span className="truncate">{t.ownerName ?? "Unassigned"}</span>
+                        </span>
+                        <span className={`w-[180px] shrink-0 whitespace-nowrap text-right font-mono text-[12px] ${overdue ? "font-semibold text-danger" : "text-body"}`}>
+                          {t.dueDate ? formatDate(t.dueDate) : "No date"}{overdue ? " · overdue" : ""}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </section>
+
             <section aria-label="Case">
               <SectionTitle>Case</SectionTitle>
               <dl className="border-t border-line">

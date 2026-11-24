@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F038** (2026-11-23): 'What needs to be done next' card at the top of the matter Overview: next 3 open tasks by due date with owner avatar/name and due date (overdue in red), plus count of the rest. Verified in Chrome on Washington (PI-26-028): Nov 18, Nov 22, Nov 25 tasks listed in order with owners.
 - **F037** (2026-11-23): One-click Convert to matter: creates the matter in the first stage from the lead (name, email, phone, referral source/referred by, notes as summary), links the conflict check, runs the first-stage checklist, marks the lead Engaged; audit-logged. Verified in Chrome: Marisol Reyes -> PI-26-044 in Intake with her details; lead list shows Engaged.
 - **F036** (2026-11-23): Potential conflict blocks conversion/opening until an attorney or admin approves with a required note (server-enforced role; audit-logged). Verified in Chrome: Marisol Reyes check matched Lakeside Logistics (PI-26-035), marked Potential; as paralegal Dev Patel the button stayed disabled with no approve option; as attorney Renee Castillo an empty note was refused, then approval with a note enabled Convert.
 - **F035** (2026-11-23): Conflict record (decision, names searched, run by + when, matches, note, approval) shown in a 'Conflict check' section on the matter page; the check is linked to the matter it opened and its decision is audit-logged. Verified in Chrome: recorded Cleared with a note for Luis Delgado, converted, saw the record on PI-26-043 and the decision row in the audit log.
