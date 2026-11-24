@@ -17,7 +17,7 @@ export default function PublicFormFields({ fields, referralOptions, errors = {},
         const options = f.mapTo === "referralSource" ? referralOptions : f.options ?? [];
         return (
           <div key={f.id} className="flex flex-col gap-[6px]" data-public-field={f.type}>
-            <label htmlFor={id} className="text-[13px] font-medium leading-4 text-ink">
+            <label htmlFor={id} className="text-[12px] font-medium leading-4 text-body">
               {f.label}{f.required ? <span className="text-danger"> *</span> : <span className="font-normal text-faint"> (optional)</span>}
             </label>
             {f.type === "textarea" ? (

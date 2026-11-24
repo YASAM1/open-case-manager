@@ -929,7 +929,7 @@
       "Open the public link",
       "The layout, fonts and colors match the Paper intake form screen"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F066",
