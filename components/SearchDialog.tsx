@@ -58,14 +58,14 @@ export default function SearchDialog() {
             aria-label="Search matters, leads and people"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search matters, leads and people…"
+            placeholder="Search names, or ask in plain English…"
             className="h-12 grow bg-transparent text-[15px] outline-none placeholder:text-faint"
           />
           <kbd className="rounded-[5px] border border-line px-[6px] py-px font-mono text-[11px] text-muted">Esc</kbd>
         </form>
         <div id="search-results" className="max-h-[60vh] overflow-y-auto">
           {!res ? (
-            <p className="px-4 py-5 text-[13px] text-muted">Type at least two letters of a client, matter or person. Press Enter for all results.</p>
+            <p className="px-4 py-5 text-[13px] text-muted">Type a name, or a question like “PI matters in Demand with overdue tasks”, then press Enter.</p>
           ) : total === 0 ? (
             <p className="px-4 py-5 text-[13px] text-muted">{loading ? "Searching…" : `No matches for “${q.trim()}”.`}</p>
           ) : (

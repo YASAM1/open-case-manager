@@ -1083,7 +1083,7 @@
       "Type 'PI matters in Demand with overdue tasks'",
       "See the matching matters and a plain-English line explaining the filter used"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F078",
