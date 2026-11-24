@@ -655,7 +655,7 @@
       "Past the date it shows 'SOL passed' in red",
       "A PI matter with no incident date shows 'Incident date missing'"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F126",

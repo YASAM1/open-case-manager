@@ -48,6 +48,7 @@ export default async function EditMatterPage({ params }: { params: Promise<{ id:
           initial={{
             matterName: m.name, stage: m.stage, attorneyId: m.attorneyId, paralegalId: m.paralegalId ?? "",
             referralSource: m.referralSource ?? "", referredBy: m.referredBy ?? "", description: m.description ?? "",
+            incidentDate: m.incidentDate ?? "", governmentDefendant: m.governmentDefendant ? "on" : "",
             ...(canSetRate ? { hourlyRate: m.hourlyRateCents == null ? "" : String(m.hourlyRateCents / 100) } : {}),
           }}
         />

@@ -4,6 +4,7 @@ import { runStageAutomation } from "@/lib/automations";
 import type { CurrentUser } from "@/lib/current-user";
 import { STAGES, type CaseType } from "@/lib/domain";
 import { nextMatterNumber } from "@/lib/matter-number";
+import { suggestSol } from "@/lib/sol";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 const id = () => crypto.randomUUID();
@@ -19,6 +20,8 @@ export type NewMatter = {
   client: { firstName: string; lastName: string; phone?: string | null; email?: string | null };
   additionalClient?: { firstName: string; lastName: string } | null;
   opposingParty?: string | null;
+  incidentDate?: string | null;
+  governmentDefendant?: boolean;
   conflictCheckId: string;
   trigger: string; // shown on the first-stage automation run
 };
@@ -32,6 +35,10 @@ export function insertMatter(tx: Tx, me: CurrentUser, m: NewMatter) {
   tx.insert(schema.matter).values({
     id: matterId, number, name: m.name, caseType: m.caseType, stage, attorneyId: m.attorneyId, openedOn: today(),
     description: m.description || null, referralSource: m.referralSource || null, referredBy: m.referredBy || null,
+    incidentDate: m.incidentDate || null, governmentDefendant: !!m.governmentDefendant,
+    // F125: PI matters get a suggested SOL date that an attorney must confirm.
+    ...(m.caseType === "pi" && suggestSol(m.incidentDate, !!m.governmentDefendant)
+      ? { solDate: suggestSol(m.incidentDate, !!m.governmentDefendant), solStatus: "suggested" as const } : {}),
   }).run();
 
   const clientId = id();

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { createMatter } from "@/lib/actions/matters";
+import IncidentFields from "./IncidentFields";
 import { CASE_TYPES, CASE_TYPE_KEYS } from "@/lib/domain";
 import type { FormState, MatterFormValues } from "@/lib/validation";
 import { Field, Input, Select, btnPrimary, btnSecondary } from "./ui";
@@ -68,6 +69,8 @@ export default function MatterForm({ attorneys, conflictCheckId, defaults, sourc
         </div>
         {e.caseType && <p role="alert" className="text-[12px] leading-4 text-danger">{e.caseType}</p>}
       </fieldset>
+
+      <IncidentFields incidentDate={v.incidentDate} governmentDefendant={v.governmentDefendant} error={e.incidentDate} />
 
       <Field label="Opposing party" htmlFor="opposingParty" error={e.opposingParty} hint="Optional for now. Needed before the conflict check.">
         <Input id="opposingParty" name="opposingParty" defaultValue={v.opposingParty} error={e.opposingParty} autoComplete="off" />

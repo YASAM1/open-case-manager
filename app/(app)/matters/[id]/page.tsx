@@ -5,6 +5,11 @@ import { addMatterPerson } from "@/lib/actions/people";
 import AddPersonDialog from "@/components/AddPersonDialog";
 import AddTaskDialog from "@/components/AddTaskDialog";
 import { addKeyDate, addTask } from "@/lib/actions/tasks";
+import SolBadge from "@/components/SolBadge";
+import SolConfirmForm from "@/components/SolConfirmForm";
+import { confirmSol } from "@/lib/actions/matters";
+import { solBadge, solRuleText } from "@/lib/sol";
+import { eq } from "drizzle-orm";
 import AddKeyDateDialog from "@/components/AddKeyDateDialog";
 import { db, schema } from "@/db";
 import { ArchiveMatterButton } from "@/components/ArchiveButtons";
@@ -66,6 +71,8 @@ export default async function MatterPage({
   const completed = getCompletedTasks(m.id);
   const approvedDrafts = listDrafts(["approved"], m.id);
   const conflict = matterConflictRecord(m.id);
+  const sol = solBadge(m, today);
+  const solConfirmer = m.solConfirmedById ? db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, m.solConfirmedById)).get()?.name : null;
   const neg = m.caseType === "pi" ? getNegotiations(m.id) : null;
 
   return (
@@ -79,7 +86,10 @@ export default async function MatterPage({
     >
       <Content>
         <div className="flex flex-col gap-2">
-          <span className="font-mono text-[12px] leading-4 text-muted">{m.number}</span>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[12px] leading-4 text-muted">{m.number}</span>
+            <SolBadge badge={sol} />
+          </div>
           <PageHeader
             title={m.name}
             subtitle={[clients.map(personName).join(" & "), CASE_TYPES[m.caseType], m.stage].filter(Boolean).join(" · ")}
@@ -201,6 +211,31 @@ export default async function MatterPage({
                 {m.description && <Row label="Summary"><span className="text-body">{m.description}</span></Row>}
               </dl>
             </section>
+
+            {m.caseType === "pi" && m.stage !== CLOSED_STAGE && (
+              <section aria-label="Statute of limitations" className="flex flex-col gap-3 rounded-[12px] border border-line bg-card-soft px-[18px] py-4" data-sol-status={m.solStatus ?? "none"}>
+                <div className="flex items-center gap-2">
+                  <h2 className="grow text-[14px] font-semibold leading-[18px] text-ink">Statute of limitations</h2>
+                  {m.solStatus === "suggested" && <span className="rounded-full bg-note px-2 py-[2px] text-[11px] font-semibold leading-[14px] text-warn">Needs attorney confirmation</span>}
+                  {m.solStatus === "confirmed" && <span className="rounded-full bg-primary-soft px-2 py-[2px] text-[11px] font-semibold leading-[14px] text-primary">Confirmed</span>}
+                </div>
+                {!m.incidentDate && !m.solDate ? (
+                  <p className="text-[13px] leading-[19px] text-body">Incident date missing. Add it on the edit form to get a suggested date.</p>
+                ) : (
+                  <p className="text-[13px] leading-[19px] text-body">
+                    <span className="font-mono text-[15px] font-medium text-ink" data-sol-date={m.solDate ?? ""}>{m.solDate ? formatDate(m.solDate) : "—"}</span>
+                    {m.solStatus === "suggested" && <> · suggested: {solRuleText(m.governmentDefendant)}. Check the rules for this claim before relying on it.</>}
+                    {m.solStatus === "confirmed" && <> · confirmed by {solConfirmer ?? "an attorney"}{m.solConfirmedAt ? ` on ${formatDateTime(m.solConfirmedAt)}` : ""}</>}
+                  </p>
+                )}
+                {m.solDate && (me.role === "attorney" || me.role === "admin") && (
+                  <SolConfirmForm action={confirmSol.bind(null, m.id)} value={m.solDate} confirmed={m.solStatus === "confirmed"} />
+                )}
+                {m.solDate && me.role === "paralegal" && m.solStatus !== "confirmed" && (
+                  <p className="text-[12px] text-muted">An attorney needs to confirm this date.</p>
+                )}
+              </section>
+            )}
 
             {neg && (
               <section aria-label="Demands and offers">

@@ -48,6 +48,12 @@ export const matter = sqliteTable(
     description: text("description"),
     openedOn: text("opened_on").notNull(), // YYYY-MM-DD
     incidentDate: text("incident_date"), // YYYY-MM-DD
+    // Statute of limitations (F125): suggested from the incident date, then confirmed by an attorney.
+    governmentDefendant: integer("government_defendant", { mode: "boolean" }).notNull().default(false),
+    solDate: text("sol_date"), // YYYY-MM-DD
+    solStatus: text("sol_status", { enum: ["suggested", "confirmed"] }),
+    solConfirmedById: text("sol_confirmed_by_id"),
+    solConfirmedAt: integer("sol_confirmed_at", { mode: "timestamp_ms" }),
     hourlyRateCents: integer("hourly_rate_cents"), // billing rate; admins + attorneys only (F021)
     // Recorded when the matter moves to Closed (F123).
     outcome: text("outcome", { enum: ["settled", "verdict", "judgment", "dismissed", "withdrawn"] }),

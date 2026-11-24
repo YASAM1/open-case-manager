@@ -3,6 +3,7 @@ import { alias } from "drizzle-orm/sqlite-core";
 import { db, schema } from "@/db";
 import { CLOSED_STAGE, isStatuteDate } from "@/lib/domain";
 import type { CaseType } from "@/lib/domain";
+import { solBadge, type SolBadge } from "@/lib/sol";
 
 const { matter, matterClient, contact, user } = schema;
 
@@ -22,6 +23,7 @@ export type MatterRow = {
   clientPhone: string | null;
   extraClients: number;
   attorney: { name: string; initials: string; color: string };
+  sol: SolBadge | null; // F125
   nextDeadline: { date: string; label: string } | null;
   overdueTasks: number; // open tasks past their due date (F027)
 };
@@ -36,6 +38,7 @@ export function listOpenMatters(sort: SortKey = "opened", dir: SortDir = "desc")
     .select({
       id: matter.id, number: matter.number, name: matter.name, caseType: matter.caseType, stage: matter.stage,
       openedOn: matter.openedOn, referralSource: matter.referralSource,
+      incidentDate: matter.incidentDate, solDate: matter.solDate, solStatus: matter.solStatus,
       attorneyName: user.name, attorneyInitials: user.initials, attorneyColor: user.avatarColor,
     })
     .from(matter)
@@ -78,6 +81,7 @@ export function listOpenMatters(sort: SortKey = "opened", dir: SortDir = "desc")
       clientPhone: mine[0]?.phone ?? null,
       extraClients: Math.max(0, mine.length - 1),
       attorney: { name: r.attorneyName, initials: r.attorneyInitials, color: r.attorneyColor },
+      sol: solBadge(r, today),
       nextDeadline: next ? { date: next.date, label: next.label } : null,
       overdueTasks: overdue.filter((t) => t.matterId === r.id).length,
     };

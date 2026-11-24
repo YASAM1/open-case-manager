@@ -1,6 +1,7 @@
 // npm run seed — loads made-up sample data for Masai & Masai LLP.
 // Every person, matter and detail below is invented. It wipes and reloads the data tables.
 import { hashPassword } from "better-auth/crypto";
+import { SOL_LABEL, suggestSol } from "../lib/sol";
 import { db, schema } from "../db";
 import type { CaseType, PersonRole, ReferralSource } from "../lib/domain";
 
@@ -37,6 +38,7 @@ type SeedMatter = {
   referredBy?: string;
   openedOn: string;
   incidentDate?: string;
+  governmentDefendant?: boolean; // F125
   description: string;
   clients: Person[];
   people?: { person: string; role: PersonRole }[]; // keys into sharedPeople
@@ -77,7 +79,7 @@ const matters: SeedMatter[] = [
   {
     number: "PI-26-028", name: "Washington v. Metro Transit", caseType: "pi", stage: "Investigation",
     attorney: "u_jordan", paralegal: "u_dev", referral: "Google Ads",
-    openedOn: "2026-09-30", incidentDate: "2026-05-27",
+    openedOn: "2026-09-30", incidentDate: "2026-05-27", governmentDefendant: true,
     description: "Bus braked hard; client fell and fractured her wrist.",
     clients: [{ first: "Keisha", last: "Washington", email: "keisha.w@example.com", phone: "(555) 010-6620" }],
     people: [{ person: "metro", role: "opposing_party" }],
@@ -203,6 +205,14 @@ async function seed() {
         id: matterId, number: m.number, name: m.name, caseType: m.caseType, stage: m.stage,
         attorneyId: m.attorney, paralegalId: m.paralegal, referralSource: m.referral, referredBy: m.referredBy,
         description: m.description, openedOn: m.openedOn, incidentDate: m.incidentDate,
+        // F125: a seeded "Statute of limitations" key date counts as attorney-confirmed; otherwise suggest one.
+        governmentDefendant: !!m.governmentDefendant,
+        ...(m.caseType !== "pi" ? {} : (() => {
+          const confirmed = m.dates?.find((d) => d.label === SOL_LABEL)?.date;
+          const suggested = suggestSol(m.incidentDate, !!m.governmentDefendant);
+          return confirmed ? { solDate: confirmed, solStatus: "confirmed" as const, solConfirmedById: m.attorney, solConfirmedAt: new Date() }
+            : suggested ? { solDate: suggested, solStatus: "suggested" as const } : {};
+        })()),
         hourlyRateCents: m.caseType === "family" ? 32500 : null, // family = hourly $325; PI = contingency
       }).run();
 

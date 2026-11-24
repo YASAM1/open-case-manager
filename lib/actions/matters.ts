@@ -15,6 +15,7 @@ import { formatMoney } from "@/lib/format";
 import { z } from "zod";
 import { checkGate, getCheck } from "@/lib/conflict-checks";
 import { insertMatter } from "@/lib/matter-create";
+import { SOL_LABEL, suggestSol } from "@/lib/sol";
 import { isAllowedReferral } from "@/lib/referral-sources";
 import { findDuplicateMatter } from "@/lib/matters";
 import {
@@ -28,7 +29,7 @@ export async function createMatter(
 ): Promise<FormState<MatterFormValues>> {
   const me = await requireUser(); // signed-in staff member (any role)
   const raw = Object.fromEntries(
-    ["clientName", "additionalClientName", "clientPhone", "clientEmail", "matterName", "caseType", "opposingParty", "attorneyId", "referralSource", "referredBy"].map((k) => [k, String(formData.get(k) ?? "")]),
+    ["clientName", "additionalClientName", "clientPhone", "clientEmail", "matterName", "caseType", "opposingParty", "incidentDate", "governmentDefendant", "attorneyId", "referralSource", "referredBy"].map((k) => [k, String(formData.get(k) ?? "")]),
   ) as Record<keyof MatterFormValues, string>;
 
   const parsed = matterFormSchema.safeParse(raw);
@@ -66,6 +67,7 @@ export async function createMatter(
       client: { ...splitName(v.clientName), phone: v.clientPhone, email: v.clientEmail },
       additionalClient: v.additionalClientName ? splitName(v.additionalClientName) : null,
       opposingParty: v.opposingParty, conflictCheckId: check.id,
+      incidentDate: v.incidentDate, governmentDefendant: v.governmentDefendant,
       trigger: `New matter opened in ${STAGES[v.caseType][0]} by ${me.name}`,
     });
     audit(tx, me, "create", "matter", matterId, `Created matter ${number} · ${v.matterName} in ${stage} (conflict check ${check.decision === "cleared" ? "Cleared" : "approved"})`);
@@ -95,7 +97,7 @@ export async function updateMatter(
   const canSetRate = me.role === "admin" || me.role === "attorney";
   if (!canSetRate && formData.has("hourlyRate")) forbidden();
   const raw = Object.fromEntries(
-    ["matterName", "stage", "attorneyId", "paralegalId", "referralSource", "referredBy", "description", "hourlyRate"].map((k) => [k, String(formData.get(k) ?? "")]),
+    ["matterName", "stage", "attorneyId", "paralegalId", "referralSource", "referredBy", "description", "hourlyRate", "incidentDate", "governmentDefendant"].map((k) => [k, String(formData.get(k) ?? "")]),
   ) as Record<keyof MatterEditValues, string>;
   const parsed = matterEditSchema.safeParse(raw);
   if (!parsed.success) return { errors: fieldErrors<MatterEditValues>(parsed.error), values: raw, attempt: Date.now() };
@@ -120,13 +122,20 @@ export async function updateMatter(
     name: v.matterName, stage: v.stage, attorneyId: v.attorneyId, paralegalId: v.paralegalId || null,
     referralSource: v.referralSource || null, referredBy: v.referredBy || null, description: v.description || null,
     ...(canSetRate ? { hourlyRateCents: v.hourlyRate } : {}),
+    incidentDate: v.incidentDate || null,
+    governmentDefendant: v.governmentDefendant,
+    // F125: a new incident date or defendant type re-suggests the SOL date, which then needs confirming again.
+    ...(before.caseType === "pi" && ((v.incidentDate || null) !== before.incidentDate || v.governmentDefendant !== before.governmentDefendant)
+      ? { solDate: suggestSol(v.incidentDate, v.governmentDefendant), solStatus: suggestSol(v.incidentDate, v.governmentDefendant) ? ("suggested" as const) : null, solConfirmedById: null, solConfirmedAt: null }
+      : {}),
     // Reopening from the edit form clears the recorded outcome (F123).
     ...(before.stage === CLOSED_STAGE && v.stage !== CLOSED_STAGE ? { outcome: null, outcomeAmountCents: null, closedOn: null } : {}),
   };
   const changed = changedFields(before, next, {
     name: "name", stage: "stage", attorneyId: "attorney", paralegalId: "paralegal", referralSource: "referral source", referredBy: "referred by", description: "summary",
-    hourlyRateCents: "hourly rate",
-  }).map((f) => (f === "stage" ? `stage ${before.stage} → ${v.stage}` : f));
+    hourlyRateCents: "hourly rate", incidentDate: "incident date", governmentDefendant: "government defendant",
+    solDate: "SOL date re-suggested", solStatus: "SOL date re-suggested", solConfirmedById: "SOL date re-suggested", solConfirmedAt: "SOL date re-suggested",
+  }).filter((f, i, all) => all.indexOf(f) === i).map((f) => (f === "stage" ? `stage ${before.stage} → ${v.stage}` : f));
 
   if (changed.length) {
     const draftId = db.transaction((tx) => {
@@ -214,4 +223,31 @@ export async function moveMatterStage(matterId: string, stage: string, closing?:
   revalidatePath("/matters");
   revalidatePath(`/matters/${matterId}`);
   return { ok: true };
+}
+
+const solSchema = z.object({ solDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date.").refine((v) => !Number.isNaN(Date.parse(v)), "Choose a valid date.") });
+
+// F125: an attorney or admin confirms the suggested SOL date or sets a different one. Audit-logged, and kept as a key date.
+export async function confirmSol(matterId: string, _prev: { error?: string; attempt?: number }, fd: FormData): Promise<{ error?: string; attempt?: number }> {
+  const me = await requireUser(["attorney", "admin"]);
+  const p = solSchema.safeParse({ solDate: String(fd.get("solDate") ?? "") });
+  if (!p.success) return { error: p.error.issues[0]?.message, attempt: Date.now() };
+  const m = db.select().from(schema.matter).where(eq(schema.matter.id, matterId)).get();
+  if (!m || m.archivedAt || m.caseType !== "pi") return { error: "This matter can't take a statute date.", attempt: Date.now() };
+  const suggested = suggestSol(m.incidentDate, m.governmentDefendant);
+  const date = p.data.solDate;
+  db.transaction((tx) => {
+    tx.update(schema.matter).set({ solDate: date, solStatus: "confirmed", solConfirmedById: me.id, solConfirmedAt: new Date(), updatedAt: new Date() })
+      .where(eq(schema.matter.id, matterId)).run();
+    const key = tx.select().from(schema.keyDate).where(and(eq(schema.keyDate.matterId, matterId), eq(schema.keyDate.label, SOL_LABEL))).get();
+    if (key) tx.update(schema.keyDate).set({ date, updatedAt: new Date() }).where(eq(schema.keyDate.id, key.id)).run();
+    else tx.insert(schema.keyDate).values({ id: crypto.randomUUID(), matterId, label: SOL_LABEL, date }).run();
+    audit(tx, me, "update", "matter", matterId, suggested && date !== suggested
+      ? `Changed statute of limitations on ${m.number} to ${date} (suggested ${suggested})`
+      : `Confirmed statute of limitations on ${m.number}: ${date}`);
+  });
+  revalidatePath(`/matters/${matterId}`);
+  revalidatePath("/matters");
+  revalidatePath("/board");
+  return { attempt: Date.now() };
 }

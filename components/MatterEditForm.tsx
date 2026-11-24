@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import type { FormState, MatterEditValues } from "@/lib/validation";
+import IncidentFields from "./IncidentFields";
 import { Field, Input, Select, btnPrimary, btnSecondary, inputCls } from "./ui";
 
 type Option = { id: string; name: string };
@@ -42,6 +43,8 @@ export default function MatterEditForm({
       <Field label="Matter name" htmlFor="matterName" error={e.matterName}>
         <Input id="matterName" name="matterName" defaultValue={v.matterName} error={e.matterName} autoComplete="off" />
       </Field>
+
+      <IncidentFields incidentDate={v.incidentDate} governmentDefendant={v.governmentDefendant} error={e.incidentDate} />
 
       <Field label="Stage" htmlFor="stage" error={e.stage} hint={`${caseTypeLabel} stages`}>
         <Select id="stage" name="stage" defaultValue={v.stage} error={e.stage}>

@@ -11,6 +11,7 @@ import { CLOSED_STAGE } from "@/lib/domain";
 import CloseMatterDialog from "./CloseMatterDialog";
 import type { MatterRow } from "@/lib/matters";
 import { Avatar } from "./Avatar";
+import SolBadge from "./SolBadge";
 
 // Card style = Paper v2 Home suggestion card (white, #E7E6E3 border, 12px radius, 14px padding).
 function Card({ m }: { m: MatterRow }) {
@@ -40,6 +41,7 @@ function Card({ m }: { m: MatterRow }) {
         )}
       </div>
       <Link href={`/matters/${m.id}`} className="text-[14px] font-medium leading-5 text-ink hover:underline">{m.name}</Link>
+      {m.sol && <div><SolBadge badge={m.sol} /></div>}
       <div className="flex items-center gap-2">
         <span className="min-w-0 grow truncate text-[12px] leading-[17px] text-muted">
           {m.client}{m.extraClients > 0 ? ` +${m.extraClients}` : ""}

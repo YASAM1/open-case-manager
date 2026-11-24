@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SolBadge from "@/components/SolBadge";
 import { Avatar } from "@/components/Avatar";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { SortHeader } from "@/components/SortHeader";
@@ -59,7 +60,10 @@ export default async function MattersPage({ searchParams }: { searchParams: Prom
                 </td>
                 <td className={td}>
                   <Link href={`/matters/${r.id}`} className="font-medium hover:underline">{r.name}</Link>
-                  <div className="whitespace-nowrap font-mono text-[11px] leading-[14px] text-muted">{r.number}</div>
+                  <div className="flex items-center gap-2">
+                    <span className="whitespace-nowrap font-mono text-[11px] leading-[14px] text-muted">{r.number}</span>
+                    <SolBadge badge={r.sol} />
+                  </div>
                 </td>
                 <td className={`${td} text-body`}>{CASE_TYPES[r.caseType]}</td>
                 <td className={`${td} text-body`}>{r.stage}</td>
