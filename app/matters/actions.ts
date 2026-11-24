@@ -23,7 +23,7 @@ export async function createMatter(
 ): Promise<FormState<MatterFormValues>> {
   const me = await getCurrentUser(); // M2 replaces this with the signed-in session + role check
   const raw = Object.fromEntries(
-    ["clientName", "additionalClientName", "matterName", "caseType", "opposingParty", "attorneyId", "referralSource", "referredBy"].map((k) => [k, String(formData.get(k) ?? "")]),
+    ["clientName", "additionalClientName", "clientPhone", "clientEmail", "matterName", "caseType", "opposingParty", "attorneyId", "referralSource", "referredBy"].map((k) => [k, String(formData.get(k) ?? "")]),
   ) as Record<keyof MatterFormValues, string>;
 
   const parsed = matterFormSchema.safeParse(raw);
@@ -52,7 +52,7 @@ export async function createMatter(
     }).run();
 
     const clientId = id();
-    tx.insert(schema.contact).values({ id: clientId, ...splitName(v.clientName) }).run();
+    tx.insert(schema.contact).values({ id: clientId, ...splitName(v.clientName), phone: v.clientPhone || null, email: v.clientEmail || null }).run();
     tx.insert(schema.matterClient).values({ matterId, contactId: clientId, isPrimary: true }).run();
     if (v.additionalClientName) {
       const secondId = id();

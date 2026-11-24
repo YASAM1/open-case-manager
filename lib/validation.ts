@@ -1,13 +1,25 @@
 import { z } from "zod";
 import { CASE_TYPE_KEYS, REFERRAL_SOURCES } from "@/lib/domain";
+import { PHONE_ERROR, normalizePhone } from "@/lib/phone";
 
 // Server-side validation for every form (CLAUDE.md: validate every input with zod).
+
+// Optional phone: blank, or anything with 10 digits. Output is the standard format (F120).
+const phoneField = z
+  .string()
+  .trim()
+  .max(40, PHONE_ERROR)
+  .refine((v) => v === "" || normalizePhone(v) !== null, PHONE_ERROR)
+  .transform((v) => (v === "" ? "" : normalizePhone(v)!));
+const emailField = z.union([z.literal(""), z.string().trim().max(254).email("Enter an email like name@example.com.")]);
 const name = (label: string, max = 160) =>
   z.string().trim().min(1, `${label} is required.`).max(max, `${label} must be ${max} characters or fewer.`);
 
 export const matterFormSchema = z.object({
   clientName: name("Client name"),
   additionalClientName: z.string().trim().max(160, "Additional client name must be 160 characters or fewer."), // F119
+  clientPhone: phoneField,
+  clientEmail: emailField,
   matterName: name("Matter name", 200),
   caseType: z.enum(CASE_TYPE_KEYS as ["pi", "family"], { message: "Choose Family Law or Personal Injury." }),
   opposingParty: z.string().trim().max(160, "Opposing party must be 160 characters or fewer."),
@@ -46,8 +58,8 @@ export function splitName(full: string) {
 
 export const leadFormSchema = z.object({
   name: name("Name"),
-  email: z.union([z.literal(""), z.string().trim().max(254).email("Enter an email like name@example.com.")]),
-  phone: z.string().trim().max(40, "Phone must be 40 characters or fewer."),
+  email: emailField,
+  phone: phoneField,
   caseType: z.enum(CASE_TYPE_KEYS as ["pi", "family"], { message: "Choose Family Law or Personal Injury." }),
   referralSource: z.union([z.literal(""), z.enum(REFERRAL_SOURCES, { message: "Choose a source from the list." })]),
 });
@@ -80,8 +92,8 @@ export const personSchema = z.object({
   name: name("Name"),
   role: z.enum(["opposing_party", "opposing_counsel", "witness", "referring_attorney", "insurance_adjuster", "other"], { message: "Choose a role." }),
   organization: z.string().trim().max(160, "Organization must be 160 characters or fewer."),
-  email: z.union([z.literal(""), z.string().trim().max(254).email("Enter an email like name@example.com.")]),
-  phone: z.string().trim().max(40, "Phone must be 40 characters or fewer."),
+  email: emailField,
+  phone: phoneField,
 });
 export type PersonValues = z.input<typeof personSchema>;
 

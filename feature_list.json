@@ -254,7 +254,7 @@
       "Both show as (555) 010-XXXX on the list and detail page",
       "A phone with too few digits shows a clear validation message"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F121",

@@ -24,6 +24,15 @@ export default function MatterForm({ attorneys }: { attorneys: AttorneyOption[] 
         <Input id="clientName" name="clientName" defaultValue={v.clientName} error={e.clientName} autoComplete="off" />
       </Field>
 
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Client phone" htmlFor="clientPhone" error={e.clientPhone} hint="Any format · saved as (555) 010-1234">
+          <Input id="clientPhone" name="clientPhone" type="tel" defaultValue={v.clientPhone} error={e.clientPhone} autoComplete="off" />
+        </Field>
+        <Field label="Client email" htmlFor="clientEmail" error={e.clientEmail}>
+          <Input id="clientEmail" name="clientEmail" type="email" defaultValue={v.clientEmail} error={e.clientEmail} autoComplete="off" />
+        </Field>
+      </div>
+
       {showSecond ? (
         <Field label="Additional client name" htmlFor="additionalClientName" error={e.additionalClientName} hint="For example, a spouse who is also a client">
           <Input id="additionalClientName" name="additionalClientName" defaultValue={v.additionalClientName} error={e.additionalClientName} autoComplete="off" autoFocus={secondClient} />

@@ -17,6 +17,7 @@ export type MatterRow = {
   openedOn: string;
   referralSource: string | null;
   client: string;
+  clientPhone: string | null;
   extraClients: number;
   attorney: { name: string; initials: string; color: string };
 };
@@ -39,7 +40,7 @@ export function listOpenMatters(): MatterRow[] {
   const ids = rows.map((r) => r.id);
   const clients = ids.length
     ? db
-        .select({ matterId: matterClient.matterId, isPrimary: matterClient.isPrimary, firstName: contact.firstName, lastName: contact.lastName })
+        .select({ matterId: matterClient.matterId, isPrimary: matterClient.isPrimary, firstName: contact.firstName, lastName: contact.lastName, phone: contact.phone })
         .from(matterClient)
         .innerJoin(contact, eq(contact.id, matterClient.contactId))
         .where(and(inArray(matterClient.matterId, ids)))
@@ -52,6 +53,7 @@ export function listOpenMatters(): MatterRow[] {
       id: r.id, number: r.number, name: r.name, caseType: r.caseType, stage: r.stage, openedOn: r.openedOn,
       referralSource: r.referralSource,
       client: mine[0] ? personName(mine[0]) : "—",
+      clientPhone: mine[0]?.phone ?? null,
       extraClients: Math.max(0, mine.length - 1),
       attorney: { name: r.attorneyName, initials: r.attorneyInitials, color: r.attorneyColor },
     };

@@ -45,6 +45,7 @@ export default async function MattersPage() {
                 <td className={td}>
                   {r.client}
                   {r.extraClients > 0 && <span className="text-muted"> +{r.extraClients}</span>}
+                  {r.clientPhone && <div className="font-mono text-[11px] leading-[14px] text-muted">{r.clientPhone}</div>}
                 </td>
                 <td className={td}>
                   <Link href={`/matters/${r.id}`} className="font-medium hover:underline">{r.name}</Link>
