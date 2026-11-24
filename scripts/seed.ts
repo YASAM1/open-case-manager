@@ -5,6 +5,7 @@ import { SOL_LABEL, suggestSol } from "../lib/sol";
 import { db, schema } from "../db";
 import { seedDemoActivity } from "./seed-activity";
 import { seedDemoMarketing } from "./seed-marketing";
+import { seedDemoPerformance } from "./seed-performance";
 import type { CaseType, PersonRole, ReferralSource } from "../lib/domain";
 
 const {
@@ -22,9 +23,9 @@ if (SEED_PASSWORD.length < 12) {
 const id = () => crypto.randomUUID();
 
 const staff = [
-  { id: "u_masai", name: "Masai Brown", email: "admin@masaiandmasai.example", role: "admin", title: "Managing partner", initials: "MB", avatarColor: "#1E5B47" },
-  { id: "u_renee", name: "Renée Castillo", email: "renee.castillo@masaiandmasai.example", role: "attorney", title: "Associate · Family", initials: "RC", avatarColor: "#8A4B2E" },
-  { id: "u_jordan", name: "Jordan Mensah", email: "jordan.mensah@masaiandmasai.example", role: "attorney", title: "Associate · PI", initials: "JM", avatarColor: "#3E5F7A" },
+  { id: "u_masai", name: "Masai Brown", email: "admin@masaiandmasai.example", role: "admin", title: "Managing partner", initials: "MB", avatarColor: "#1E5B47", billableTargetHours: 120 },
+  { id: "u_renee", name: "Renée Castillo", email: "renee.castillo@masaiandmasai.example", role: "attorney", title: "Associate · Family", initials: "RC", avatarColor: "#8A4B2E", billableTargetHours: 140 },
+  { id: "u_jordan", name: "Jordan Mensah", email: "jordan.mensah@masaiandmasai.example", role: "attorney", title: "Associate · PI", initials: "JM", avatarColor: "#3E5F7A", billableTargetHours: 140 },
   { id: "u_dev", name: "Dev Patel", email: "dev.patel@masaiandmasai.example", role: "paralegal", title: "Paralegal", initials: "DP", avatarColor: "#6F6E69" },
 ] as const;
 
@@ -254,6 +255,7 @@ async function seed() {
 
   console.log(await seedDemoActivity()); // F051: a mixed Activity timeline on PI-26-019
   console.log(seedDemoMarketing()); // F085/F109: 12 months of demo ad spend
+  console.log(seedDemoPerformance()); // F093/F094: demo attorney time and invoices
   console.log(`Seeded ${staff.length} staff (sign-in password = SEED_USER_PASSWORD from .env), ${matters.length} matters and ${leads.length} leads.`);
 }
 

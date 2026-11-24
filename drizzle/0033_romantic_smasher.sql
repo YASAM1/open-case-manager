@@ -1,0 +1,1 @@
+ALTER TABLE `user` ADD `billable_target_hours` integer;

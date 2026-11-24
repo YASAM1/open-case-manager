@@ -1277,7 +1277,7 @@
       "See one row per attorney (partners and associates only, no paralegals) with those four figures for the selected month",
       "Check that the firm total row adds up the attorney rows"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F094",

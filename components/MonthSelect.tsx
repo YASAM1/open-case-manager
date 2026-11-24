@@ -3,14 +3,14 @@
 import { useRouter } from "next/navigation";
 
 // Paper v2 top-bar month control (28px, 7px radius, #E7E6E3 border).
-export default function MonthSelect({ value, options }: { value: string; options: { value: string; label: string }[] }) {
+export default function MonthSelect({ value, options, path = "/dashboard" }: { value: string; options: { value: string; label: string }[]; path?: string }) {
   const router = useRouter();
   return (
     <label className="relative flex h-7 items-center rounded-[7px] border border-line pl-[10px] pr-6">
       <span className="sr-only">Month</span>
       <select
         value={value}
-        onChange={(e) => router.push(`/dashboard?month=${e.target.value}`)}
+        onChange={(e) => router.push(`${path}?month=${e.target.value}`)}
         className="appearance-none bg-transparent text-[12px] leading-4 text-body outline-none"
       >
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}

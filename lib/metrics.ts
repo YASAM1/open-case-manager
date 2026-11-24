@@ -12,7 +12,7 @@ export function prevMonth(month: string) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
-const inMonth = (d: Date | null, month: string) => { if (!d) return false; const { start, end } = monthRange(month); return d >= start && d < end; };
+export const inMonth = (d: Date | null, month: string) => { if (!d) return false; const { start, end } = monthRange(month); return d >= start && d < end; };
 
 export function revenue(month: string) {
   const inv = db.select().from(schema.invoice).where(inArray(schema.invoice.status, ["sent", "paid"])).all();

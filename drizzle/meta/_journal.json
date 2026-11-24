@@ -232,6 +232,13 @@
       "when": 1795556067917,
       "tag": "0032_violet_terrax",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1795556913715,
+      "tag": "0033_romantic_smasher",
+      "breakpoints": true
     }
   ]
 }
