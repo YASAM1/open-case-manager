@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F023** (2026-11-23): `npm run scan` = gitleaks over full git history. Verified: 34 commits scanned, no leaks; git ls-files has no .env, data/, uploads/ or db files (only .env.example with blank secrets).
 - **F022** (2026-11-23): Stage is editable on the matter form (validated per case type; audit summary shows old → new). Admin-only /settings/audit lists when/who/action/what/record (links, or "Deleted matter"). Download/send action types are supported by audit() for M5. Verified in Chrome: Rivera Treatment → Demand appears as the newest row.
 - **F021** (2026-11-23): Hourly rate on matters (admins/attorneys see the row + edit field; a forged rate from a paralegal -> 403). Admin-only "Delete permanently" on archived matters via DELETE /api/matters/[id] (same-origin, admin + archived only, audited). Verified in Chrome as Dev Patel: no Delete, no rate, direct DELETE = 403; as admin: throwaway matter deleted + audit row.
 - **F020** (2026-11-23): Admin-only /settings/users (avatar, email, role, what the role allows); requireUser(roles) now calls forbidden() -> real 403 page (authInterrupts). Verified in Chrome as admin: 4 seeded staff covering admin, attorney, paralegal (step says three users; seed has four, matching Paper v2).

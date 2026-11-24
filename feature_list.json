@@ -339,7 +339,7 @@
       "gitleaks reports no leaks",
       "git ls-files shows no .env, data/ or uploads/ files"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F024",
