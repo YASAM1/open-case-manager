@@ -3,7 +3,7 @@ import MonthSelect from "@/components/MonthSelect";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { requireUser } from "@/lib/current-user";
 import { currentMonth, getDashboard, monthRange, recentMonths } from "@/lib/dashboard";
-import { firmMetrics } from "@/lib/metrics";
+import { costByType, firmMetrics, revenueSeries } from "@/lib/metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +40,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const { label } = monthRange(month);
   const d = getDashboard(month);
   const m = firmMetrics(month); // F085
+  const cbt = costByType(month); // F086
+  const series = revenueSeries(month);
+  const maxRev = Math.max(1, ...series.flatMap((r) => [r.collected, r.billed]));
   const prevLabel = monthRange(m.prev).start.toLocaleDateString("en-US", { month: "short" });
   const maxFunnel = Math.max(1, d.funnel[0].n);
   const barColor = ["#1A1A19", "#3A3A38", "#6F6E69", "#1E5B47"];
@@ -56,6 +59,56 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <Metric grow={0.8} label="Signed cases" value={m.signed} sub={`${m.signedPi} PI · ${m.signedFamily} Family`} />
           <Metric last label="Pipeline · est. fees" value={money(m.pipeline, true)} sub={`${m.openMatters} open matters`} />
         </section>
+
+        {/* Paper "Row · Revenue + CPA" (F086). */}
+        <div className="flex gap-12">
+          <section aria-label="Revenue" className="flex min-w-0 basis-0 flex-col gap-1" style={{ flexGrow: 1.35 }}>
+            <h2 className="pb-[10px] text-[14px] font-semibold leading-[18px] text-ink">Revenue · collected vs billed</h2>
+            <div className="flex h-[150px] items-end gap-5 border-b border-line pb-1" role="img" aria-label={`Collected and billed for the last ${series.length} months`}>
+              {series.map((r) => (
+                <div key={r.month} className="flex grow basis-0 flex-col items-center gap-1">
+                  <div className="flex h-[120px] items-end gap-[3px]">
+                    <span title={`Billed ${money(r.billed)}`} className="w-3 rounded-t-[2px] bg-line" style={{ height: `${(r.billed / maxRev) * 120}px` }} />
+                    <span title={`Collected ${money(r.collected)}`} className="w-3 rounded-t-[2px] bg-ink" style={{ height: `${(r.collected / maxRev) * 120}px` }} />
+                  </div>
+                  <span className="font-mono text-[11px] text-faint">{monthRange(r.month).start.toLocaleDateString("en-US", { month: "short" })}</span>
+                </div>
+              ))}
+            </div>
+            <p className="flex gap-4 pt-1 text-[12px] text-muted"><span className="flex items-center gap-1"><span className="size-2 rounded-[2px] bg-ink" />Collected</span><span className="flex items-center gap-1"><span className="size-2 rounded-[2px] bg-line" />Billed</span></p>
+          </section>
+          <section aria-label="Acquisition cost by matter type" className="flex min-w-0 grow basis-0 flex-col gap-1">
+            <h2 className="pb-[10px] text-[14px] font-semibold leading-[18px] text-ink">Acquisition cost by matter type</h2>
+            <div className="flex h-[30px] shrink-0 items-center border-b border-line text-[12px] leading-4 text-faint">
+              <span className="grow">Type</span>
+              <span className="w-[70px] shrink-0 text-right">Spend</span>
+              <span className="w-[52px] shrink-0 text-right">Signed</span>
+              <span className="w-[70px] shrink-0 text-right">CPA</span>
+              <span className="w-[76px] shrink-0 text-right">Avg fee</span>
+            </div>
+            {cbt.rows.map((r) => (
+              <div key={r.type} data-cpa-row={r.type} className="flex h-[52px] shrink-0 items-center border-b border-line-soft">
+                <div className="flex grow flex-col gap-[2px]">
+                  <span className="text-[14px] font-medium leading-[18px] text-ink">{r.type === "pi" ? "Personal Injury" : "Family Law"}</span>
+                  <span className="flex h-1 w-[120px] rounded-full bg-line-soft"><span className="h-1 rounded-full bg-ink" style={{ width: `${cbt.total ? Math.round((r.spend / cbt.total) * 100) : 0}%` }} /></span>
+                </div>
+                <span className={`w-[70px] shrink-0 text-right text-body ${mono}`} data-col="spend">{money(r.spend, true)}</span>
+                <span className={`w-[52px] shrink-0 text-right text-body ${mono}`} data-col="signed">{r.signed}</span>
+                <span className={`w-[70px] shrink-0 text-right font-semibold text-ink ${mono}`} data-col="cpa">{r.cpa === null ? "—" : money(r.cpa)}</span>
+                <span className={`w-[76px] shrink-0 text-right text-body ${mono}`} data-col="avg">{r.avgFee === null ? "—" : money(r.avgFee, true)}</span>
+              </div>
+            ))}
+            <p className="pt-[10px] font-serif text-[14px] leading-[21px] text-body">
+              {(() => {
+                const [pi, fam] = cbt.rows;
+                if (pi.cpa && fam.cpa && pi.avgFee && fam.avgFee) return `PI costs ${(pi.cpa / fam.cpa).toFixed(1)}× ${pi.cpa >= fam.cpa ? "more" : "less"} to sign, and each case is worth about ${(pi.avgFee / fam.avgFee).toFixed(1)}× ${pi.avgFee >= fam.avgFee ? "more" : "less"} in fees.`;
+                if (!cbt.total) return "Add this month's ad spend in Marketing to see cost per signed case by type.";
+                return "Not enough signed cases yet to compare the two types.";
+              })()}{" "}
+              <span className="font-sans text-[12px] text-faint">Calculated · from {cbt.leads} leads{cbt.unallocated ? ` · ${money(cbt.unallocated)} spend on channels with no leads this month` : ""}</span>
+            </p>
+          </section>
+        </div>
 
         <div className="flex gap-12">
           <section aria-label="Lead channels" className="flex min-w-0 basis-0 flex-col gap-1" style={{ flexGrow: 1.35 }}>

@@ -63,3 +63,35 @@ export function firmMetrics(month: string) {
     pipeline, openMatters: open.length, avgCaseValue: avg,
   };
 }
+
+// F086: spend split by matter type. Each channel's spend is shared out by the case-type mix of that month's leads
+// from the channel (or its signed matters if it had no leads). CPA = type spend ÷ type signed cases.
+export function costByType(month: string) {
+  const { start, end } = monthRange(month);
+  const sp = spend(month);
+  const leads = db.select({ ch: schema.lead.referralSource, t: schema.lead.caseType, at: schema.lead.createdAt }).from(schema.lead).where(isNull(schema.lead.archivedAt)).all()
+    .filter((l) => l.at >= start && l.at < end);
+  const signed = signedMatters(month);
+  const typeSpend: Record<CaseType, number> = { pi: 0, family: 0 };
+  let unallocated = 0;
+  for (const [channel, cents] of sp.byChannel) {
+    const pool = leads.filter((l) => l.ch === channel).map((l) => l.t);
+    const mix = pool.length ? pool : signed.filter((m) => m.referralSource === channel).map((m) => m.caseType);
+    if (!mix.length) { unallocated += cents; continue; }
+    for (const t of ["pi", "family"] as const) typeSpend[t] += Math.round((cents * mix.filter((x) => x === t).length) / mix.length);
+  }
+  const avg = averageCaseValue();
+  const rows = (["pi", "family"] as const).map((t) => {
+    const n = signed.filter((m) => m.caseType === t).length;
+    return { type: t, spend: typeSpend[t], signed: n, cpa: n && typeSpend[t] ? Math.round(typeSpend[t] / n) : null, avgFee: avg[t] };
+  });
+  return { rows, unallocated, total: sp.total, leads: leads.length };
+}
+
+// Collected vs billed for the last n months (oldest first), for the revenue chart.
+export function revenueSeries(month: string, n = 6) {
+  const out: { month: string; collected: number; billed: number }[] = [];
+  let m = month;
+  for (let i = 0; i < n; i++) { out.unshift({ month: m, ...revenue(m) }); m = prevMonth(m); }
+  return out;
+}

@@ -1198,7 +1198,7 @@
       "Open /dashboard",
       "See Personal Injury and Family Law rows whose CPA equals spend divided by signed cases"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F087",
