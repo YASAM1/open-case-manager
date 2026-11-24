@@ -157,3 +157,8 @@ export function findDuplicateMatter(clientName: string, opposingParty: string) {
   }
   return null;
 }
+
+// Board cards for one case type (F025): open matters with client, attorney and stage.
+export function listBoardMatters(caseType: CaseType) {
+  return listOpenMatters("matter", "asc").filter((m) => m.caseType === caseType);
+}

@@ -363,7 +363,7 @@
       "Choose Personal Injury",
       "See one column per PI stage with matter cards in the right columns"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F026",

@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F025** (2026-11-23): /board with v2 segmented PI/Family toggle (?type=) and one column per stage; cards in v2 suggestion-card style (number, matter, client, attorney avatar); archived matters excluded. Verified in Chrome: chose PI, 7 columns, every card matches its DB stage.
 - **F024** (2026-11-23): /settings/workflows lists PI and Family stages in order (from lib/domain.ts STAGES) with open-matter counts; admin menu link. Verified in Chrome: both sequences match the step.
 - **F023** (2026-11-23): `npm run scan` = gitleaks over full git history. Verified: 34 commits scanned, no leaks; git ls-files has no .env, data/, uploads/ or db files (only .env.example with blank secrets).
 - **F022** (2026-11-23): Stage is editable on the matter form (validated per case type; audit summary shows old → new). Admin-only /settings/audit lists when/who/action/what/record (links, or "Deleted matter"). Download/send action types are supported by audit() for M5. Verified in Chrome: Rivera Treatment → Demand appears as the newest row.
