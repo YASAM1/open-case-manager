@@ -10,6 +10,7 @@ import { formatMoney } from "@/lib/format";
 import { amountToCents } from "@/lib/money";
 import { referralLabels } from "@/lib/referral-sources";
 import { validateSpendCsv } from "@/lib/csv-spend";
+import { MAX_METRICS, METRIC_KEYS } from "@/lib/metric-format";
 
 export type SpendResult = { ok: true } | { ok: false; error: string };
 
@@ -79,6 +80,23 @@ export async function saveBudget(amount: string): Promise<SpendResult> {
     if (before) tx.update(schema.appSetting).set({ value: String(cents), updatedById: me.id, updatedAt: new Date() }).where(eq(schema.appSetting.key, "marketing_budget_cents")).run();
     else tx.insert(schema.appSetting).values({ key: "marketing_budget_cents", value: String(cents), updatedById: me.id }).run();
     audit(tx, me, before ? "update" : "create", "ad_spend", "budget", `Set the monthly ad budget to ${formatMoney(cents)}${before ? ` (was ${formatMoney(Number(before.value))})` : ""}`);
+  });
+  revalidatePath("/marketing");
+  return { ok: true };
+}
+
+// F110: which metrics this person shows in the Marketing top row (app_setting "marketing_metrics:<userId>").
+export async function saveMetricChoice(keys: string[]): Promise<SpendResult> {
+  const me = await requireUser();
+  const parsed = z.array(z.enum(METRIC_KEYS)).min(1, "Keep at least one metric.").max(MAX_METRICS, `Up to ${MAX_METRICS} metrics.`).safeParse(Array.isArray(keys) ? [...new Set(keys)] : []);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Choose up to 5 metrics." };
+  const key = `marketing_metrics:${me.id}`;
+  const value = JSON.stringify(parsed.data);
+  db.transaction((tx) => {
+    const before = tx.select().from(schema.appSetting).where(eq(schema.appSetting.key, key)).get();
+    if (before) tx.update(schema.appSetting).set({ value, updatedById: me.id, updatedAt: new Date() }).where(eq(schema.appSetting.key, key)).run();
+    else tx.insert(schema.appSetting).values({ key, value, updatedById: me.id }).run();
+    audit(tx, me, "update", "user", me.id, `Chose Marketing metrics: ${parsed.data.join(", ")}`);
   });
   revalidatePath("/marketing");
   return { ok: true };

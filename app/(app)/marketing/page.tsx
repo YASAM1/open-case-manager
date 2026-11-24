@@ -4,13 +4,15 @@ import AddSpendDialog from "@/components/AddSpendDialog";
 import AdConnections from "@/components/AdConnections";
 import BudgetForm from "@/components/BudgetForm";
 import CsvImport from "@/components/CsvImport";
-import MetricTabs, { type MetricTab } from "@/components/MetricTabs";
+import MetricTabs from "@/components/MetricTabs";
+import MetricsPicker from "@/components/MetricsPicker";
 import { Panel } from "@/components/Panel";
 import SpendCell from "@/components/SpendCell";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/current-user";
 import { currentMonth, monthRange, recentMonths } from "@/lib/dashboard";
 import { marketingOverview } from "@/lib/marketing";
+import { buildMetrics, DEFAULT_METRICS, MAX_METRICS, METRIC_KEYS, savedMetrics } from "@/lib/marketing-metrics";
 import { prevMonth } from "@/lib/metrics";
 import { referralLabels } from "@/lib/referral-sources";
 
@@ -48,31 +50,29 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
               ))}
             </nav>
           </div>
+          {tab === "overview" && <MetricsPickerFor month={cur} userId={me.id} />}
           {tab === "spend" && canEdit && <CsvImport />}
           {tab === "spend" && canEdit && <AddSpendDialog channels={referralLabels()} months={recentMonths(12).map((m) => ({ value: m, label: monthRange(m).label }))} defaultMonth={cur} />}
         </div>
 
-        {tab === "overview" ? <Overview month={cur} canEdit={canEdit} /> : <SpendAndImports cur={cur} canEdit={canEdit} />}
+        {tab === "overview" ? <Overview month={cur} canEdit={canEdit} userId={me.id} /> : <SpendAndImports cur={cur} canEdit={canEdit} />}
       </div>
     </Panel>
   );
 }
 
 // ---------- Overview (F109) ----------
-function Overview({ month, canEdit }: { month: string; canEdit: boolean }) {
+// F110: the Metrics button reads the same catalog and the person's saved choice.
+function MetricsPickerFor({ month, userId }: { month: string; userId: string }) {
+  const { metrics } = buildMetrics(month);
+  return <MetricsPicker options={METRIC_KEYS.map((k) => ({ key: k, label: metrics[k].label, hint: metrics[k].hint, display: metrics[k].display }))} chosen={savedMetrics(userId)} max={MAX_METRICS} defaults={DEFAULT_METRICS} />;
+}
+
+function Overview({ month, canEdit, userId }: { month: string; canEdit: boolean; userId: string }) {
   const o = marketingOverview(month);
-  const prevLabel = short(prevMonth(month));
-  const pctChange = (a: number, b: number) => (b ? Math.round(((a - b) / b) * 100) : null);
-  const leadsDelta = pctChange(o.cur.leads, o.prev.leads);
-  const cpaDelta = o.cur.cpa !== null && o.prev.cpa !== null ? o.cur.cpa - o.prev.cpa : null;
+  const m = buildMetrics(month);
+  const chosen = savedMetrics(userId).map((k) => m.metrics[k]);
   const budgetPct = o.budget.cents ? Math.round((o.budget.spent / o.budget.cents) * 100) : null;
-  const tabs: MetricTab[] = [
-    { key: "spend", label: "Ad spend", value: compact(o.cur.spend), sub: budgetPct !== null ? `${budgetPct}% of budget` : `${o.byChannel.length} channels` },
-    { key: "leads", label: "Leads", value: String(o.cur.leads), sub: leadsDelta === null ? `${o.prev.leads} in ${prevLabel}` : <><span className={`font-semibold ${leadsDelta >= 0 ? "text-primary" : "text-danger"}`}>{leadsDelta >= 0 ? "▲" : "▼"} {Math.abs(leadsDelta)}%</span> vs {prevLabel}</> },
-    { key: "signed", label: "Signed cases", value: String(o.cur.signed), sub: `${o.signedPi} PI · ${o.signedFamily} Family` },
-    { key: "cpa", label: "Cost per signed case", value: money(o.cur.cpa), sub: cpaDelta === null ? (o.cur.cpa === null ? "Needs spend and a signed case" : `no ${prevLabel} figure`) : <><span className={`font-semibold ${cpaDelta <= 0 ? "text-primary" : "text-danger"}`}>{cpaDelta <= 0 ? "▼" : "▲"} {money(Math.abs(cpaDelta))}</span> vs {prevLabel}</> },
-    { key: "fees", label: "Est. fees signed", value: compact(o.cur.fees), sub: o.cur.spend ? `$${Math.round(o.cur.fees / o.cur.spend)} per $1 spent` : "No ad spend" },
-  ];
 
   // Donut geometry (stroke-dasharray segments on one circle).
   const R = 64, C = 2 * Math.PI * R, total = o.byChannel.reduce((n, c) => n + c.cents, 0);
@@ -93,7 +93,7 @@ function Overview({ month, canEdit }: { month: string; canEdit: boolean }) {
 
   return (
     <>
-      <MetricTabs tabs={tabs} series={o.series} />
+      <MetricTabs key={chosen.map((c) => c.key).join(",")} metrics={chosen} labels={m.labels} signedSeries={m.signedSeries} prevLabel={m.prevLabel} />
 
       <div className="flex border-t border-line pt-7">
         <section aria-label="Spend by channel" className="flex shrink grow basis-0 flex-col gap-5 pr-8">

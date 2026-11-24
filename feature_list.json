@@ -1360,7 +1360,7 @@
       "Swap Leads for Close rate; the top row updates",
       "Refresh the page; the choice is still there"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F111",
