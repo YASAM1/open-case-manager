@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Content, PageHeader, Panel } from "@/components/Panel";
-import { btnPrimary } from "@/components/ui";
+import { btnPrimary, btnSecondary } from "@/components/ui";
 import { StatusPill } from "@/components/StatusPill";
 import { CASE_TYPES } from "@/lib/domain";
 import { listOpenLeads } from "@/lib/leads";
@@ -21,7 +21,12 @@ export default async function LeadsPage() {
         <PageHeader
           title="Leads"
           subtitle={`${leads.length} prospects · ${fresh} new · not yet open matters`}
-          actions={<Link href="/leads/new" className={btnPrimary}>+ New lead</Link>}
+          actions={
+            <div className="flex gap-2">
+              <Link href="/archive" className={btnSecondary}>Archive</Link>
+              <Link href="/leads/new" className={btnPrimary}>+ New lead</Link>
+            </div>
+          }
         />
         <table className="w-full border-collapse">
           <thead>

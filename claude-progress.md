@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F014** (2026-11-23): /archive lists archived matters and leads with who/when and Restore (audit-logged; stage untouched). Reached from Archive buttons on Matters/Leads. Verified in Chrome: Lindqvist restored to the list in Retained.
 - **F013** (2026-11-23): Archive (not delete) for matters and leads via an on-page <dialog> (ConfirmDialog); sets archived_at/by + audit row; archived matter page shows a banner. Verified in Chrome: Lindqvist and Kowalski left their lists; rows remain in SQLite.
 - **F012** (2026-11-23): Edit matter (/matters/[id]/edit; number + case type locked) and edit lead (/leads/[id]/edit, adds status + notes); audit rows list changed fields. Verified in Chrome: Bennett renamed + attorney changed, Mai Pham -> Contacted, both persist after reload.
 - **F011** (2026-11-23): /leads/new (name, email, phone, case type, source) with zod + audit; "+ New lead" button. Verified in Chrome: Hana Yoshida saved and still listed after reload. Note: after appending exports to a module, Turbopack served a stale copy until `next dev` was restarted.

@@ -117,3 +117,16 @@ export async function archiveMatter(matterId: string): Promise<void> {
   revalidatePath("/archive");
   redirect("/matters");
 }
+
+export async function restoreMatter(matterId: string): Promise<void> {
+  const me = await getCurrentUser(); // M2 replaces this with the signed-in session + role check
+  const m = db.select().from(schema.matter).where(eq(schema.matter.id, matterId)).get();
+  if (!m || !m.archivedAt) return;
+  db.transaction((tx) => {
+    // Stage is untouched by archive/restore, so the matter returns to the stage it was in.
+    tx.update(schema.matter).set({ archivedAt: null, archivedById: null, updatedAt: new Date() }).where(eq(schema.matter.id, matterId)).run();
+    audit(tx, me, "restore", "matter", matterId, `Restored ${m.number} · ${m.name} (stage ${m.stage})`);
+  });
+  revalidatePath("/matters");
+  revalidatePath("/archive");
+}

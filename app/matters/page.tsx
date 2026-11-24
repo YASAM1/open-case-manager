@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { Content, PageHeader, Panel } from "@/components/Panel";
-import { btnPrimary } from "@/components/ui";
+import { btnPrimary, btnSecondary } from "@/components/ui";
 import { CASE_TYPES } from "@/lib/domain";
 import { listOpenMatters } from "@/lib/matters";
 
@@ -21,7 +21,12 @@ export default async function MattersPage() {
         <PageHeader
           title="Matters"
           subtitle={`${rows.length} open · ${pi} Personal Injury · ${rows.length - pi} Family Law`}
-          actions={<Link href="/matters/new" className={btnPrimary}>+ New matter</Link>}
+          actions={
+            <div className="flex gap-2">
+              <Link href="/archive" className={btnSecondary}>Archive</Link>
+              <Link href="/matters/new" className={btnPrimary}>+ New matter</Link>
+            </div>
+          }
         />
         <table className="w-full border-collapse">
           <thead>

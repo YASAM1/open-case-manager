@@ -167,7 +167,7 @@
       "See the archived matter with who archived it and when",
       "Click Restore and it returns to the list in its previous stage"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F015",
