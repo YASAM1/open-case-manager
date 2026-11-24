@@ -582,7 +582,7 @@
       "It moves to Completed with who and when",
       "Untick it and it returns to open"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F041",

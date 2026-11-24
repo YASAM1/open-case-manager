@@ -40,3 +40,22 @@ export async function addTask(matterId: string, _prev: TaskFormState, fd: FormDa
   revalidatePath(`/matters/${matterId}`);
   return { ok: true, attempt: Date.now() };
 }
+
+// F040: tick to complete (records who and when), untick to reopen. Audit-logged.
+export async function setTaskDone(taskId: string, done: boolean): Promise<{ ok: boolean; error?: string }> {
+  const me = await requireUser();
+  const t = db.select().from(schema.task).where(eq(schema.task.id, taskId)).get();
+  if (!t) return { ok: false, error: "This task no longer exists." };
+  const m = db.select({ number: schema.matter.number, archivedAt: schema.matter.archivedAt }).from(schema.matter).where(eq(schema.matter.id, t.matterId)).get();
+  if (!m || m.archivedAt) return { ok: false, error: "This matter is archived." };
+  if (!!t.completedAt === done) return { ok: true };
+  db.transaction((tx) => {
+    tx.update(schema.task)
+      .set(done ? { completedAt: new Date(), completedById: me.id, updatedAt: new Date() } : { completedAt: null, completedById: null, updatedAt: new Date() })
+      .where(eq(schema.task.id, taskId)).run();
+    audit(tx, me, "update", "matter", t.matterId, `${done ? "Completed" : "Reopened"} task “${t.title}” on ${m.number}`);
+  });
+  revalidatePath(`/matters/${t.matterId}`);
+  revalidatePath("/tasks");
+  return { ok: true };
+}

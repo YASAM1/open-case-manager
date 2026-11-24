@@ -1,4 +1,5 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 import { db, schema } from "@/db";
 import { CLOSED_STAGE, isStatuteDate } from "@/lib/domain";
 import type { CaseType } from "@/lib/domain";
@@ -187,4 +188,18 @@ export function getMatterTasks(matterId: string) {
     .where(and(eq(schema.task.matterId, matterId), isNull(schema.task.completedAt)))
     .all()
     .sort((a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"));
+}
+
+// Completed tasks with who completed them, newest first (F040).
+export function getCompletedTasks(matterId: string) {
+  const owner = alias(schema.user, "owner");
+  const doneBy = alias(schema.user, "done_by");
+  return db
+    .select({ id: schema.task.id, title: schema.task.title, completedAt: schema.task.completedAt, ownerName: owner.name, doneByName: doneBy.name })
+    .from(schema.task)
+    .leftJoin(owner, eq(owner.id, schema.task.ownerId))
+    .leftJoin(doneBy, eq(doneBy.id, schema.task.completedById))
+    .where(and(eq(schema.task.matterId, matterId), isNotNull(schema.task.completedAt)))
+    .orderBy(desc(schema.task.completedAt))
+    .all();
 }

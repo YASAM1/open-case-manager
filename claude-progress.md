@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F040** (2026-11-23): Task circle is now a real checkbox (optimistic). Ticking records completedAt + completedById and moves the task to a 'Completed' list with 'Done by <name> · <time>'; unticking reopens it. Both audit-logged. Verified in Chrome on Okonkwo: completed and reopened 'Order ambulance records'; audit log shows both.
 - **F039** (2026-11-23): '+ Add task' on the matter Tasks section opens an on-page dialog (title, owner from staff, optional due date); server validates and checks the owner, saves a manual task, audit-logs. Verified in Chrome on Okonkwo: added 'Order ambulance records' for Dev Patel due Dec 4; after refresh it is listed in due-date order.
 - **F122** (2026-11-23): Completed with the intake form and dashboard. Verified all 6 steps in Chrome: one editable list in Settings (13 sources); lead Wren Calloway with Attorney referral / Dana Whitcomb; converted after a cleared check; matter shows the same source and referred by with a single prefilled source field; the public intake dropdown options equal the Settings list exactly; dashboard Attorney referral signed 2->3 and total 6->7 (counted once).
 - **F088** (2026-11-23): Every lead carries a referral source from the shared list (manual, converted or web form) and the dashboard counts leads and signed matters by it. Verified in Chrome: created lead Hollis Brandt with source Google Ads; the dashboard's Google Ads row went from 1 to 2 leads.

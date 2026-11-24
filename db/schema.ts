@@ -126,6 +126,7 @@ export const task = sqliteTable(
     ownerId: text("owner_id").references(() => user.id),
     dueDate: text("due_date"), // YYYY-MM-DD
     completedAt: integer("completed_at", { mode: "timestamp_ms" }),
+    completedById: text("completed_by_id").references(() => user.id), // who ticked it (F040)
     source: text("source", { enum: ["manual", "automation"] }).notNull().default("manual"),
     automationRunId: text("automation_run_id"),
     ...timestamps,

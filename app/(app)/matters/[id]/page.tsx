@@ -23,7 +23,8 @@ import AddNegotiationDialog from "@/components/AddNegotiationDialog";
 import { addNegotiationEntry } from "@/lib/actions/negotiations";
 import { getNegotiations } from "@/lib/negotiations";
 import DraftCard from "@/components/DraftCard";
-import { getMatterDetail, getMatterPeople, getMatterTasks, listPeopleOnFile, personName } from "@/lib/matters";
+import { getCompletedTasks, getMatterDetail, getMatterPeople, getMatterTasks, listPeopleOnFile, personName } from "@/lib/matters";
+import TaskCheckbox from "@/components/TaskCheckbox";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,7 @@ export default async function MatterPage({
   const today = todayIso();
   const people = getMatterPeople(m.id);
   const tasks = getMatterTasks(m.id);
+  const completed = getCompletedTasks(m.id);
   const approvedDrafts = listDrafts(["approved"], m.id);
   const conflict = matterConflictRecord(m.id);
   const neg = m.caseType === "pi" ? getNegotiations(m.id) : null;
@@ -283,7 +285,7 @@ export default async function MatterPage({
                     const overdue = !!t.dueDate && t.dueDate < today;
                     return (
                       <li key={t.id} data-task={t.title} className="flex min-h-11 items-center gap-3 border-b border-line-soft py-2">
-                        <span className="size-[14px] shrink-0 rounded-full border-[1.5px] border-input" aria-hidden />
+                        <TaskCheckbox taskId={t.id} title={t.title} done={false} />
                         <span className="min-w-0 grow text-[14px] leading-[18px] text-ink">{t.title}</span>
                         {t.source === "automation" && (
                           <span className="shrink-0 rounded-[5px] border border-line px-[6px] py-px text-[11px] leading-[14px] text-muted">Automation</span>
@@ -299,6 +301,20 @@ export default async function MatterPage({
                     );
                   })}
                 </ul>
+              )}
+              {completed.length > 0 && (
+                <div className="flex flex-col pt-4" aria-label="Completed tasks">
+                  <span className="pb-1 text-[12px] font-medium leading-4 text-muted">Completed · {completed.length}</span>
+                  <ul className="border-t border-line">
+                    {completed.map((t) => (
+                      <li key={t.id} data-completed-task={t.title} className="flex min-h-10 items-center gap-3 border-b border-line-soft py-2">
+                        <TaskCheckbox taskId={t.id} title={t.title} done />
+                        <span className="min-w-0 grow text-[14px] leading-[18px] text-muted line-through">{t.title}</span>
+                        <span className="shrink-0 text-[12px] text-faint">Done by {t.doneByName ?? "someone"} · {formatDateTime(t.completedAt)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </section>
 
