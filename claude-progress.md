@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F010** (2026-11-23): /leads table (name, source, case type, status pill, contact) from the lead table only; seed gained an Engaged lead so all 5 statuses appear. Verified in Chrome: 6 leads, all statuses, no matters listed.
 - **F009** (2026-11-23): Matter page sections Case, Key dates, Client card, Team card (v2 card + row styles). Verified in Chrome: opened Okonkwo from the list; every section value equals the seed.
 - **F008** (2026-11-23): Chat's pick = Referral source (+ optional Referred by), from the shared list in lib/domain.ts; zod enum on the server. Verified in Chrome: created "Shaw custody" with Attorney referral; shown on detail and as a list column.
 - **F007** (2026-11-23): Matter page header now shows the client(s). Verified in Chrome: "Zoë Ñúñez-Østergaard Abernathy-Whitfield" exact on list and detail; 48px row at 1440, wraps without overflow at 1100.

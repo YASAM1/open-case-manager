@@ -119,7 +119,7 @@
       "Open /leads",
       "See leads with name, source, case type, status (New, Contacted, Qualified, Engaged, Declined)"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F011",

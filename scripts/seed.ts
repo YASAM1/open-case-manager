@@ -151,6 +151,7 @@ const leads = [
   { firstName: "Grace", lastName: "Haskins", email: "grace.haskins@example.com", phone: "(555) 010-2207", caseType: "pi", referralSource: "Google Ads", status: "Contacted", notes: "Fall at Northgate Market." },
   { firstName: "Luis", lastName: "Delgado", email: "luis.delgado@example.com", phone: "(555) 010-3318", caseType: "pi", referralSource: "Website intake", status: "Qualified", notes: "Rideshare collision, has police report." },
   { firstName: "Marisol", lastName: "Reyes", email: "marisol.reyes@example.com", phone: "(555) 010-4429", caseType: "pi", referralSource: "Facebook", status: "New", notes: "Dog bite at a neighbor's home." },
+  { firstName: "Owen", lastName: "Achterberg", email: "owen.a@example.com", phone: "(555) 010-6652", caseType: "pi", referralSource: "Past client", status: "Engaged", notes: "Signed fee agreement; open the matter after the conflict check." },
   { firstName: "Tomasz", lastName: "Kowalski", email: "tomasz.k@example.com", phone: "(555) 010-5541", caseType: "family", referralSource: "Walk-in", status: "Declined", notes: "Out of state; referred elsewhere." },
 ] as const;
 
