@@ -31,6 +31,7 @@ export default async function MattersPage() {
               <th className={`${th} w-[150px]`}>Case type</th>
               <th className={`${th} w-[140px]`}>Stage</th>
               <th className={`${th} w-[190px]`}>Attorney</th>
+              <th className={`${th} w-[150px]`}>Referral source</th>
             </tr>
           </thead>
           <tbody>
@@ -52,6 +53,7 @@ export default async function MattersPage() {
                     <span className="text-body">{r.attorney.name}</span>
                   </span>
                 </td>
+                <td className={`${td} text-body`}>{r.referralSource ?? <span className="text-faint">—</span>}</td>
               </tr>
             ))}
           </tbody>

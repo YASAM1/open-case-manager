@@ -27,6 +27,11 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
           <span className="font-mono text-[12px] leading-4 text-muted">{m.number}</span>
           <PageHeader title={m.name} subtitle={[clientLine, CASE_TYPES[m.caseType], m.stage].filter(Boolean).join(" · ")} />
         </div>
+        <dl className="flex flex-col gap-[2px]">
+          <dt className="text-[12px] leading-4 text-muted">Referral source</dt>
+          <dd className="text-[14px] leading-[18px] text-ink">{m.referralSource ?? "Not recorded"}</dd>
+          {m.referredBy && <dd className="text-[13px] leading-[18px] text-muted">Referred by {m.referredBy}</dd>}
+        </dl>
       </Content>
     </Panel>
   );

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { createMatter } from "@/app/matters/actions";
-import { CASE_TYPES, CASE_TYPE_KEYS } from "@/lib/domain";
+import { CASE_TYPES, CASE_TYPE_KEYS, REFERRAL_SOURCES } from "@/lib/domain";
 import type { FormState, MatterFormValues } from "@/lib/validation";
 import { Field, Input, Select, btnPrimary, btnSecondary } from "./ui";
 
@@ -54,6 +54,20 @@ export default function MatterForm({ attorneys }: { attorneys: AttorneyOption[] 
           ))}
         </Select>
       </Field>
+
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Referral source" htmlFor="referralSource" error={e.referralSource} hint="How did the client find us?">
+          <Select id="referralSource" name="referralSource" defaultValue={v.referralSource ?? ""} error={e.referralSource}>
+            <option value="">Not recorded</option>
+            {REFERRAL_SOURCES.map((r) => (
+              <option key={r} value={r}>{r}</option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Referred by" htmlFor="referredBy" error={e.referredBy} hint="Optional · a person or firm">
+          <Input id="referredBy" name="referredBy" defaultValue={v.referredBy} error={e.referredBy} autoComplete="off" />
+        </Field>
+      </div>
 
       <div className="flex items-center gap-2 pt-2">
         <button type="submit" className={btnPrimary} disabled={pending}>

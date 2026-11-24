@@ -96,7 +96,7 @@
       "Create a matter with that field filled in",
       "See the value on the detail page and as a list column"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F009",

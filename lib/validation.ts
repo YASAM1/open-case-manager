@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CASE_TYPE_KEYS } from "@/lib/domain";
+import { CASE_TYPE_KEYS, REFERRAL_SOURCES } from "@/lib/domain";
 
 // Server-side validation for every form (CLAUDE.md: validate every input with zod).
 const name = (label: string, max = 160) =>
@@ -11,6 +11,9 @@ export const matterFormSchema = z.object({
   caseType: z.enum(CASE_TYPE_KEYS as ["pi", "family"], { message: "Choose Family Law or Personal Injury." }),
   opposingParty: z.string().trim().max(160, "Opposing party must be 160 characters or fewer."),
   attorneyId: z.string().trim().min(1, "Choose the responsible attorney."),
+  // Chat's extra field (F008): one shared list of referral sources (spec §6).
+  referralSource: z.union([z.literal(""), z.enum(REFERRAL_SOURCES, { message: "Choose a referral source from the list." })]),
+  referredBy: z.string().trim().max(160, "Referred by must be 160 characters or fewer."),
 });
 export type MatterFormValues = z.input<typeof matterFormSchema>;
 
