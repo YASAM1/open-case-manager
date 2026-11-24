@@ -20,10 +20,15 @@ export type MatterRow = {
   clientPhone: string | null;
   extraClients: number;
   attorney: { name: string; initials: string; color: string };
+  nextDeadline: { date: string; label: string } | null;
 };
 
-// Open (not archived) matters for the Matters list.
-export function listOpenMatters(): MatterRow[] {
+export const SORT_KEYS = ["matter", "stage", "attorney", "opened", "deadline"] as const;
+export type SortKey = (typeof SORT_KEYS)[number];
+export type SortDir = "asc" | "desc";
+
+// Open (not archived) matters for the Matters list, sorted (F121). Default: opened, newest first.
+export function listOpenMatters(sort: SortKey = "opened", dir: SortDir = "desc"): MatterRow[] {
   const rows = db
     .select({
       id: matter.id, number: matter.number, name: matter.name, caseType: matter.caseType, stage: matter.stage,
@@ -33,9 +38,7 @@ export function listOpenMatters(): MatterRow[] {
     .from(matter)
     .innerJoin(user, eq(user.id, matter.attorneyId))
     .where(isNull(matter.archivedAt))
-    .orderBy(asc(matter.openedOn))
-    .all()
-    .reverse();
+    .all();
 
   const ids = rows.map((r) => r.id);
   const clients = ids.length
@@ -47,7 +50,14 @@ export function listOpenMatters(): MatterRow[] {
         .all()
     : [];
 
-  return rows.map((r) => {
+  const today = new Date().toLocaleDateString("en-CA");
+  const dates = ids.length
+    ? db.select({ matterId: schema.keyDate.matterId, date: schema.keyDate.date, label: schema.keyDate.label })
+        .from(schema.keyDate).where(inArray(schema.keyDate.matterId, ids)).all()
+    : [];
+
+  const mapped = rows.map((r) => {
+    const next = dates.filter((d) => d.matterId === r.id && d.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
     const mine = clients.filter((c) => c.matterId === r.id).sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
     return {
       id: r.id, number: r.number, name: r.name, caseType: r.caseType, stage: r.stage, openedOn: r.openedOn,
@@ -56,7 +66,26 @@ export function listOpenMatters(): MatterRow[] {
       clientPhone: mine[0]?.phone ?? null,
       extraClients: Math.max(0, mine.length - 1),
       attorney: { name: r.attorneyName, initials: r.attorneyInitials, color: r.attorneyColor },
+      nextDeadline: next ? { date: next.date, label: next.label } : null,
     };
+  });
+
+  const text = (a: string, b: string) => a.localeCompare(b, "en", { sensitivity: "base" });
+  const value: Record<SortKey, (r: MatterRow) => string | null> = {
+    matter: (r) => r.name,
+    stage: (r) => r.stage,
+    attorney: (r) => r.attorney.name,
+    opened: (r) => r.openedOn,
+    deadline: (r) => r.nextDeadline?.date ?? null,
+  };
+  const get = value[sort];
+  return mapped.sort((a, b) => {
+    const x = get(a), y = get(b);
+    if (x === null && y === null) return text(a.name, b.name);
+    if (x === null) return 1; // rows without a value always go last
+    if (y === null) return -1;
+    const c = text(x, y) || text(a.name, b.name);
+    return dir === "asc" ? c : -c;
   });
 }
 

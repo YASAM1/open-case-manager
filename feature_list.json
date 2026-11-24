@@ -267,7 +267,7 @@
       "Click again and the order reverses",
       "Sorting works on Matter, Stage, Lead attorney and Next deadline too"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F018",

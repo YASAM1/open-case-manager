@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { Content, PageHeader, Panel } from "@/components/Panel";
+import { SortHeader } from "@/components/SortHeader";
 import { btnPrimary, btnSecondary } from "@/components/ui";
 import { CASE_TYPES } from "@/lib/domain";
-import { listOpenMatters } from "@/lib/matters";
+import { formatDate } from "@/lib/format";
+import { SORT_KEYS, listOpenMatters, type SortDir, type SortKey } from "@/lib/matters";
 
 export const dynamic = "force-dynamic";
 
@@ -11,9 +13,14 @@ export const dynamic = "force-dynamic";
 const th = "h-8 border-b border-line px-0 pr-4 text-left text-[12px] font-normal leading-4 text-faint";
 const td = "h-12 border-b border-line-soft pr-4 text-[14px] leading-[18px] text-ink";
 
-export default async function MattersPage() {
-  const rows = listOpenMatters();
+export default async function MattersPage({ searchParams }: { searchParams: Promise<{ sort?: string; dir?: string }> }) {
+  const sp = await searchParams;
+  // No column is marked sorted until one is clicked; the default order is newest opened first.
+  const chosen = (SORT_KEYS as readonly string[]).includes(sp.sort ?? "") ? (sp.sort as SortKey) : null;
+  const dir: SortDir = sp.dir === "asc" || sp.dir === "desc" ? sp.dir : chosen === "opened" || !chosen ? "desc" : "asc";
+  const rows = listOpenMatters(chosen ?? "opened", dir);
   const pi = rows.filter((r) => r.caseType === "pi").length;
+  const h = { sort: chosen, dir };
 
   return (
     <Panel title="Matters">
@@ -32,11 +39,13 @@ export default async function MattersPage() {
           <thead>
             <tr>
               <th className={th}>Client</th>
-              <th className={th}>Matter</th>
-              <th className={`${th} w-[150px]`}>Case type</th>
-              <th className={`${th} w-[140px]`}>Stage</th>
-              <th className={`${th} w-[190px]`}>Attorney</th>
-              <th className={`${th} w-[150px]`}>Referral source</th>
+              <SortHeader label="Matter" col="matter" {...h} />
+              <th className={`${th} w-[130px]`}>Case type</th>
+              <SortHeader label="Stage" col="stage" className="w-[120px]" {...h} />
+              <SortHeader label="Attorney" col="attorney" className="w-[170px]" {...h} />
+              <th className={`${th} w-[130px]`}>Referral source</th>
+              <SortHeader label="Opened" col="opened" firstDir="desc" className="w-[120px]" {...h} />
+              <SortHeader label="Next deadline" col="deadline" className="w-[170px]" {...h} />
             </tr>
           </thead>
           <tbody>
@@ -60,6 +69,17 @@ export default async function MattersPage() {
                   </span>
                 </td>
                 <td className={`${td} text-body`}>{r.referralSource ?? <span className="text-faint">—</span>}</td>
+                <td className={`${td} whitespace-nowrap font-mono text-[12px] text-muted`} data-col="opened" data-value={r.openedOn}>{formatDate(r.openedOn)}</td>
+                <td className={td} data-col="deadline" data-value={r.nextDeadline?.date ?? ""}>
+                  {r.nextDeadline ? (
+                    <>
+                      <span className="whitespace-nowrap font-mono text-[12px] text-ink">{formatDate(r.nextDeadline.date)}</span>
+                      <div className="truncate text-[12px] leading-4 text-muted">{r.nextDeadline.label}</div>
+                    </>
+                  ) : (
+                    <span className="text-faint">—</span>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

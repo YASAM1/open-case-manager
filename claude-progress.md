@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F121** (2026-11-23): Server-side sorting via ?sort=&dir= on Matter, Stage, Attorney, Opened (newest first on first click), Next deadline (soonest first, blanks last); aria-sort on headers; Opened + Next deadline columns added. Verified in Chrome by clicking each header and checking row order.
 - **F120** (2026-11-23): lib/phone.ts normalizes to (555) 010-1234 via a shared zod phoneField (matters, leads, people); Add-a-matter gained Client phone/email; client phone shown in the Matters list. Verified in Chrome: 555.010.8890 and 5550104417 formatted on list + detail; 555-0104 rejected inline; lead phone "1 555 010 7731" saved formatted.
 - **F119** (2026-11-23) — NOT PASSING (blocked on M3): "+ Add another client" on /matters/new saves an additional client; detail page shows primary + additional (verified in Chrome on PI-26-045). Last step needs the conflict check (F033, M3) to include both clients; mark passing once F033 searches all matter_client rows.
 - **F118** (2026-11-23): Duplicate check (same client + opposing party on an open matter, case/space-insensitive) before insert; on-page warning with Open existing / Create anyway; override writes a create_anyway audit row. Verified in Chrome with Okonkwo and Tran.
