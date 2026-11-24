@@ -153,6 +153,7 @@ export const intakeForm = sqliteTable("intake_form", {
   title: text("title").notNull(),
   intro: text("intro"),
   fields: text("fields").notNull(), // JSON FormField[]
+  publicToken: text("public_token").unique(), // unguessable token for /f/<token> (F064)
   createdById: text("created_by_id").notNull().references(() => user.id),
   archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
   ...timestamps,

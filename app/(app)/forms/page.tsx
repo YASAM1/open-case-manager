@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Content, PageHeader, Panel } from "@/components/Panel";
+import FormLinkButton from "@/components/FormLinkButton";
 import { btnPrimary } from "@/components/ui";
 import { requireUser } from "@/lib/current-user";
 import { formatDate } from "@/lib/format";
@@ -27,6 +28,7 @@ export default async function FormsPage() {
                 <th className={th}>Form</th>
                 <th className={`${th} w-[110px] text-right`}>Fields</th>
                 <th className={`${th} w-[160px]`}>Updated</th>
+                <th className={`${th} w-[460px] text-right`}>Public link</th>
               </tr>
             </thead>
             <tbody>
@@ -38,6 +40,7 @@ export default async function FormsPage() {
                   </td>
                   <td className={`${td} text-right font-mono text-[12px] text-body`}>{f.fieldList.length}</td>
                   <td className={`${td} font-mono text-[12px] text-body`}>{formatDate(f.updatedAt.toLocaleDateString("en-CA"))}</td>
+                  <td className={`${td} pr-0`}><div className="flex justify-end"><FormLinkButton formId={f.id} existingPath={f.publicToken ? `/f/${f.publicToken}` : null} /></div></td>
                 </tr>
               ))}
             </tbody>

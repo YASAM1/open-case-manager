@@ -918,7 +918,7 @@
       "Copy a URL like /f/<random-token>",
       "Opening it in a private window shows the form without sign-in"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F065",

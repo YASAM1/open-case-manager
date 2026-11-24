@@ -31,6 +31,14 @@ export function listForms() {
   return db.select().from(schema.intakeForm).where(isNull(schema.intakeForm.archivedAt)).orderBy(desc(schema.intakeForm.createdAt)).all().map(parse);
 }
 
+// Public lookup by token: only live forms, and only what the public page needs.
+export function getPublicForm(token: string) {
+  if (!/^[A-Za-z0-9_-]{40,64}$/.test(token)) return null;
+  const row = db.select().from(schema.intakeForm).where(eq(schema.intakeForm.publicToken, token)).get();
+  if (!row || row.archivedAt) return null;
+  return { id: row.id, title: row.title, intro: row.intro, fieldList: JSON.parse(row.fields) as FormField[] };
+}
+
 export function getForm(formId: string) {
   const row = db.select().from(schema.intakeForm).where(eq(schema.intakeForm.id, formId)).get();
   return row ? parse(row) : null;

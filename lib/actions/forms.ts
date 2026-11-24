@@ -1,5 +1,6 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -28,6 +29,21 @@ export async function createForm(_prev: FormBuilderState, fd: FormData): Promise
   });
   revalidatePath("/forms");
   redirect("/forms");
+}
+
+// F064: create (once) the form's unguessable public token and return the path.
+export async function getFormLink(formId: string): Promise<{ ok: true; path: string } | { ok: false; error: string }> {
+  const me = await requireUser();
+  const f = db.select().from(schema.intakeForm).where(eq(schema.intakeForm.id, formId)).get();
+  if (!f || f.archivedAt) return { ok: false, error: "This form no longer exists." };
+  if (f.publicToken) return { ok: true, path: `/f/${f.publicToken}` };
+  const token = randomBytes(32).toString("base64url"); // 43 chars, 256 bits
+  db.transaction((tx) => {
+    tx.update(schema.intakeForm).set({ publicToken: token, updatedAt: new Date() }).where(eq(schema.intakeForm.id, formId)).run();
+    audit(tx, me, "update", "intake_form", formId, `Created a public link for intake form “${f.title}”`);
+  });
+  revalidatePath("/forms");
+  return { ok: true, path: `/f/${token}` };
 }
 
 export async function updateForm(formId: string, _prev: FormBuilderState, fd: FormData): Promise<FormBuilderState> {
