@@ -19,7 +19,9 @@ export function todayRange(now = new Date()) {
   return { start, end: new Date(start.getTime() + 86_400_000), iso: start.toLocaleDateString("en-CA") };
 }
 
-export function firmView(now = new Date()) {
+// viewerSeesDetails=false (paralegals): other people's activity shows only a matter + action or "Active today",
+// never audit-log text, which can include amounts paralegals may not see.
+export function firmView(now = new Date(), viewer?: { id: string; seesDetails: boolean }) {
   const { start, end, iso } = todayRange(now);
   const today = <T extends { getTime(): number } | null>(d: T) => !!d && d.getTime() >= start.getTime() && d.getTime() < end.getTime();
 
@@ -53,7 +55,7 @@ export function firmView(now = new Date()) {
       const records = [
         ...done.map((t) => ({ at: t.completedAt!, label: `${matterName.get(t.matterId) ?? "Matter"} · ${t.title}` })),
         ...time.filter((e) => e.userId === u.id).map((e) => ({ at: e.updatedAt ?? e.createdAt, label: `${matterName.get(e.matterId) ?? "Matter"} · time` })),
-        ...audits.filter((a) => a.userId === u.id).map((a) => ({ at: a.at, label: a.entityType === "matter" && matterName.get(a.entityId) ? `${matterName.get(a.entityId)} · ${a.action}` : a.summary })),
+        ...audits.filter((a) => a.userId === u.id).map((a) => ({ at: a.at, label: a.entityType === "matter" && matterName.get(a.entityId) ? `${matterName.get(a.entityId)} · ${a.action}` : viewer && !viewer.seesDetails && viewer.id !== u.id ? "Active today" : a.summary })),
       ].sort((a, b) => b.at.getTime() - a.at.getTime());
       return {
         kind: "person", id: u.id, name: u.name, title: u.title, initials: u.initials, color: u.avatarColor, role: u.role,

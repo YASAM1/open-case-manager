@@ -1425,7 +1425,7 @@
       "Confirm there is no idle time, screen capture or keystroke data anywhere",
       "Sign in as a paralegal: you can see your own page and the firm tree, but not other people's details"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F098",

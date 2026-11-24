@@ -16,8 +16,8 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 // Agents and People · Firm view (F113), Paper "Agents and People · Firm view". Everyone can see the firm tree.
 export default async function AgentsPeoplePage() {
-  await requireUser();
-  const v = firmView();
+  const me = await requireUser();
+  const v = firmView(new Date(), { id: me.id, seesDetails: me.role !== "paralegal" });
   const now = new Date();
 
   // Layout (Paper coordinates): attorneys + the Case Manager on row 2, paralegals and sub-agents on row 3,
@@ -41,7 +41,9 @@ export default async function AgentsPeoplePage() {
   const subX = (j: number) => Math.round(cx(cmX) - (v.sub.length * 216 - 20) / 2 + j * 216);
 
   const personNode = (p: PersonCard): CanvasNode => ({
-    key: p.id, kind: "person", ...pos.get(p.id)!, name: p.name, subtitle: p.title, status: p.status, activity: p.activity,
+    key: p.id, kind: "person", ...pos.get(p.id)!, name: p.name,
+    // F115: person drill-in — paralegals can open only their own.
+    href: me.role !== "paralegal" || p.id === me.id ? `/agents-people/people/${p.id}` : undefined, subtitle: p.title, status: p.status, activity: p.activity,
     initials: p.initials, color: p.color,
     counts: [{ text: plural(p.tasksDone, "task") }, { text: `${p.hours.toFixed(1)}h` }, ...(p.reports ? [{ text: plural(p.reports, "report") }] : [])],
   });
