@@ -206,12 +206,15 @@ async function seed() {
       tx.insert(contact).values({ id: sharedIds[key], firstName: p.first, lastName: p.last ?? "", organization: p.org, email: p.email, phone: p.phone }).run();
     }
 
+    // F094: origination credit. Masai brought in a few matters that associates now handle.
+    const ORIGINATED_BY: Record<string, string> = { "PI-26-035": "u_masai", "PI-26-041": "u_masai", "FL-26-110": "u_masai" };
     const counters = new Map<string, number>();
     for (const m of matters) {
       const matterId = id();
       tx.insert(matter).values({
         id: matterId, number: m.number, name: m.name, caseType: m.caseType, stage: m.stage,
-        attorneyId: m.attorney, paralegalId: m.paralegal, referralSource: m.referral, referredBy: m.referredBy,
+        attorneyId: m.attorney, paralegalId: m.paralegal, originatedById: ORIGINATED_BY[m.number] ?? m.attorney,
+        referralSource: m.referral, referredBy: m.referredBy,
         description: m.description, openedOn: m.openedOn, incidentDate: m.incidentDate,
         // F125: a seeded "Statute of limitations" key date counts as attorney-confirmed; otherwise suggest one.
         governmentDefendant: !!m.governmentDefendant,

@@ -35,7 +35,7 @@ export function insertMatter(tx: Tx, me: CurrentUser, m: NewMatter) {
   const number = nextMatterNumber(tx, m.caseType);
   const stage = STAGES[m.caseType][0];
   tx.insert(schema.matter).values({
-    id: matterId, number, name: m.name, caseType: m.caseType, stage, attorneyId: m.attorneyId, openedOn: today(),
+    id: matterId, number, name: m.name, caseType: m.caseType, stage, attorneyId: m.attorneyId, originatedById: m.attorneyId, openedOn: today(),
     description: m.description || null, referralSource: m.referralSource || null, referredBy: m.referredBy || null,
     incidentDate: m.incidentDate || null, governmentDefendant: !!m.governmentDefendant,
     feeType: m.caseType === "pi" ? "contingency" : null, // F127: PI starts as contingency (percentage set on Edit matter)

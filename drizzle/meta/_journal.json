@@ -239,6 +239,13 @@
       "when": 1795556913715,
       "tag": "0033_romantic_smasher",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1795557131190,
+      "tag": "0034_sour_agent_zero",
+      "breakpoints": true
     }
   ]
 }

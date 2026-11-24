@@ -1,4 +1,4 @@
-import { and, eq, inArray, like } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, like } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { inMonth } from "@/lib/metrics";
 
@@ -60,4 +60,44 @@ export function attorneyPerformance(month: string): { rows: PerfRow[]; firm: Per
     realizedCents: sum("realizedCents"), standardCents: sum("standardCents"), open: sum("open"),
   };
   return { rows, firm };
+}
+
+// F094: unpaid (sent) invoices by days since they were issued, as of today.
+export const AGE_BUCKETS = [
+  { key: "0-30", label: "0–30 days", max: 30 },
+  { key: "31-60", label: "31–60 days", max: 60 },
+  { key: "61-90", label: "61–90 days", max: 90 },
+  { key: "90+", label: "90+ days", max: Infinity },
+] as const;
+
+export function unpaidAging(now = new Date()) {
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const unpaid = db
+    .select({ inv: schema.invoice, matter: schema.matter.number })
+    .from(schema.invoice)
+    .innerJoin(schema.matter, eq(schema.matter.id, schema.invoice.matterId))
+    .where(eq(schema.invoice.status, "sent"))
+    .all()
+    .map(({ inv, matter }) => {
+      const [y, m, d] = inv.issuedOn.split("-").map(Number);
+      return { id: inv.id, number: inv.number, matter, totalCents: inv.totalCents, days: Math.max(0, Math.round((today - Date.UTC(y, m - 1, d)) / 86_400_000)) };
+    });
+  const buckets = AGE_BUCKETS.map((b, i) => {
+    const min = i === 0 ? 0 : AGE_BUCKETS[i - 1].max + 1;
+    const inv = unpaid.filter((u) => u.days >= min && u.days <= b.max).sort((a, z) => z.days - a.days);
+    return { ...b, invoices: inv, count: inv.length, cents: inv.reduce((n, u) => n + u.totalCents, 0) };
+  });
+  return { buckets, total: buckets.reduce((n, b) => n + b.cents, 0) };
+}
+
+// F094: origination credit — who brought in each matter signed (opened) in the month.
+export function originations(month: string) {
+  return db
+    .select({ id: schema.matter.id, number: schema.matter.number, name: schema.matter.name, openedOn: schema.matter.openedOn,
+      attorneyId: schema.matter.attorneyId, originatedById: schema.matter.originatedById })
+    .from(schema.matter)
+    .where(and(isNull(schema.matter.archivedAt), like(schema.matter.openedOn, `${month}-%`)))
+    .orderBy(desc(schema.matter.openedOn), asc(schema.matter.number))
+    .all()
+    .map((m) => ({ ...m, originatorId: m.originatedById ?? m.attorneyId }));
 }

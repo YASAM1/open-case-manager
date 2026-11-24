@@ -3,7 +3,7 @@ import MonthSelect from "@/components/MonthSelect";
 import { Panel } from "@/components/Panel";
 import { requireUser } from "@/lib/current-user";
 import { currentMonth, monthRange, recentMonths } from "@/lib/dashboard";
-import { attorneyPerformance, collection, realization, utilization, type PerfRow } from "@/lib/performance";
+import { attorneyPerformance, collection, originations, realization, unpaidAging, utilization, type PerfRow } from "@/lib/performance";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +14,7 @@ const UNDER = 80; // utilization below this is flagged amber, as in Paper
 
 // Admin panel (F092), Paper "Admin · Performance". Admins only: anyone else gets the 403 page.
 // F093: firm summary + one row per attorney (partners and associates, never paralegals) for the selected month.
+// F094: outstanding A/R by age (as of today) and origination credit for matters signed in the month.
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string; month?: string }> }) {
   await requireUser(["admin"]);
   const sp = await searchParams;
@@ -22,6 +23,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const month = months.includes(String(sp.month)) ? String(sp.month) : currentMonth();
   const { rows, firm } = attorneyPerformance(month);
   const fu = utilization(firm);
+  const aging = unpaidAging();
+  const signed = originations(month);
+  const names = new Map(rows.map((r) => [r.id, r.name]));
+  const originated = (id: string) => signed.filter((m) => m.originatorId === id).length;
+  const over90 = aging.buckets[3].cents;
+  const AGE_COLORS = ["bg-ink", "bg-muted", "bg-warn", "bg-[#C2410C]"];
 
   return (
     <Panel title="Admin">
@@ -55,6 +62,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <Summary first label="Utilization" value={show(fu)} note={firm.targetHours ? `${hours(firm.tenths)} of ${firm.targetHours} attorney billable hours` : "No targets set"} />
               <Summary label="Realization" value={show(realization(firm))} note="billed ÷ value of time billed" />
               <Summary label="Collection rate" value={show(collection(firm))} note={`collected ÷ billed, ${money(firm.collected)} of ${money(firm.billed)}`} />
+              <Summary label="Outstanding A/R" value={money(aging.total)} note={over90 ? <><span className="font-semibold text-[#C2410C]">{money(over90)}</span> over 90 days</> : "nothing over 90 days"} />
             </section>
 
             <section aria-label="Attorneys" className="flex flex-col">
@@ -66,9 +74,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <span className="w-[96px] shrink-0 text-right">Utilization</span>
                 <span className="w-[96px] shrink-0 text-right">Realization</span>
                 <span className="w-[96px] shrink-0 text-right">Collection</span>
+                <span className="w-[96px] shrink-0 text-right">Originated</span>
                 <span className="w-[80px] shrink-0 text-right">Open</span>
               </div>
-              {rows.map((r) => <Row key={r.id} r={r} />)}
+              {rows.map((r) => <Row key={r.id} r={r} originated={originated(r.id)} />)}
               <div data-perf-row="firm" className="flex h-11 shrink-0 items-center font-mono text-[13px] font-semibold text-ink">
                 <span className="grow font-sans">Firm total</span>
                 <span className="w-[120px] shrink-0 text-right">{money(firm.collected)}</span>
@@ -76,10 +85,57 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <span className="w-[96px] shrink-0 text-right">{show(fu)}</span>
                 <span className="w-[96px] shrink-0 text-right">{show(realization(firm))}</span>
                 <span className="w-[96px] shrink-0 text-right">{show(collection(firm))}</span>
+                <span className="w-[96px] shrink-0 text-right">{signed.length}</span>
                 <span className="w-[80px] shrink-0 text-right">{firm.open}</span>
               </div>
-              <p className="pt-2 text-[12px] leading-4 text-faint">Paralegal time isn&apos;t counted here. Contingency matters bill no hourly time, so their hours count toward utilization but not realization.</p>
+              <p className="pt-2 text-[12px] leading-4 text-faint">Paralegal time isn&apos;t counted here. Contingency matters bill no hourly time, so their hours count toward utilization but not realization. Originated counts matters signed this month.</p>
             </section>
+
+            <div className="flex gap-12">
+              <section aria-label="Unpaid invoices by age" className="flex min-w-0 grow basis-0 flex-col gap-[14px]">
+                <h2 className="text-[14px] font-semibold leading-[18px] text-ink">Unpaid invoices by age</h2>
+                {aging.total > 0 && (
+                  <div className="flex h-[10px] shrink-0 gap-[2px] overflow-hidden rounded-full" aria-hidden>
+                    {aging.buckets.filter((b) => b.cents).map((b) => <span key={b.key} className={`h-[10px] ${AGE_COLORS[aging.buckets.indexOf(b)]}`} style={{ width: `${(b.cents / aging.total) * 100}%` }} />)}
+                  </div>
+                )}
+                <ul className="flex flex-col">
+                  {aging.buckets.map((b, i) => (
+                    <li key={b.key} data-age-bucket={b.key} className="flex min-h-9 shrink-0 items-center border-b border-line-soft last:border-0" title={b.invoices.map((v) => `${v.number} · ${v.matter} · ${v.days} days`).join("\n")}>
+                      <span className={`size-[10px] shrink-0 rounded-[2px] ${AGE_COLORS[i]}`} aria-hidden />
+                      <span className="grow pl-[10px] text-[14px] leading-[18px] text-ink">{b.label}</span>
+                      <span className="w-[60px] shrink-0 text-right font-mono text-[12px] text-faint">{b.count} inv</span>
+                      <span className={`w-[90px] shrink-0 text-right font-mono text-[13px] ${i === 3 && b.cents ? "font-semibold text-[#C2410C]" : "text-ink"}`}>{money(b.cents)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-[12px] leading-4 text-faint">Days since the invoice was issued, as of today. <Link href="/invoices" className="underline">All invoices</Link></p>
+              </section>
+
+              <section aria-label="Origination credit" className="flex min-w-0 grow-[1.3] basis-0 flex-col gap-[14px]">
+                <div className="flex items-baseline">
+                  <h2 className="grow text-[14px] font-semibold leading-[18px] text-ink">Origination credit</h2>
+                  <span className="font-mono text-[12px] text-muted">{signed.length} signed in {monthRange(month).label}</span>
+                </div>
+                <div className="flex flex-col">
+                  <div className="flex h-[30px] shrink-0 items-center border-b border-line text-[12px] leading-4 text-faint">
+                    <span className="w-[86px] shrink-0">Signed</span>
+                    <span className="grow">Matter</span>
+                    <span className="w-[130px] shrink-0">Originated by</span>
+                    <span className="w-[130px] shrink-0">Responsible</span>
+                  </div>
+                  {signed.length === 0 && <p className="py-3 text-[13px] text-faint">No matters signed this month.</p>}
+                  {signed.map((m) => (
+                    <div key={m.id} data-origination={m.number} className="flex min-h-9 shrink-0 items-center border-b border-line-soft text-[13px] last:border-0">
+                      <span className="w-[86px] shrink-0 font-mono text-[12px] text-muted">{new Date(`${m.openedOn}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
+                      <Link href={`/matters/${m.id}`} className="grow truncate pr-3 text-ink hover:underline"><span className="font-mono text-[12px] text-muted">{m.number}</span> {m.name}</Link>
+                      <span className="w-[130px] shrink-0 font-medium text-ink">{names.get(m.originatorId) ?? "—"}</span>
+                      <span className="w-[130px] shrink-0 text-body">{names.get(m.attorneyId) ?? "—"}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
           </>
         )}
       </div>
@@ -87,7 +143,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   );
 }
 
-function Summary({ label, value, note, first }: { label: string; value: string; note: string; first?: boolean }) {
+function Summary({ label, value, note, first }: { label: string; value: string; note: React.ReactNode; first?: boolean }) {
   return (
     <div className={`flex grow basis-0 flex-col gap-[6px] pb-5 ${first ? "pr-5" : "border-l border-line px-5"}`}>
       <span className="text-[12px] leading-4 text-muted">{label}</span>
@@ -97,7 +153,7 @@ function Summary({ label, value, note, first }: { label: string; value: string; 
   );
 }
 
-function Row({ r }: { r: PerfRow }) {
+function Row({ r, originated }: { r: PerfRow; originated: number }) {
   const u = utilization(r);
   const low = u !== null && u < UNDER;
   return (
@@ -119,6 +175,7 @@ function Row({ r }: { r: PerfRow }) {
       <span className={`w-[96px] shrink-0 text-right ${low ? "font-semibold text-warn" : ""}`}>{show(u)}</span>
       <span className="w-[96px] shrink-0 text-right">{show(realization(r))}</span>
       <span className="w-[96px] shrink-0 text-right">{show(collection(r))}</span>
+      <span className="w-[96px] shrink-0 text-right">{originated}</span>
       <span className="w-[80px] shrink-0 text-right">{r.open}</span>
     </div>
   );

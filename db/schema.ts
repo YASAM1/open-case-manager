@@ -45,6 +45,7 @@ export const matter = sqliteTable(
     stage: text("stage").notNull(),
     attorneyId: text("attorney_id").notNull().references(() => user.id),
     paralegalId: text("paralegal_id").references(() => user.id),
+    originatedById: text("originated_by_id").references(() => user.id), // origination credit (F094); defaults to the attorney
     referralSource: text("referral_source"),
     referredBy: text("referred_by"),
     description: text("description"),

@@ -1288,7 +1288,7 @@
       "Open /admin",
       "See 0–30, 31–60, 61–90 and 90+ day buckets and who originated each signed matter"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F095",
