@@ -833,7 +833,7 @@
       "Open the matter's Billing tab",
       "See fee type, rate, unbilled hours and amount, and billed amount"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F059",

@@ -36,6 +36,8 @@ import NoteForm from "@/components/NoteForm";
 import ActivityIcon from "@/components/ActivityIcon";
 import AiReadout from "@/components/AiReadout";
 import TimerButton from "@/components/TimerButton";
+import Metric from "@/components/Metric";
+import { billingSummary } from "@/lib/billing";
 import AddTimeDialog from "@/components/AddTimeDialog";
 import { addManualTime } from "@/lib/actions/time";
 import TimeDescription from "@/components/TimeDescription";
@@ -77,7 +79,7 @@ export default async function MatterPage({
 }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
   const rawTab = (await searchParams).tab;
-  const tab = rawTab === "activity" || rawTab === "time" ? rawTab : "overview";
+  const tab = rawTab === "activity" || rawTab === "time" || rawTab === "billing" ? rawTab : "overview";
   const me = await requireUser();
   const canSeeRate = me.role === "admin" || me.role === "attorney"; // paralegals never see rates (F021)
   const d = getMatterDetail(id);
@@ -139,19 +141,32 @@ export default async function MatterPage({
 
         {/* Paper v2 segmented tabs (Marketing): 1px #E7E6E3 border, 9px radius, 3px padding, #F3F3F1 selected. */}
         <nav aria-label="Matter sections" className="flex self-start gap-[2px] rounded-[9px] border border-line bg-panel p-[3px]">
-          {(["overview", "activity", "time"] as const).map((t) => (
+          {(["overview", "activity", "time", "billing"] as const).map((t) => (
             <Link
               key={t}
               href={t === "overview" ? `/matters/${m.id}` : `/matters/${m.id}?tab=${t}`}
               aria-current={tab === t ? "page" : undefined}
               className={`flex h-7 items-center rounded-[6px] px-3 text-[13px] leading-4 ${tab === t ? "bg-ground font-medium text-ink" : "text-muted hover:text-ink"}`}
             >
-              {t === "overview" ? "Overview" : t === "activity" ? "Activity" : "Time"}
+              {t === "overview" ? "Overview" : t === "activity" ? "Activity" : t === "time" ? "Time" : "Billing"}
             </Link>
           ))}
         </nav>
 
-        {tab === "time" ? (() => {
+        {tab === "billing" ? (() => {
+          const b = billingSummary(m.id)!;
+          return (
+            <section aria-label="Billing" className="flex flex-col gap-3">
+              <section aria-label="Billing totals" className="flex border-y border-line">
+                <Metric first grow={1.2} label="Fee type" value={<span className="font-sans text-[24px] tracking-[-0.02em]">{b.feeType}</span>} sub={b.feeType === "Contingency" ? "Paid from the recovery" : b.feeType === "Hourly" ? "Billed by the tenth of an hour" : "Set it on Edit matter"} />
+                <Metric label="Hourly rate" value={canSeeRate ? (b.rateCents != null ? formatMoney(b.rateCents) : "—") : "—"} sub={canSeeRate ? (b.rateCents != null ? "per hour" : "No hourly rate") : "Visible to attorneys and admins"} />
+                <Metric label="Unbilled time" value={`${hours(b.unbilledTenths)} h`} sub={canSeeRate ? (b.unbilledCents != null ? `${formatMoney(b.unbilledCents)} not yet invoiced` : "No rate to price it") : "Billable, not yet invoiced"} />
+                <Metric last label="Billed" value={canSeeRate ? formatMoney(b.billedCents) : "—"} sub={canSeeRate ? "On invoices" : "Visible to attorneys and admins"} />
+              </section>
+              {b.nonBillableTenths > 0 && <p className="text-[12px] leading-4 text-muted">Plus {hours(b.nonBillableTenths)} h of non-billable time.</p>}
+            </section>
+          );
+        })() : tab === "time" ? (() => {
           const entries = listMatterTime(m.id);
           const total = entries.reduce((n, r) => n + r.e.tenths, 0);
           const billable = entries.filter((r) => r.e.billable).reduce((n, r) => n + r.e.tenths, 0);
