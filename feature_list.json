@@ -9,7 +9,7 @@
       "Open http://localhost:3000",
       "See the app shell (sidebar + inset panel) with the Home chat screen"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F002",

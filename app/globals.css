@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+/*
+  Design tokens read from the Paper file "Masai & Masai LLP — CMS",
+  page "Screens v2 · AI-native" (get_jsx / get_computed_styles).
+*/
+@theme {
+  --color-ground: #F3F3F1;      /* app frame behind the panel */
+  --color-panel: #FFFFFF;       /* inset panel */
+  --color-ink: #1A1A19;         /* headings, primary text, primary button */
+  --color-body: #3A3A38;        /* nav labels, body text */
+  --color-muted: #6F6E69;       /* secondary text, icons */
+  --color-faint: #8E8D88;       /* table headers, placeholders, hints */
+  --color-line: #E7E6E3;        /* panel border, dividers, table header rule */
+  --color-line-soft: #F0EFEC;   /* table row rules */
+  --color-input: #DCDBD7;       /* input + secondary button border */
+  --color-nav-active: #E8E8E5;  /* active sidebar item */
+  --color-card: #F8F8F6;        /* sidebar cards */
+  --color-card-soft: #FAFAF8;   /* preview / dialog cards */
+  --color-primary: #1E5B47;     /* evergreen accent */
+  --color-primary-soft: #E6EFEB;
+  --color-warn: #B7791F;        /* amber */
+  --color-danger: #C2410C;      /* errors, overdue */
+  --color-danger-soft: #FDF1EC;
+  --color-note: #FBF3DF;        /* attention note background */
+
+  --font-sans: var(--font-inter), "Inter", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
+  --font-serif: var(--font-source-serif), "Source Serif 4", Georgia, serif;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-synthesis: none;
+  overflow-wrap: anywhere;
+}
