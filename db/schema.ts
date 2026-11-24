@@ -147,6 +147,23 @@ export const automationRun = sqliteTable(
   (t) => [index("automation_run_matter_idx").on(t.matterId)],
 );
 
+// Personal Injury demand and offer history (F124).
+export const negotiationEntry = sqliteTable(
+  "negotiation_entry",
+  {
+    id: text("id").primaryKey(),
+    matterId: text("matter_id").notNull().references(() => matter.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["demand", "offer"] }).notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    date: text("date").notNull(), // YYYY-MM-DD
+    party: text("party"), // who it went to (demand) or came from (offer)
+    note: text("note"),
+    createdById: text("created_by_id").notNull().references(() => user.id),
+    ...timestamps,
+  },
+  (t) => [index("negotiation_matter_idx").on(t.matterId)],
+);
+
 // One shared, admin-editable list of referral sources (F122). Archived, never deleted.
 export const referralSource = sqliteTable("referral_source", {
   id: text("id").primaryKey(),

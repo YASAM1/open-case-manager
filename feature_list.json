@@ -558,7 +558,7 @@
       "See both in date order, with the latest demand and offer on the matter page",
       "Each entry is audit-logged"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F039",

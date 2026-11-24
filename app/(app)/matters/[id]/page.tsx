@@ -16,6 +16,9 @@ import { getMatterActivity } from "@/lib/activity";
 import { listDrafts } from "@/lib/ai/drafts";
 import { matterConflictRecord } from "@/lib/conflict-checks";
 import ConflictRecord from "@/components/ConflictRecord";
+import AddNegotiationDialog from "@/components/AddNegotiationDialog";
+import { addNegotiationEntry } from "@/lib/actions/negotiations";
+import { getNegotiations } from "@/lib/negotiations";
 import DraftCard from "@/components/DraftCard";
 import { getMatterDetail, getMatterPeople, getMatterTasks, listPeopleOnFile, personName } from "@/lib/matters";
 
@@ -56,6 +59,7 @@ export default async function MatterPage({
   const tasks = getMatterTasks(m.id);
   const approvedDrafts = listDrafts(["approved"], m.id);
   const conflict = matterConflictRecord(m.id);
+  const neg = m.caseType === "pi" ? getNegotiations(m.id) : null;
 
   return (
     <Panel
@@ -193,6 +197,40 @@ export default async function MatterPage({
                 {m.description && <Row label="Summary"><span className="text-body">{m.description}</span></Row>}
               </dl>
             </section>
+
+            {neg && (
+              <section aria-label="Demands and offers">
+                <SectionTitle action={m.archivedAt ? undefined : <AddNegotiationDialog action={addNegotiationEntry.bind(null, m.id)} />}>Demands &amp; offers</SectionTitle>
+                <div className="grid grid-cols-2 gap-3 pb-3">
+                  {([["Latest demand", neg.latestDemand], ["Latest offer", neg.latestOffer]] as const).map(([label, e]) => (
+                    <div key={label} className="flex flex-col gap-1 rounded-[10px] border border-line bg-card-soft px-4 py-3" data-latest={label}>
+                      <span className="text-[12px] leading-4 text-muted">{label}</span>
+                      <span className="font-mono text-[18px] font-medium leading-6 text-ink">{e ? formatMoney(e.amountCents) : "—"}</span>
+                      <span className="text-[12px] leading-4 text-muted">{e ? `${formatDate(e.date)}${e.party ? ` · ${e.party}` : ""}` : "None yet"}</span>
+                    </div>
+                  ))}
+                </div>
+                {neg.rows.length === 0 ? (
+                  <p className="border-t border-line pt-3 text-[13px] text-faint">No demands or offers recorded.</p>
+                ) : (
+                  <ol className="border-t border-line">
+                    {neg.rows.map((e) => (
+                      <li key={e.id} data-negotiation={e.kind} className="flex min-h-11 items-center gap-4 border-b border-line-soft py-2">
+                        <span className="w-[120px] shrink-0 font-mono text-[13px] text-ink">{formatDate(e.date)}</span>
+                        <span className={`w-[70px] shrink-0 rounded-full px-2 py-[2px] text-center text-[11px] font-semibold leading-[14px] ${e.kind === "demand" ? "bg-primary-soft text-primary" : "bg-note text-warn"}`}>
+                          {e.kind === "demand" ? "Demand" : "Offer"}
+                        </span>
+                        <span className="w-[110px] shrink-0 text-right font-mono text-[14px] text-ink">{formatMoney(e.amountCents)}</span>
+                        <span className="min-w-0 grow truncate text-[13px] text-body">
+                          {e.party ? `${e.kind === "demand" ? "To" : "From"} ${e.party}` : ""}{e.note ? `${e.party ? " · " : ""}${e.note}` : ""}
+                        </span>
+                        <span className="shrink-0 text-[12px] text-faint">{e.createdByName}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </section>
+            )}
 
             <section aria-label="Conflict check">
               <SectionTitle>Conflict check</SectionTitle>
