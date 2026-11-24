@@ -55,6 +55,8 @@ Every feature has `id`, `milestone`, `category`, `description`, `steps`, `passes
 ## Design
 - Screens come from the Paper file **"Masai & Masai LLP — CMS"**. Read exact values with the
   Paper tools (`get_jsx`, `get_computed_styles`). Never guess from screenshots.
+- **Build from the page "Screens v2 · AI-native"** (the approved designs). Ignore every other page, including
+  any screens drawn earlier in this session (for example a "Rehearsal scratch" page); those are demos only.
 - Clean, calm, professional. No gradients for decoration, no emoji icons. Use one accent color (evergreen)
   for UI. Charts may also use the channel colors from the Paper file (slate blue, amber, stone).
 - Billable-hours and utilization views count attorneys only (partners and associates), never paralegals.
