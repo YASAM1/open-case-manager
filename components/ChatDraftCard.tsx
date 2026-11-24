@@ -21,7 +21,14 @@ export default function ChatDraftCard({ draftId, title, status, matterId, conten
             <span className="whitespace-pre-wrap text-[14px] leading-[21px] text-ink"><span className="font-semibold">{s.heading}</span> · {s.detail}</span>
           </li>
         ))}
-        {content.checks.length > 0 && <li className="pl-8 text-[12px] leading-[18px] text-warn">Check: {content.checks.join(" · ")}</li>}
+        {content.checks.length > 0 && (
+          <li className="flex flex-col gap-1 pl-8 pt-1">
+            <span className="text-[12px] font-semibold leading-4 text-warn">Check before using</span>
+            <ul className="flex list-disc flex-col gap-[2px] pl-4 text-[12px] leading-[18px] text-body marker:text-warn">
+              {content.checks.map((c, i) => <li key={i}>{c}</li>)}
+            </ul>
+          </li>
+        )}
       </ol>
       <div className="flex items-center gap-2 border-t border-line px-4 py-3">
         {status === "needs_review"

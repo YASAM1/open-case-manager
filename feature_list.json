@@ -1152,7 +1152,7 @@
       "On the draft card click Approve & save to matter",
       "The draft appears on the matter timeline and the audit log shows who approved it"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F083",
