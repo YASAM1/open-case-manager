@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import ThemeToggle from "./ThemeToggle";
 
 // The inset white panel with its 48px top bar (Paper v2: "Panel" + "Top bar").
 export function Panel({ title, actions, children }: { title: ReactNode; actions?: ReactNode; children: ReactNode }) {
@@ -6,6 +7,7 @@ export function Panel({ title, actions, children }: { title: ReactNode; actions?
     <div className="flex min-w-0 grow flex-col overflow-clip rounded-[12px] border border-line bg-panel">
       <div className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-5">
         <div className="min-w-0 grow truncate text-[13px] font-medium leading-4 text-ink">{title}</div>
+        <ThemeToggle />
         {actions}
       </div>
       {/* relative: keeps absolutely positioned children (e.g. sr-only labels) inside the scroll area, so the page itself never scrolls */}

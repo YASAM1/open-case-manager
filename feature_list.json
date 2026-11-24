@@ -1310,7 +1310,7 @@
       "Click the moon icon in the top bar",
       "The app switches to dark mode and stays dark after a refresh"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F097",

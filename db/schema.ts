@@ -20,6 +20,7 @@ export const user = sqliteTable("user", {
   initials: text("initials").notNull(),
   avatarColor: text("avatar_color").notNull().default("#6F6E69"), // colors from Paper v2
   billableTargetHours: integer("billable_target_hours"), // monthly target for attorneys (F093); admin-editable
+  theme: text("theme", { enum: ["light", "dark"] }), // F096: remembered per user; null = light
   ...timestamps,
 });
 

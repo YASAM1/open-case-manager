@@ -63,3 +63,49 @@ body {
 .letter-doc th p, .letter-doc td p { margin: 0; line-height: 1.6; }
 .letter-doc .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgb(30 91 71 / 0.12); pointer-events: none; }
 .letter-doc[data-editing="true"] .ProseMirror { caret-color: var(--color-primary); }
+
+/*
+  F096 dark mode. The Paper file only has light screens, so these are the same warm neutrals inverted, with the
+  evergreen accent lifted so it reads on a dark ground. Set on <html data-theme="dark"> (saved per user).
+*/
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-ground: #121211;
+  --color-panel: #1B1B19;
+  --color-ink: #EDEDE9;
+  --color-body: #CFCEC8;
+  --color-muted: #A3A29C;
+  --color-faint: #82817C;
+  --color-line: #2F2E2B;
+  --color-line-soft: #262523;
+  --color-input: #3B3A36;
+  --color-nav-active: #2A2926;
+  --color-card: #222220;
+  --color-card-soft: #1F1F1D;
+  --color-primary: #5BAF8C;
+  --color-primary-soft: #1D3A2F;
+  --color-warn: #D8A445;
+  --color-danger: #EF7B4D;
+  --color-danger-soft: #3A2219;
+  --color-note: #362D1C;
+}
+
+/* A few components use fixed hex colors from Paper; map them to dark equivalents here. */
+[data-theme="dark"] [stroke="#1A1A19"] { stroke: var(--color-ink); }
+[data-theme="dark"] [stroke="#3A3A38"] { stroke: var(--color-body); }
+[data-theme="dark"] [stroke="#6F6E69"] { stroke: var(--color-muted); }
+[data-theme="dark"] [stroke="#1E5B47"] { stroke: var(--color-primary); }
+[data-theme="dark"] .text-\[\#5C4310\] { color: #E6C98D; }
+[data-theme="dark"] .text-\[\#9A5B00\],
+[data-theme="dark"] .text-\[\#7A4A00\] { color: #E2B062; }
+[data-theme="dark"] .text-\[\#C2410C\] { color: var(--color-danger); }
+[data-theme="dark"] .bg-\[\#C2410C\] { background-color: var(--color-danger); }
+[data-theme="dark"] .bg-\[\#FDF1EC\] { background-color: var(--color-danger-soft); }
+[data-theme="dark"] .bg-\[\#F3B4A8\] { background-color: #7A3B2C; }
+[data-theme="dark"] .text-\[\#5B4A8A\] { color: #C4B6F2; }
+[data-theme="dark"] .bg-\[\#EEEBF5\] { background-color: #2C2640; }
+[data-theme="dark"] ::selection { background: #2F5A49; }
+/* Primary buttons are "bg-ink text-white": in dark mode ink is light, so their text uses the panel color. */
+[data-theme="dark"] .bg-ink.text-white,
+[data-theme="dark"] .bg-ink .text-white { color: var(--color-panel); }
+[data-theme="dark"] .bg-primary.text-white { color: #0E1F18; }

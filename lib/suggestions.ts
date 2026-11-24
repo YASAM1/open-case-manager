@@ -6,6 +6,7 @@ import { listOpenMatters } from "@/lib/matters";
 import { daysUntil } from "@/lib/sol";
 import { SEARCH_MODEL } from "@/lib/nl-search";
 import { logAiRun } from "@/lib/ai/usage";
+import { billsHourly } from "@/lib/fees";
 
 // Home suggestions (F080). Rules find candidate actions from real case status, each with a factual reason;
 // Claude picks the 3 most useful and tightens the wording. With no API key (or on any error) the top 3 by
@@ -46,14 +47,14 @@ export function candidateSuggestions(): Suggestion[] {
         reason: `${quiet === null ? "No client emails on file. " : quiet >= 7 ? `No contact in ${quiet} days. ` : ""}${t ? `${t.title} was due ${fmt(t.due!)}.` : `${m.overdueTasks} overdue ${m.overdueTasks === 1 ? "task" : "tasks"}.`}`.trim(), tone: "muted", priority: 60 + m.overdueTasks * 5 });
     }
     // SOL coming up and not confirmed.
-    const facts = db.select({ solDate: schema.matter.solDate, solStatus: schema.matter.solStatus }).from(schema.matter).where(eq(schema.matter.id, m.id)).get();
+    const facts = db.select({ solDate: schema.matter.solDate, solStatus: schema.matter.solStatus, feeType: schema.matter.feeType, rate: schema.matter.hourlyRateCents }).from(schema.matter).where(eq(schema.matter.id, m.id)).get();
     if (facts?.solDate && facts.solStatus !== "confirmed" && m.stage !== "Closed") {
       const d = daysUntil(facts.solDate, today);
       if (d >= 0 && d <= 120) out.push({ id: `sol-${m.id}`, action: "confirm_sol", matterId: m.id, tag: `${label} · SOL`, title: "Confirm the statute-of-limitations date",
         reason: `Suggested SOL date is ${fmt(facts.solDate)} (${d} days). An attorney hasn't confirmed it.`, tone: "danger", priority: 70 + (d <= 30 ? 20 : 0) });
     }
-    // Unbilled time older than 30 days.
-    const old = db.select({ date: schema.timeEntry.date, tenths: schema.timeEntry.tenths }).from(schema.timeEntry)
+    // Unbilled time older than 30 days, only where time can be invoiced (hourly arrangements with a rate).
+    const old = !billsHourly(facts?.feeType ?? null) || facts?.rate == null ? [] : db.select({ date: schema.timeEntry.date, tenths: schema.timeEntry.tenths }).from(schema.timeEntry)
       .where(and(eq(schema.timeEntry.matterId, m.id), eq(schema.timeEntry.billable, true), isNull(schema.timeEntry.invoiceId))).all();
     const stale = old.filter((e) => daysUntil(e.date, today) < -30);
     if (stale.length) out.push({ id: `invoice-${m.id}`, action: "prepare_invoice", matterId: m.id, tag: `${label} · Billing`, title: "Prepare an invoice",
