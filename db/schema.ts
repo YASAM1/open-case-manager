@@ -111,6 +111,7 @@ export const lead = sqliteTable(
     id: text("id").primaryKey(),
     firstName: text("first_name").notNull(),
     lastName: text("last_name").notNull().default(""),
+    additionalClientName: text("additional_client_name"), // a second client, e.g. a spouse (F072)
     email: text("email"),
     phone: text("phone"),
     caseType: text("case_type", { enum: ["pi", "family"] }).notNull(),

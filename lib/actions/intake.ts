@@ -147,7 +147,7 @@ export async function submitIntake(token: string, _prev: IntakeState, fd: FormDa
   const labelOf = (t: keyof typeof MAP_TARGETS) => MAP_TARGETS[t].label;
   const noteLines = [
     `Web form: ${form.title}`,
-    ...(["incidentDate", "opposingParty", "additionalClientName", "description"] as const).filter((t) => mapped(t)).map((t) => `${labelOf(t)}: ${mapped(t)}`),
+    ...(["incidentDate", "opposingParty", "description"] as const).filter((t) => mapped(t)).map((t) => `${labelOf(t)}: ${mapped(t)}`),
     ...answers.filter((a) => !a.mapTo && a.value).map((a) => `${a.label}: ${a.value}`),
     ...(stored.length ? [`Files attached: ${stored.length}`] : []),
   ];
@@ -155,7 +155,7 @@ export async function submitIntake(token: string, _prev: IntakeState, fd: FormDa
 
   db.transaction((tx) => {
     tx.insert(schema.lead).values({
-      id: leadId, ...splitName(fullName), email: mapped("email") || null, phone: mapped("phone") || null,
+      id: leadId, ...splitName(fullName), additionalClientName: mapped("additionalClientName") || null, email: mapped("email") || null, phone: mapped("phone") || null,
       caseType: form.caseType, referralSource: mapped("referralSource") || null, referredBy: mapped("referredBy") || null,
       status: "New", channel: "web_form", notes: noteLines.join("\n").slice(0, 2000),
     }).run();
@@ -206,6 +206,7 @@ export async function submitRequest(token: string, _prev: IntakeState, fd: FormD
         if (!l.phone && val("phone")) { set.phone = val("phone"); filled.push("phone"); }
         if (!l.referralSource && val("referralSource")) { set.referralSource = val("referralSource"); filled.push("source"); }
         if (!l.referredBy && val("referredBy")) { set.referredBy = val("referredBy"); filled.push("referred by"); }
+        if (!l.additionalClientName && val("additionalClientName")) { set.additionalClientName = val("additionalClientName"); filled.push("additional client"); }
         if (Object.keys(set).length) tx.update(schema.lead).set({ ...set, updatedAt: now }).where(eq(schema.lead.id, l.id)).run();
       }
     }
@@ -214,6 +215,14 @@ export async function submitRequest(token: string, _prev: IntakeState, fd: FormD
       if (mm && !mm.incidentDate && val("incidentDate")) {
         tx.update(schema.matter).set({ incidentDate: val("incidentDate"), updatedAt: now }).where(eq(schema.matter.id, mm.id)).run();
         filled.push("incident date");
+      }
+      // F072: a second client named on the form joins a matter that has only one client.
+      const existing = tx.select({ n: count() }).from(schema.matterClient).where(eq(schema.matterClient.matterId, request.matterId)).get()?.n ?? 0;
+      if (existing === 1 && val("additionalClientName")) {
+        const cid = crypto.randomUUID();
+        tx.insert(schema.contact).values({ id: cid, ...splitName(val("additionalClientName")) }).run();
+        tx.insert(schema.matterClient).values({ matterId: request.matterId, contactId: cid, isPrimary: false }).run();
+        filled.push("additional client");
       }
       const primary = tx.select({ id: schema.contact.id, email: schema.contact.email, phone: schema.contact.phone })
         .from(schema.matterClient).innerJoin(schema.contact, eq(schema.contact.id, schema.matterClient.contactId))

@@ -24,6 +24,7 @@ export default async function EditLeadPage({ params }: { params: Promise<{ id: s
   const l = getLead(id);
   if (!l || l.archivedAt) notFound();
   const name = personName(l);
+  const clients = l.additionalClientName ? `${name} & ${l.additionalClientName}` : name; // F072
 
   return (
     <Panel
@@ -36,7 +37,7 @@ export default async function EditLeadPage({ params }: { params: Promise<{ id: s
     >
       <Content>
         <PageHeader
-          title={name}
+          title={clients}
           subtitle="Edit lead · changes are saved to the audit log"
           actions={
             <div className="flex gap-2">
@@ -71,7 +72,7 @@ export default async function EditLeadPage({ params }: { params: Promise<{ id: s
           sources={referralLabels()}
           action={updateLead.bind(null, l.id)}
           initial={{
-            name, email: l.email ?? "", phone: l.phone ?? "", caseType: l.caseType,
+            name, additionalClientName: l.additionalClientName ?? "", email: l.email ?? "", phone: l.phone ?? "", caseType: l.caseType,
             referralSource: l.referralSource ?? "", referredBy: l.referredBy ?? "", status: l.status, notes: l.notes ?? "",
           }}
         />

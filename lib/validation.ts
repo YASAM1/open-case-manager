@@ -64,6 +64,7 @@ export function splitName(full: string) {
 
 export const leadFormSchema = z.object({
   name: name("Name"),
+  additionalClientName: z.string().trim().max(160, "Additional client name must be 160 characters or fewer."), // F072
   email: emailField,
   phone: phoneField,
   caseType: z.enum(CASE_TYPE_KEYS as ["pi", "family"], { message: "Choose Family Law or Personal Injury." }),

@@ -42,7 +42,7 @@ export default async function LeadsPage() {
             {leads.map((l) => (
               <tr key={l.id}>
                 <td className={`${td} font-medium`}>
-                  <Link href={`/leads/${l.id}/edit`} className="hover:underline">{personName(l)}</Link>
+                  <Link href={`/leads/${l.id}/edit`} className="hover:underline">{personName(l)}{l.additionalClientName ? ` & ${l.additionalClientName}` : ""}</Link>
                   {l.channel === "web_form" && (
                     <span data-channel="web_form" className="ml-2 rounded-[5px] border border-line px-[6px] py-px align-middle text-[11px] font-normal leading-[14px] text-muted">Source: Web form</span>
                   )}

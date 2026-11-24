@@ -24,6 +24,9 @@ export default function LeadForm({ action: editAction, initial, sources }: { act
       <Field label="Name" htmlFor="name" error={e.name}>
         <Input id="name" name="name" defaultValue={v.name} error={e.name} autoComplete="off" />
       </Field>
+      <Field label="Additional client" htmlFor="additionalClientName" error={e.additionalClientName} hint="Optional · for example, a spouse who is also a client">
+        <Input id="additionalClientName" name="additionalClientName" defaultValue={v.additionalClientName} error={e.additionalClientName} autoComplete="off" />
+      </Field>
 
       <div className="grid grid-cols-2 gap-4">
         <Field label="Email" htmlFor="email" error={e.email}>

@@ -1,0 +1,1 @@
+ALTER TABLE `lead` ADD `additional_client_name` text;

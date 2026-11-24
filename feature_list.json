@@ -1013,7 +1013,7 @@
       "Submit",
       "The lead or matter shows both clients"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F128",
