@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { addMatterPerson } from "@/app/people/actions";
+import { addMatterPerson } from "@/lib/actions/people";
 import AddPersonDialog from "@/components/AddPersonDialog";
 import { ArchiveMatterButton } from "@/components/ArchiveButtons";
 import PersonRowActions from "@/components/PersonRowActions";

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { updateLead } from "@/app/leads/actions";
+import { updateLead } from "@/lib/actions/leads";
 import { ArchiveLeadButton } from "@/components/ArchiveButtons";
 import LeadForm from "@/components/LeadForm";
 import { Content, PageHeader, Panel } from "@/components/Panel";

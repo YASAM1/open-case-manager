@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { audit } from "@/lib/audit";
-import { getCurrentUser } from "@/lib/current-user";
+import { requireUser } from "@/lib/current-user";
 import { STAGES } from "@/lib/domain";
 import { nextMatterNumber } from "@/lib/matter-number";
 import { findDuplicateMatter } from "@/lib/matters";
@@ -21,7 +21,7 @@ export async function createMatter(
   _prev: FormState<MatterFormValues>,
   formData: FormData,
 ): Promise<FormState<MatterFormValues>> {
-  const me = await getCurrentUser(); // M2 replaces this with the signed-in session + role check
+  const me = await requireUser(); // signed-in staff member (any role)
   const raw = Object.fromEntries(
     ["clientName", "additionalClientName", "clientPhone", "clientEmail", "matterName", "caseType", "opposingParty", "attorneyId", "referralSource", "referredBy"].map((k) => [k, String(formData.get(k) ?? "")]),
   ) as Record<keyof MatterFormValues, string>;
@@ -86,7 +86,7 @@ export async function updateMatter(
   _prev: FormState<MatterEditValues>,
   formData: FormData,
 ): Promise<FormState<MatterEditValues>> {
-  const me = await getCurrentUser(); // M2 replaces this with the signed-in session + role check
+  const me = await requireUser(); // signed-in staff member (any role)
   const raw = Object.fromEntries(
     ["matterName", "attorneyId", "paralegalId", "referralSource", "referredBy", "description"].map((k) => [k, String(formData.get(k) ?? "")]),
   ) as Record<keyof MatterEditValues, string>;
@@ -121,7 +121,7 @@ export async function updateMatter(
 }
 
 export async function archiveMatter(matterId: string): Promise<void> {
-  const me = await getCurrentUser(); // M2 replaces this with the signed-in session + role check
+  const me = await requireUser(); // signed-in staff member (any role)
   const m = db.select().from(schema.matter).where(eq(schema.matter.id, matterId)).get();
   if (!m || m.archivedAt) return;
   db.transaction((tx) => {
@@ -134,7 +134,7 @@ export async function archiveMatter(matterId: string): Promise<void> {
 }
 
 export async function restoreMatter(matterId: string): Promise<void> {
-  const me = await getCurrentUser(); // M2 replaces this with the signed-in session + role check
+  const me = await requireUser(); // signed-in staff member (any role)
   const m = db.select().from(schema.matter).where(eq(schema.matter.id, matterId)).get();
   if (!m || !m.archivedAt) return;
   db.transaction((tx) => {

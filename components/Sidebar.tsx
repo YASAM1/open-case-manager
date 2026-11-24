@@ -10,7 +10,7 @@ import {
 
 type Item = { href: string; label: string; icon: ReactNode; trailing?: ReactNode };
 
-export type SidebarUser = { initials: string; label: string };
+export type SidebarUser = { initials: string; label: string; role: "admin" | "attorney" | "paralegal" };
 export type SidebarCounts = { leads?: number };
 
 function NavItem({ item, active }: { item: Item; active: boolean }) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import type { PersonFormState } from "@/app/people/actions";
+import type { PersonFormState } from "@/lib/actions/people";
 import { PERSON_ROLES, PERSON_ROLE_KEYS } from "@/lib/domain";
 import type { PersonValues } from "@/lib/validation";
 import { Field, Input, Select, btnPrimary, btnSecondary } from "./ui";

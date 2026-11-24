@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { audit } from "@/lib/audit";
-import { getCurrentUser } from "@/lib/current-user";
+import { requireUser } from "@/lib/current-user";
 import { eq } from "drizzle-orm";
 import {
   changedFields, fieldErrors, leadEditSchema, leadFormSchema, splitName,
@@ -14,7 +14,7 @@ import {
 const FIELDS = ["name", "email", "phone", "caseType", "referralSource"] as const;
 
 export async function createLead(_prev: FormState<LeadFormValues>, formData: FormData): Promise<FormState<LeadFormValues>> {
-  const me = await getCurrentUser(); // M2 replaces this with the signed-in session + role check
+  const me = await requireUser(); // signed-in staff member (any role)
   const raw = Object.fromEntries(FIELDS.map((k) => [k, String(formData.get(k) ?? "")])) as Record<keyof LeadFormValues, string>;
   const parsed = leadFormSchema.safeParse(raw);
   if (!parsed.success) return { errors: fieldErrors<LeadFormValues>(parsed.error), values: raw, attempt: Date.now() };
@@ -34,7 +34,7 @@ export async function createLead(_prev: FormState<LeadFormValues>, formData: For
 }
 
 export async function updateLead(leadId: string, _prev: FormState<LeadEditValues>, formData: FormData): Promise<FormState<LeadEditValues>> {
-  const me = await getCurrentUser(); // M2 replaces this with the signed-in session + role check
+  const me = await requireUser(); // signed-in staff member (any role)
   const keys = [...FIELDS, "status", "notes"] as const;
   const raw = Object.fromEntries(keys.map((k) => [k, String(formData.get(k) ?? "")])) as Record<keyof LeadEditValues, string>;
   const parsed = leadEditSchema.safeParse(raw);
@@ -64,7 +64,7 @@ export async function updateLead(leadId: string, _prev: FormState<LeadEditValues
 }
 
 export async function archiveLead(leadId: string): Promise<void> {
-  const me = await getCurrentUser(); // M2 replaces this with the signed-in session + role check
+  const me = await requireUser(); // signed-in staff member (any role)
   const l = db.select().from(schema.lead).where(eq(schema.lead.id, leadId)).get();
   if (!l || l.archivedAt) return;
   db.transaction((tx) => {
@@ -77,7 +77,7 @@ export async function archiveLead(leadId: string): Promise<void> {
 }
 
 export async function restoreLead(leadId: string): Promise<void> {
-  const me = await getCurrentUser(); // M2 replaces this with the signed-in session + role check
+  const me = await requireUser(); // signed-in staff member (any role)
   const l = db.select().from(schema.lead).where(eq(schema.lead.id, leadId)).get();
   if (!l || !l.archivedAt) return;
   db.transaction((tx) => {

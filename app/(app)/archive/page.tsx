@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { restoreLead } from "@/app/leads/actions";
-import { restoreMatter } from "@/app/matters/actions";
+import { restoreLead } from "@/lib/actions/leads";
+import { restoreMatter } from "@/lib/actions/matters";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { SectionTitle, btnSecondary } from "@/components/ui";
 import { listArchivedLeads, listArchivedMatters } from "@/lib/archive";

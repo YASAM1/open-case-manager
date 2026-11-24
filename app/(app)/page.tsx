@@ -1,6 +1,6 @@
 import { Panel } from "@/components/Panel";
 import { PlusIcon, SendIcon } from "@/components/icons";
-import { getCurrentUser } from "@/lib/current-user";
+import { requireUser } from "@/lib/current-user";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ function greeting(now = new Date()) {
 
 // Home · Chat (start), from Paper "Screens v2 · AI-native".
 export default async function HomePage() {
-  const user = await getCurrentUser();
+  const user = await requireUser();
   return (
     <Panel title="New chat">
       <div className="flex grow basis-0 flex-col items-center justify-center gap-7 px-14 pb-[150px]">

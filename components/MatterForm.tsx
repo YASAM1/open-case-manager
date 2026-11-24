@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { createMatter } from "@/app/matters/actions";
+import { createMatter } from "@/lib/actions/matters";
 import { CASE_TYPES, CASE_TYPE_KEYS, REFERRAL_SOURCES } from "@/lib/domain";
 import type { FormState, MatterFormValues } from "@/lib/validation";
 import { Field, Input, Select, btnPrimary, btnSecondary } from "./ui";

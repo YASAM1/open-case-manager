@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
-import { removeMatterPerson, updateMatterPerson, type PersonFormState } from "@/app/people/actions";
+import { removeMatterPerson, updateMatterPerson, type PersonFormState } from "@/lib/actions/people";
 import type { PersonValues } from "@/lib/validation";
 import { PersonFields, RoleSelect, dialogCls } from "./AddPersonDialog";
 import ConfirmDialog from "./ConfirmDialog";

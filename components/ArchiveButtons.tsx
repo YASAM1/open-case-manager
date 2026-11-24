@@ -1,7 +1,7 @@
 "use client";
 
-import { archiveLead } from "@/app/leads/actions";
-import { archiveMatter } from "@/app/matters/actions";
+import { archiveLead } from "@/lib/actions/leads";
+import { archiveMatter } from "@/lib/actions/matters";
 import ConfirmDialog from "./ConfirmDialog";
 
 export function ArchiveMatterButton({ id, label }: { id: string; label: string }) {

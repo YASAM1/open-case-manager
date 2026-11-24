@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db, schema } from "@/db";
 import { audit } from "@/lib/audit";
-import { getCurrentUser } from "@/lib/current-user";
+import { requireUser } from "@/lib/current-user";
 import { PERSON_ROLES } from "@/lib/domain";
 import { fieldErrors, personLinkSchema, personSchema, splitName, type FormState, type PersonValues } from "@/lib/validation";
 
@@ -15,7 +15,7 @@ const personLabel = (c: { firstName: string; lastName: string | null }) => [c.fi
 
 // Add a related person to a matter with a role: a new contact (F015) or someone already on file (F017).
 export async function addMatterPerson(matterId: string, _prev: PersonFormState, formData: FormData): Promise<PersonFormState> {
-  const me = await getCurrentUser(); // M2 replaces this with the signed-in session + role check
+  const me = await requireUser(); // signed-in staff member (any role)
   const m = db.select({ id: schema.matter.id, number: schema.matter.number }).from(schema.matter).where(eq(schema.matter.id, matterId)).get();
   if (!m) return { errors: { form: "This matter no longer exists." } };
 
@@ -62,7 +62,7 @@ export async function addMatterPerson(matterId: string, _prev: PersonFormState, 
 
 // Edit a related person. Contact details are shared, so they change on every matter (F017).
 export async function updateMatterPerson(linkId: string, _prev: PersonFormState, formData: FormData): Promise<PersonFormState> {
-  const me = await getCurrentUser(); // M2 replaces this with the signed-in session + role check
+  const me = await requireUser(); // signed-in staff member (any role)
   const raw = Object.fromEntries(FIELDS.map((k) => [k, String(formData.get(k) ?? "")])) as Record<keyof PersonValues, string>;
   const parsed = personSchema.safeParse(raw);
   if (!parsed.success) return { errors: fieldErrors<PersonValues>(parsed.error), values: raw, attempt: Date.now() };
@@ -85,7 +85,7 @@ export async function updateMatterPerson(linkId: string, _prev: PersonFormState,
 
 // Remove a person from one matter. The contact and their other matters are untouched (F017).
 export async function removeMatterPerson(linkId: string): Promise<void> {
-  const me = await getCurrentUser(); // M2 replaces this with the signed-in session + role check
+  const me = await requireUser(); // signed-in staff member (any role)
   const row = db
     .select({ matterId: schema.matterPerson.matterId, role: schema.matterPerson.role, firstName: schema.contact.firstName, lastName: schema.contact.lastName, number: schema.matter.number })
     .from(schema.matterPerson)

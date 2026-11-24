@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { createLead } from "@/app/leads/actions";
+import { createLead } from "@/lib/actions/leads";
 import { CASE_TYPES, CASE_TYPE_KEYS, LEAD_STATUSES, REFERRAL_SOURCES } from "@/lib/domain";
 import type { FormState, LeadEditValues } from "@/lib/validation";
 import { Field, Input, Select, btnPrimary, btnSecondary, inputCls } from "./ui";

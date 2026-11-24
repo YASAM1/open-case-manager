@@ -1,19 +1,28 @@
 // npm run seed — loads made-up sample data for Masai & Masai LLP.
 // Every person, matter and detail below is invented. It wipes and reloads the data tables.
+import { hashPassword } from "better-auth/crypto";
 import { db, schema } from "../db";
 import type { CaseType, PersonRole, ReferralSource } from "../lib/domain";
 
 const {
-  auditLog, contact, keyDate, lead, matter, matterClient, matterNumberCounter, matterPerson, user,
+  account, auditLog, contact, keyDate, lead, matter, matterClient, matterNumberCounter, matterPerson, session, user, verification,
 } = schema;
+
+// Demo password comes from .env (never written in code or seed data — CLAUDE.md rule 2).
+try { process.loadEnvFile(".env"); } catch { /* no .env file */ }
+const SEED_PASSWORD = process.env.SEED_USER_PASSWORD ?? "";
+if (SEED_PASSWORD.length < 12) {
+  console.error("Set SEED_USER_PASSWORD in .env (at least 12 characters) before running npm run seed.");
+  process.exit(1);
+}
 
 const id = () => crypto.randomUUID();
 
 const staff = [
-  { id: "u_masai", name: "Masai Brown", email: "masai@masai-masai.test", role: "admin", title: "Managing partner", initials: "MB", avatarColor: "#1E5B47" },
-  { id: "u_renee", name: "Renée Castillo", email: "renee@masai-masai.test", role: "attorney", title: "Associate · Family", initials: "RC", avatarColor: "#8A4B2E" },
-  { id: "u_jordan", name: "Jordan Mensah", email: "jordan@masai-masai.test", role: "attorney", title: "Associate · PI", initials: "JM", avatarColor: "#3E5F7A" },
-  { id: "u_dev", name: "Dev Patel", email: "dev@masai-masai.test", role: "paralegal", title: "Paralegal", initials: "DP", avatarColor: "#6F6E69" },
+  { id: "u_masai", name: "Masai Brown", email: "admin@masaiandmasai.example", role: "admin", title: "Managing partner", initials: "MB", avatarColor: "#1E5B47" },
+  { id: "u_renee", name: "Renée Castillo", email: "renee.castillo@masaiandmasai.example", role: "attorney", title: "Associate · Family", initials: "RC", avatarColor: "#8A4B2E" },
+  { id: "u_jordan", name: "Jordan Mensah", email: "jordan.mensah@masaiandmasai.example", role: "attorney", title: "Associate · PI", initials: "JM", avatarColor: "#3E5F7A" },
+  { id: "u_dev", name: "Dev Patel", email: "dev.patel@masaiandmasai.example", role: "paralegal", title: "Paralegal", initials: "DP", avatarColor: "#6F6E69" },
 ] as const;
 
 type Person = { first: string; last?: string; org?: string; email?: string; phone?: string };
@@ -155,13 +164,17 @@ const leads = [
   { firstName: "Tomasz", lastName: "Kowalski", email: "tomasz.k@example.com", phone: "(555) 010-5541", caseType: "family", referralSource: "Walk-in", status: "Declined", notes: "Out of state; referred elsewhere." },
 ] as const;
 
-function seed() {
+async function seed() {
+  const passwordHash = await hashPassword(SEED_PASSWORD); // same hashing Better Auth uses at sign-in
+
   db.transaction((tx) => {
-    for (const t of [auditLog, keyDate, matterPerson, matterClient, matter, lead, contact, matterNumberCounter, user]) {
+    for (const t of [session, account, verification, auditLog, keyDate, matterPerson, matterClient, matter, lead, contact, matterNumberCounter, user]) {
       tx.delete(t).run();
     }
 
     tx.insert(user).values(staff.map((s) => ({ ...s, emailVerified: true }))).run();
+    // Email + password sign-in accounts (Better Auth "credential" provider).
+    tx.insert(account).values(staff.map((s) => ({ id: id(), accountId: s.id, providerId: "credential", userId: s.id, password: passwordHash }))).run();
 
     const sharedIds: Record<string, string> = {};
     for (const [key, p] of Object.entries(sharedPeople)) {
@@ -202,7 +215,7 @@ function seed() {
     tx.insert(lead).values(leads.map((l) => ({ id: id(), ...l }))).run();
   });
 
-  console.log(`Seeded ${staff.length} staff, ${matters.length} matters and ${leads.length} leads.`);
+  console.log(`Seeded ${staff.length} staff (sign-in password = SEED_USER_PASSWORD from .env), ${matters.length} matters and ${leads.length} leads.`);
 }
 
 seed();

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import MatterEditForm from "@/components/MatterEditForm";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { db, schema } from "@/db";
-import { updateMatter } from "@/app/matters/actions";
+import { updateMatter } from "@/lib/actions/matters";
 import { CASE_TYPES } from "@/lib/domain";
 import { getMatter } from "@/lib/matters";
 
