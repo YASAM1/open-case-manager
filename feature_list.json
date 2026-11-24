@@ -1061,7 +1061,7 @@
       "Open a matter and click Generate → Engagement letter",
       "A document draft with merged client and matter fields is saved to Documents"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F076",

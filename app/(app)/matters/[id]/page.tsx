@@ -56,7 +56,8 @@ import LogEmailDialog from "@/components/LogEmailDialog";
 import { logEmail, sendMatterEmail } from "@/lib/actions/emails";
 import { readGmailToken } from "@/lib/gmail/token";
 import UploadDocumentDialog from "@/components/UploadDocumentDialog";
-import { uploadDocument } from "@/lib/actions/documents";
+import { generateDocument, uploadDocument } from "@/lib/actions/documents";
+import GenerateDocumentDialog from "@/components/GenerateDocumentDialog";
 import { listMatterDocuments } from "@/lib/documents";
 import { formatBytes } from "@/lib/document-rules";
 import { addNote } from "@/lib/actions/notes";
@@ -467,7 +468,12 @@ export default async function MatterPage({
             </section>
 
             <section aria-label="Documents">
-              <SectionTitle action={m.archivedAt ? undefined : <UploadDocumentDialog action={uploadDocument.bind(null, m.id)} />}>Documents</SectionTitle>
+              <SectionTitle action={m.archivedAt ? undefined : (
+                <div className="flex gap-2">
+                  <GenerateDocumentDialog generate={generateDocument.bind(null, m.id)} templates={[{ key: "engagement_letter", label: "Engagement letter", hint: "Client, matter, attorney and fee arrangement filled in" }]} />
+                  <UploadDocumentDialog action={uploadDocument.bind(null, m.id)} />
+                </div>
+              )}>Documents</SectionTitle>
               {documents.length === 0 ? (
                 <p className="border-t border-line pt-3 text-[13px] text-faint">No documents yet.</p>
               ) : (

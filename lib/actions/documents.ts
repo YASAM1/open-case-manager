@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { db, schema } from "@/db";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/current-user";
+import { DOC_TEMPLATES, renderEngagementLetter, type DocTemplate } from "@/lib/doc-templates";
 import { DOCUMENT_TYPES, TYPE_MESSAGE, checkFileBasics, extOf, formatBytes, type DocumentExt } from "@/lib/document-rules";
 
 export type UploadState = { ok?: boolean; error?: string; attempt?: number };
@@ -93,4 +94,28 @@ export async function uploadNewVersion(documentId: string, _prev: UploadState, f
   revalidatePath(`/documents/${documentId}`);
   revalidatePath(`/matters/${doc.matterId}`);
   return { ok: true, attempt: version };
+}
+
+export type GenerateResult = { ok: true } | { ok: false; error: string };
+
+// F075: generate a document draft from a template and save it to the matter's Documents (v1). Nothing is sent.
+export async function generateDocument(matterId: string, template: string): Promise<GenerateResult> {
+  const me = await requireUser();
+  if (!(template in DOC_TEMPLATES)) return { ok: false, error: "Choose a template from the list." };
+  const m = db.select({ number: schema.matter.number, archivedAt: schema.matter.archivedAt }).from(schema.matter).where(eq(schema.matter.id, matterId)).get();
+  if (!m || m.archivedAt) return { ok: false, error: "Documents can't be generated on an archived matter." };
+  const out = await renderEngagementLetter(matterId);
+  if (!out) return { ok: false, error: "This matter no longer exists." };
+
+  const documentId = crypto.randomUUID();
+  const rel = await store(documentId, { ext: "docx", buf: out.buffer, fileName: out.fileName });
+  db.transaction((tx) => {
+    tx.insert(schema.document).values({ id: documentId, matterId, title: out.fileName, createdById: me.id }).run();
+    tx.insert(schema.documentVersion).values({
+      id: crypto.randomUUID(), documentId, version: 1, fileName: out.fileName, mimeType: DOCUMENT_TYPES.docx.mime, sizeBytes: out.buffer.length, storedPath: rel, uploadedById: me.id,
+    }).run();
+    audit(tx, me, "create", "document", documentId, `Generated "${out.fileName}" from the ${DOC_TEMPLATES[template as DocTemplate]} template on ${m.number}`);
+  });
+  revalidatePath(`/matters/${matterId}`);
+  return { ok: true };
 }
