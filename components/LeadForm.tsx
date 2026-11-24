@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { createLead } from "@/lib/actions/leads";
-import { CASE_TYPES, CASE_TYPE_KEYS, LEAD_STATUSES, REFERRAL_SOURCES } from "@/lib/domain";
+import { CASE_TYPES, CASE_TYPE_KEYS, LEAD_STATUSES } from "@/lib/domain";
 import type { FormState, LeadEditValues } from "@/lib/validation";
 import { Field, Input, Select, btnPrimary, btnSecondary, inputCls } from "./ui";
+
+// Keep a record's current value selectable even if it was renamed or archived since.
+const withCurrent = (list: string[], current?: string) => (current && !list.includes(current) ? [...list, current] : list);
 
 type Action = (prev: FormState<LeadEditValues>, fd: FormData) => Promise<FormState<LeadEditValues>>;
 
 // Without `initial` this is the create form; with it, the edit form (adds status and notes).
-export default function LeadForm({ action: editAction, initial }: { action?: Action; initial?: Record<keyof LeadEditValues, string> } = {}) {
+export default function LeadForm({ action: editAction, initial, sources }: { action?: Action; initial?: Record<keyof LeadEditValues, string>; sources: string[] }) {
   const editing = !!initial;
   const [state, action, pending] = useActionState<FormState<LeadEditValues>, FormData>(editAction ?? (createLead as Action), {});
   const e = state.errors ?? {};
@@ -47,14 +50,17 @@ export default function LeadForm({ action: editAction, initial }: { action?: Act
         {e.caseType && <p role="alert" className="text-[12px] leading-4 text-danger">{e.caseType}</p>}
       </fieldset>
 
-      <Field label="Source" htmlFor="referralSource" error={e.referralSource} hint="How did they find us?">
-        <Select id="referralSource" name="referralSource" defaultValue={v.referralSource ?? ""} error={e.referralSource}>
-          <option value="">Not recorded</option>
-          {REFERRAL_SOURCES.map((r) => (
-            <option key={r} value={r}>{r}</option>
-          ))}
-        </Select>
-      </Field>
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Source" htmlFor="referralSource" error={e.referralSource} hint="How did they find us?">
+          <Select id="referralSource" name="referralSource" defaultValue={v.referralSource ?? ""} error={e.referralSource}>
+            <option value="">Not recorded</option>
+            {withCurrent(sources, initial?.referralSource).map((r) => <option key={r} value={r}>{r}</option>)}
+          </Select>
+        </Field>
+        <Field label="Referred by" htmlFor="referredBy" error={e.referredBy} hint="Optional · a person or firm">
+          <Input id="referredBy" name="referredBy" defaultValue={v.referredBy} error={e.referredBy} autoComplete="off" />
+        </Field>
+      </div>
 
       {editing && (
         <>

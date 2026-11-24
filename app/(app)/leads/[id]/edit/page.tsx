@@ -4,6 +4,7 @@ import { updateLead } from "@/lib/actions/leads";
 import { ArchiveLeadButton } from "@/components/ArchiveButtons";
 import { btnPrimary } from "@/components/ui";
 import LeadForm from "@/components/LeadForm";
+import { referralLabels } from "@/lib/referral-sources";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { getLead } from "@/lib/leads";
 import { personName } from "@/lib/matters";
@@ -37,10 +38,11 @@ export default async function EditLeadPage({ params }: { params: Promise<{ id: s
           }
         />
         <LeadForm
+          sources={referralLabels()}
           action={updateLead.bind(null, l.id)}
           initial={{
             name, email: l.email ?? "", phone: l.phone ?? "", caseType: l.caseType,
-            referralSource: l.referralSource ?? "", status: l.status, notes: l.notes ?? "",
+            referralSource: l.referralSource ?? "", referredBy: l.referredBy ?? "", status: l.status, notes: l.notes ?? "",
           }}
         />
       </Content>

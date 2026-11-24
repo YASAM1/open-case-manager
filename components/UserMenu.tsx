@@ -38,6 +38,11 @@ export default function UserMenu({ initials, label, isAdmin }: { initials: strin
             </Link>
           )}
           {isAdmin && (
+            <Link href="/settings/referral-sources" role="menuitem" onClick={() => setOpen(false)} className="flex h-[30px] w-full items-center rounded-[7px] px-2 text-[13px] leading-4 text-body hover:bg-nav-active">
+              Referral sources
+            </Link>
+          )}
+          {isAdmin && (
             <Link href="/settings/audit" role="menuitem" onClick={() => setOpen(false)} className="flex h-[30px] w-full items-center rounded-[7px] px-2 text-[13px] leading-4 text-body hover:bg-nav-active">
               Audit log
             </Link>

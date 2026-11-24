@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CASE_TYPE_KEYS, REFERRAL_SOURCES } from "@/lib/domain";
+import { CASE_TYPE_KEYS } from "@/lib/domain";
 import { PHONE_ERROR, normalizePhone } from "@/lib/phone";
 
 // Server-side validation for every form (CLAUDE.md: validate every input with zod).
@@ -12,6 +12,7 @@ const phoneField = z
   .refine((v) => v === "" || normalizePhone(v) !== null, PHONE_ERROR)
   .transform((v) => (v === "" ? "" : normalizePhone(v)!));
 const emailField = z.union([z.literal(""), z.string().trim().max(254).email("Enter an email like name@example.com.")]);
+const referralField = z.string().trim().max(60, "Choose a referral source from the list.");
 const name = (label: string, max = 160) =>
   z.string().trim().min(1, `${label} is required.`).max(max, `${label} must be ${max} characters or fewer.`);
 
@@ -25,7 +26,7 @@ export const matterFormSchema = z.object({
   opposingParty: z.string().trim().max(160, "Opposing party must be 160 characters or fewer."),
   attorneyId: z.string().trim().min(1, "Choose the responsible attorney."),
   // Chat's extra field (F008): one shared list of referral sources (spec §6).
-  referralSource: z.union([z.literal(""), z.enum(REFERRAL_SOURCES, { message: "Choose a referral source from the list." })]),
+  referralSource: referralField, // checked against the shared list in the action (F122)
   referredBy: z.string().trim().max(160, "Referred by must be 160 characters or fewer."),
 });
 export type MatterFormValues = z.input<typeof matterFormSchema>;
@@ -61,7 +62,8 @@ export const leadFormSchema = z.object({
   email: emailField,
   phone: phoneField,
   caseType: z.enum(CASE_TYPE_KEYS as ["pi", "family"], { message: "Choose Family Law or Personal Injury." }),
-  referralSource: z.union([z.literal(""), z.enum(REFERRAL_SOURCES, { message: "Choose a source from the list." })]),
+  referralSource: referralField, // checked against the shared list in the action (F122)
+  referredBy: z.string().trim().max(160, "Referred by must be 160 characters or fewer."),
 });
 export type LeadFormValues = z.input<typeof leadFormSchema>;
 
@@ -70,7 +72,7 @@ export const matterEditSchema = z.object({
   stage: z.string().trim().min(1, "Choose a stage."), // checked against the case type's stages in the action
   attorneyId: z.string().trim().min(1, "Choose the responsible attorney."),
   paralegalId: z.string().trim(),
-  referralSource: z.union([z.literal(""), z.enum(REFERRAL_SOURCES, { message: "Choose a referral source from the list." })]),
+  referralSource: referralField, // checked against the shared list in the action (F122)
   referredBy: z.string().trim().max(160, "Referred by must be 160 characters or fewer."),
   description: z.string().trim().max(2000, "Summary must be 2,000 characters or fewer."),
   // Billing rate in dollars, e.g. "325" or "325.50". Admins and attorneys only (F021).

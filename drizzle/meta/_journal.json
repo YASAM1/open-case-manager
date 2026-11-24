@@ -50,6 +50,13 @@
       "when": 1795495943723,
       "tag": "0006_cold_inhumans",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1795496470498,
+      "tag": "0007_adorable_electro",
+      "breakpoints": true
     }
   ]
 }

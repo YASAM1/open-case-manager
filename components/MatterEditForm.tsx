@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { REFERRAL_SOURCES } from "@/lib/domain";
 import type { FormState, MatterEditValues } from "@/lib/validation";
 import { Field, Input, Select, btnPrimary, btnSecondary, inputCls } from "./ui";
 
@@ -10,8 +9,9 @@ type Option = { id: string; name: string };
 type Action = (prev: FormState<MatterEditValues>, fd: FormData) => Promise<FormState<MatterEditValues>>;
 
 export default function MatterEditForm({
-  action, initial, attorneys, paralegals, cancelHref, number, caseTypeLabel, canSetRate, stages,
+  action, initial, attorneys, paralegals, cancelHref, number, caseTypeLabel, canSetRate, stages, sources,
 }: {
+  sources: string[]; // shared referral-source list (F122)
   canSetRate: boolean;
   stages: readonly string[];
   action: Action;
@@ -67,7 +67,7 @@ export default function MatterEditForm({
         <Field label="Referral source" htmlFor="referralSource" error={e.referralSource}>
           <Select id="referralSource" name="referralSource" defaultValue={v.referralSource} error={e.referralSource}>
             <option value="">Not recorded</option>
-            {REFERRAL_SOURCES.map((r) => <option key={r} value={r}>{r}</option>)}
+            {(initial.referralSource && !sources.includes(initial.referralSource) ? [...sources, initial.referralSource] : sources).map((r) => <option key={r} value={r}>{r}</option>)}
           </Select>
         </Field>
         <Field label="Referred by" htmlFor="referredBy" error={e.referredBy}>

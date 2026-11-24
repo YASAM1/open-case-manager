@@ -13,6 +13,7 @@ import { requireUser } from "@/lib/current-user";
 import { STAGES } from "@/lib/domain";
 import { checkGate, getCheck } from "@/lib/conflict-checks";
 import { insertMatter } from "@/lib/matter-create";
+import { isAllowedReferral } from "@/lib/referral-sources";
 import { findDuplicateMatter } from "@/lib/matters";
 import {
   changedFields, fieldErrors, matterEditSchema, matterFormSchema, splitName,
@@ -38,6 +39,7 @@ export async function createMatter(
     .where(and(eq(schema.user.id, v.attorneyId), inArray(schema.user.role, ["attorney", "admin"])))
     .get();
   if (!attorney) return { errors: { attorneyId: "Choose the responsible attorney." }, values: raw, attempt: Date.now() };
+  if (!isAllowedReferral(v.referralSource)) return { errors: { referralSource: "Choose a referral source from the list." }, values: raw, attempt: Date.now() };
 
   // Look for a duplicate before inserting, so the new matter can never match itself.
   const createAnyway = formData.get("createAnyway") === "1";
@@ -104,6 +106,9 @@ export async function updateMatter(
   if (!before) return { errors: { form: "This matter no longer exists." } };
   if (!STAGES[before.caseType].includes(v.stage)) {
     return { errors: { stage: "Choose a stage from the list." }, values: raw, attempt: Date.now() };
+  }
+  if (!isAllowedReferral(v.referralSource, before.referralSource)) {
+    return { errors: { referralSource: "Choose a referral source from the list." }, values: raw, attempt: Date.now() };
   }
 
   const next = {

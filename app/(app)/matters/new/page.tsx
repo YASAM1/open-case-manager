@@ -11,6 +11,7 @@ import { db, schema } from "@/db";
 import { approveConflictCheck, recordConflictCheck } from "@/lib/actions/conflict-checks";
 import { canApprove, checkGate, getCheck, parseNames, runSearch } from "@/lib/conflict-checks";
 import { requireUser } from "@/lib/current-user";
+import { referralLabels } from "@/lib/referral-sources";
 
 export const dynamic = "force-dynamic";
 
@@ -73,7 +74,7 @@ export default async function NewMatterPage({ searchParams }: { searchParams: Pr
         <section aria-label="Matter details" className="flex flex-col gap-3">
           <h2 className="text-[14px] font-semibold leading-[18px] text-ink"><span className="mr-2 font-mono text-[12px] font-normal text-faint">02</span>Matter details</h2>
           {gate.ok && check ? (
-            <MatterForm attorneys={attorneys} conflictCheckId={check.id} defaults={{ clientName: check.namesList[0] ?? "", opposingParty: check.namesList[1] ?? "" }} />
+            <MatterForm attorneys={attorneys} sources={referralLabels()} conflictCheckId={check.id} defaults={{ clientName: check.namesList[0] ?? "", opposingParty: check.namesList[1] ?? "" }} />
           ) : (
             <p role="status" className="text-[13px] text-warn">{gate.ok ? "Run a conflict check first" : gate.reason}</p>
           )}

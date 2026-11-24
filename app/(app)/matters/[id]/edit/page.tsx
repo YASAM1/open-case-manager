@@ -2,6 +2,7 @@ import { inArray } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import MatterEditForm from "@/components/MatterEditForm";
+import { referralLabels } from "@/lib/referral-sources";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { db, schema } from "@/db";
 import { updateMatter } from "@/lib/actions/matters";
@@ -35,6 +36,7 @@ export default async function EditMatterPage({ params }: { params: Promise<{ id:
       <Content>
         <PageHeader title="Edit matter" subtitle={`${m.number} · changes are saved to the audit log`} />
         <MatterEditForm
+          sources={referralLabels()}
           action={updateMatter.bind(null, m.id)}
           number={m.number}
           caseTypeLabel={CASE_TYPES[m.caseType]}

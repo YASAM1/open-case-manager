@@ -143,6 +143,15 @@ export const automationRun = sqliteTable(
   (t) => [index("automation_run_matter_idx").on(t.matterId)],
 );
 
+// One shared, admin-editable list of referral sources (F122). Archived, never deleted.
+export const referralSource = sqliteTable("referral_source", {
+  id: text("id").primaryKey(),
+  label: text("label").notNull().unique(),
+  position: integer("position").notNull(),
+  archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
+  ...timestamps,
+});
+
 // Recorded conflict checks (F034–F036). No matter opens without one.
 export const conflictCheck = sqliteTable(
   "conflict_check",

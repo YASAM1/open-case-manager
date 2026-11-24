@@ -13,8 +13,9 @@ import {
 import { checkGate, latestLeadCheck } from "@/lib/conflict-checks";
 import { insertMatter } from "@/lib/matter-create";
 import { CASE_TYPES } from "@/lib/domain";
+import { isAllowedReferral } from "@/lib/referral-sources";
 
-const FIELDS = ["name", "email", "phone", "caseType", "referralSource"] as const;
+const FIELDS = ["name", "email", "phone", "caseType", "referralSource", "referredBy"] as const;
 
 export async function createLead(_prev: FormState<LeadFormValues>, formData: FormData): Promise<FormState<LeadFormValues>> {
   const me = await requireUser(); // signed-in staff member (any role)
@@ -22,12 +23,13 @@ export async function createLead(_prev: FormState<LeadFormValues>, formData: For
   const parsed = leadFormSchema.safeParse(raw);
   if (!parsed.success) return { errors: fieldErrors<LeadFormValues>(parsed.error), values: raw, attempt: Date.now() };
   const v = parsed.data;
+  if (!isAllowedReferral(v.referralSource)) return { errors: { referralSource: "Choose a source from the list." }, values: raw, attempt: Date.now() };
 
   const leadId = crypto.randomUUID();
   db.transaction((tx) => {
     tx.insert(schema.lead).values({
       id: leadId, ...splitName(v.name), email: v.email || null, phone: v.phone || null,
-      caseType: v.caseType, referralSource: v.referralSource || null, status: "New",
+      caseType: v.caseType, referralSource: v.referralSource || null, referredBy: v.referredBy || null, status: "New",
     }).run();
     audit(tx, me, "create", "lead", leadId, `Created lead ${v.name}`);
   });
@@ -46,13 +48,14 @@ export async function updateLead(leadId: string, _prev: FormState<LeadEditValues
 
   const before = db.select().from(schema.lead).where(eq(schema.lead.id, leadId)).get();
   if (!before) return { errors: { form: "This lead no longer exists." } };
+  if (!isAllowedReferral(v.referralSource, before.referralSource)) return { errors: { referralSource: "Choose a source from the list." }, values: raw, attempt: Date.now() };
 
   const next = {
     ...splitName(v.name), email: v.email || null, phone: v.phone || null, caseType: v.caseType,
-    referralSource: v.referralSource || null, status: v.status, notes: v.notes || null,
+    referralSource: v.referralSource || null, referredBy: v.referredBy || null, status: v.status, notes: v.notes || null,
   };
   const changed = changedFields(before, next, {
-    firstName: "name", lastName: "name", email: "email", phone: "phone", caseType: "case type", referralSource: "source", status: "status", notes: "notes",
+    firstName: "name", lastName: "name", email: "email", phone: "phone", caseType: "case type", referralSource: "source", referredBy: "referred by", status: "status", notes: "notes",
   });
 
   if (changed.length) {

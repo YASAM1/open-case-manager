@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { createMatter } from "@/lib/actions/matters";
-import { CASE_TYPES, CASE_TYPE_KEYS, REFERRAL_SOURCES } from "@/lib/domain";
+import { CASE_TYPES, CASE_TYPE_KEYS } from "@/lib/domain";
 import type { FormState, MatterFormValues } from "@/lib/validation";
 import { Field, Input, Select, btnPrimary, btnSecondary } from "./ui";
 
 export type AttorneyOption = { id: string; name: string };
 
-export default function MatterForm({ attorneys, conflictCheckId, defaults }: {
+export default function MatterForm({ attorneys, conflictCheckId, defaults, sources }: {
   attorneys: AttorneyOption[];
+  sources: string[]; // shared referral-source list (F122)
   conflictCheckId: string; // the recorded check this matter opens under (F034)
   defaults?: Partial<Record<keyof MatterFormValues, string>>;
 }) {
@@ -85,7 +86,7 @@ export default function MatterForm({ attorneys, conflictCheckId, defaults }: {
         <Field label="Referral source" htmlFor="referralSource" error={e.referralSource} hint="How did the client find us?">
           <Select id="referralSource" name="referralSource" defaultValue={v.referralSource ?? ""} error={e.referralSource}>
             <option value="">Not recorded</option>
-            {REFERRAL_SOURCES.map((r) => (
+            {sources.map((r) => (
               <option key={r} value={r}>{r}</option>
             ))}
           </Select>
