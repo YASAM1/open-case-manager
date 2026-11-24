@@ -906,7 +906,7 @@
       "Save",
       "The mapping is shown next to each field"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F064",

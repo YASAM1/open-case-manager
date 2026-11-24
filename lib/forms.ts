@@ -1,7 +1,7 @@
 import { desc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { FIELD_TYPES, MAX_FIELDS, type FieldType, type FormField } from "@/lib/form-fields";
+import { FIELD_TYPES, MAP_TARGETS, MAX_FIELDS, type FieldType, type FormField, type MapTarget } from "@/lib/form-fields";
 
 const fieldSchema = z.object({
   id: z.string().regex(/^[a-z0-9]{6,16}$/),
@@ -9,6 +9,7 @@ const fieldSchema = z.object({
   label: z.string().trim().min(1, "Every field needs a label.").max(120, "Keep field labels to 120 characters."),
   required: z.boolean(),
   options: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
+  mapTo: z.enum(Object.keys(MAP_TARGETS) as [MapTarget, ...MapTarget[]]).nullable().optional(),
 });
 
 export const formSchema = z.object({
@@ -19,7 +20,9 @@ export const formSchema = z.object({
     .min(1, "Add at least one field.")
     .max(MAX_FIELDS, `A form can have up to ${MAX_FIELDS} fields.`)
     .refine((f) => new Set(f.map((x) => x.id)).size === f.length, "Field ids must be unique.")
-    .refine((f) => f.every((x) => x.type !== "select" || (x.options?.length ?? 0) >= 1), "Each dropdown needs at least one option."),
+    .refine((f) => f.every((x) => x.type !== "select" || x.mapTo === "referralSource" || (x.options?.length ?? 0) >= 1), "Each dropdown needs at least one option.")
+    .refine((f) => f.every((x) => !x.mapTo || (MAP_TARGETS[x.mapTo].types as readonly string[]).includes(x.type)), "A field is mapped to a CMS field of a different type.")
+    .refine((f) => { const m = f.map((x) => x.mapTo).filter(Boolean); return new Set(m).size === m.length; }, "Each CMS field can be mapped only once."),
 });
 
 const parse = (row: typeof schema.intakeForm.$inferSelect) => ({ ...row, fieldList: JSON.parse(row.fields) as FormField[] });

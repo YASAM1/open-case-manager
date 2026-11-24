@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import type { FormBuilderState } from "@/lib/actions/forms";
-import { FIELD_TYPES, MAX_FIELDS, type FieldType, type FormField } from "@/lib/form-fields";
+import { FIELD_TYPES, MAP_TARGETS, MAX_FIELDS, type FieldType, type FormField, type MapTarget } from "@/lib/form-fields";
 import { btnPrimary, btnSecondary, inputCls } from "./ui";
 
 type Action = (prev: FormBuilderState, fd: FormData) => Promise<FormBuilderState>;
@@ -63,7 +63,31 @@ export default function FormBuilder({ action, initial }: { action: Action; initi
                   <button type="button" onClick={() => setFields((all) => all.filter((x) => x.id !== f.id))} aria-label={`Remove field ${i + 1}`} className={`${btnSecondary} h-7 px-2`}>Remove</button>
                 </div>
               </div>
-              {f.type === "select" && (
+              <div className="flex items-center gap-2 pl-8">
+                <label htmlFor={`map-${f.id}`} className="shrink-0 text-[12px] font-medium leading-4 text-body">Maps to</label>
+                <div className="w-[280px] shrink-0">
+                <select
+                  id={`map-${f.id}`}
+                  value={f.mapTo ?? ""}
+                  onChange={(e) => update(f.id, { mapTo: (e.target.value || null) as MapTarget | null })}
+                  className={`${inputCls} h-8 text-[13px]`}
+                  data-map-to={f.mapTo ?? ""}
+                >
+                  <option value="">Not mapped</option>
+                  {(Object.keys(MAP_TARGETS) as MapTarget[])
+                    .filter((t) => (MAP_TARGETS[t].types as readonly string[]).includes(f.type))
+                    .map((t) => {
+                      const taken = fields.some((o) => o.id !== f.id && o.mapTo === t);
+                      return <option key={t} value={t} disabled={taken}>{MAP_TARGETS[t].label}{taken ? " (already mapped)" : ""}</option>;
+                    })}
+                </select>
+                </div>
+                {f.mapTo && <span className="whitespace-nowrap text-[12px] text-primary" data-mapped>✓ Mapped</span>}
+              </div>
+              {f.type === "select" && f.mapTo === "referralSource" && (
+                <p className="pl-8 text-[12px] leading-4 text-muted">Options come from the shared list in Settings → Referral sources.</p>
+              )}
+              {f.type === "select" && f.mapTo !== "referralSource" && (
                 <div className="flex flex-col gap-[6px] pl-8">
                   <label htmlFor={`opts-${f.id}`} className="text-[12px] font-medium leading-4 text-body">Options · one per line</label>
                   <textarea
