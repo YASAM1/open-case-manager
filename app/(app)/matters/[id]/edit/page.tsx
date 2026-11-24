@@ -5,7 +5,7 @@ import MatterEditForm from "@/components/MatterEditForm";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { db, schema } from "@/db";
 import { updateMatter } from "@/lib/actions/matters";
-import { CASE_TYPES } from "@/lib/domain";
+import { CASE_TYPES, STAGES } from "@/lib/domain";
 import { requireUser } from "@/lib/current-user";
 import { getMatter } from "@/lib/matters";
 
@@ -40,10 +40,11 @@ export default async function EditMatterPage({ params }: { params: Promise<{ id:
           caseTypeLabel={CASE_TYPES[m.caseType]}
           cancelHref={`/matters/${m.id}`}
           canSetRate={canSetRate}
+          stages={STAGES[m.caseType]}
           attorneys={staff(["attorney", "admin"])}
           paralegals={staff(["paralegal"])}
           initial={{
-            matterName: m.name, attorneyId: m.attorneyId, paralegalId: m.paralegalId ?? "",
+            matterName: m.name, stage: m.stage, attorneyId: m.attorneyId, paralegalId: m.paralegalId ?? "",
             referralSource: m.referralSource ?? "", referredBy: m.referredBy ?? "", description: m.description ?? "",
             ...(canSetRate ? { hourlyRate: m.hourlyRateCents == null ? "" : String(m.hourlyRateCents / 100) } : {}),
           }}

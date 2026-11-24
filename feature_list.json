@@ -327,7 +327,7 @@
       "Open /settings/audit",
       "See a row with who, what, which matter and when"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F023",

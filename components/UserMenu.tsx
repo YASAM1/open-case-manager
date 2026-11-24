@@ -32,6 +32,11 @@ export default function UserMenu({ initials, label, isAdmin }: { initials: strin
               Users
             </Link>
           )}
+          {isAdmin && (
+            <Link href="/settings/audit" role="menuitem" onClick={() => setOpen(false)} className="flex h-[30px] w-full items-center rounded-[7px] px-2 text-[13px] leading-4 text-body hover:bg-nav-active">
+              Audit log
+            </Link>
+          )}
           <form action={signOut}>
             <button type="submit" role="menuitem" className="flex h-[30px] w-full items-center rounded-[7px] px-2 text-left text-[13px] leading-4 text-body hover:bg-nav-active">
               Sign out

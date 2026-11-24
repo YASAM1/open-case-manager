@@ -67,6 +67,7 @@ export type LeadFormValues = z.input<typeof leadFormSchema>;
 
 export const matterEditSchema = z.object({
   matterName: name("Matter name", 200),
+  stage: z.string().trim().min(1, "Choose a stage."), // checked against the case type's stages in the action
   attorneyId: z.string().trim().min(1, "Choose the responsible attorney."),
   paralegalId: z.string().trim(),
   referralSource: z.union([z.literal(""), z.enum(REFERRAL_SOURCES, { message: "Choose a referral source from the list." })]),

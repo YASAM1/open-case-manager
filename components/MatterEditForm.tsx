@@ -10,9 +10,10 @@ type Option = { id: string; name: string };
 type Action = (prev: FormState<MatterEditValues>, fd: FormData) => Promise<FormState<MatterEditValues>>;
 
 export default function MatterEditForm({
-  action, initial, attorneys, paralegals, cancelHref, number, caseTypeLabel, canSetRate,
+  action, initial, attorneys, paralegals, cancelHref, number, caseTypeLabel, canSetRate, stages,
 }: {
   canSetRate: boolean;
+  stages: readonly string[];
   action: Action;
   initial: Record<Exclude<keyof MatterEditValues, "hourlyRate">, string> & { hourlyRate?: string };
   attorneys: Option[];
@@ -40,6 +41,12 @@ export default function MatterEditForm({
 
       <Field label="Matter name" htmlFor="matterName" error={e.matterName}>
         <Input id="matterName" name="matterName" defaultValue={v.matterName} error={e.matterName} autoComplete="off" />
+      </Field>
+
+      <Field label="Stage" htmlFor="stage" error={e.stage} hint={`${caseTypeLabel} stages`}>
+        <Select id="stage" name="stage" defaultValue={v.stage} error={e.stage}>
+          {stages.map((st) => <option key={st} value={st}>{st}</option>)}
+        </Select>
       </Field>
 
       <div className="grid grid-cols-2 gap-4">

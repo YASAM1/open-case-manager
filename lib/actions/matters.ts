@@ -92,7 +92,7 @@ export async function updateMatter(
   const canSetRate = me.role === "admin" || me.role === "attorney";
   if (!canSetRate && formData.has("hourlyRate")) forbidden();
   const raw = Object.fromEntries(
-    ["matterName", "attorneyId", "paralegalId", "referralSource", "referredBy", "description", "hourlyRate"].map((k) => [k, String(formData.get(k) ?? "")]),
+    ["matterName", "stage", "attorneyId", "paralegalId", "referralSource", "referredBy", "description", "hourlyRate"].map((k) => [k, String(formData.get(k) ?? "")]),
   ) as Record<keyof MatterEditValues, string>;
   const parsed = matterEditSchema.safeParse(raw);
   if (!parsed.success) return { errors: fieldErrors<MatterEditValues>(parsed.error), values: raw, attempt: Date.now() };
@@ -103,16 +103,19 @@ export async function updateMatter(
 
   const before = db.select().from(schema.matter).where(eq(schema.matter.id, matterId)).get();
   if (!before) return { errors: { form: "This matter no longer exists." } };
+  if (!STAGES[before.caseType].includes(v.stage)) {
+    return { errors: { stage: "Choose a stage from the list." }, values: raw, attempt: Date.now() };
+  }
 
   const next = {
-    name: v.matterName, attorneyId: v.attorneyId, paralegalId: v.paralegalId || null,
+    name: v.matterName, stage: v.stage, attorneyId: v.attorneyId, paralegalId: v.paralegalId || null,
     referralSource: v.referralSource || null, referredBy: v.referredBy || null, description: v.description || null,
     ...(canSetRate ? { hourlyRateCents: v.hourlyRate } : {}),
   };
   const changed = changedFields(before, next, {
-    name: "name", attorneyId: "attorney", paralegalId: "paralegal", referralSource: "referral source", referredBy: "referred by", description: "summary",
+    name: "name", stage: "stage", attorneyId: "attorney", paralegalId: "paralegal", referralSource: "referral source", referredBy: "referred by", description: "summary",
     hourlyRateCents: "hourly rate",
-  });
+  }).map((f) => (f === "stage" ? `stage ${before.stage} → ${v.stage}` : f));
 
   if (changed.length) {
     db.transaction((tx) => {
