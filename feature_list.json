@@ -505,7 +505,7 @@
       "Click Convert to matter",
       "A matter is created in the first stage with the lead's details, and the lead shows Engaged"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F038",
