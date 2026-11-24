@@ -1,6 +1,7 @@
 import { and, gte, inArray, isNull, lt } from "drizzle-orm";
 import Link from "next/link";
 import AddSpendDialog from "@/components/AddSpendDialog";
+import CsvImport from "@/components/CsvImport";
 import { Panel } from "@/components/Panel";
 import SpendCell from "@/components/SpendCell";
 import { db, schema } from "@/db";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 const money = (c: number | null) => (c === null ? "—" : (c / 100).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
 const short = (m: string) => monthRange(m).start.toLocaleDateString("en-US", { month: "short" });
 
-// Marketing · Spend & imports (F089), from Paper "Marketing · Spend & imports".
+// Marketing · Spend & imports (F089 manual spend, F090 CSV import), from Paper "Marketing · Spend & imports".
 export default async function MarketingPage() {
   const me = await requireUser();
   const canEdit = me.role === "admin" || me.role === "attorney";
@@ -43,6 +44,7 @@ export default async function MarketingPage() {
               <span aria-current="page" className="flex h-7 items-center rounded-[6px] bg-ground px-3 text-[13px] font-medium leading-4 text-ink">Spend &amp; imports</span>
             </nav>
           </div>
+          {canEdit && <CsvImport />}
           {canEdit && <AddSpendDialog channels={referralLabels()} months={recentMonths(12).map((m) => ({ value: m, label: monthRange(m).label }))} defaultMonth={cur} />}
         </div>
 

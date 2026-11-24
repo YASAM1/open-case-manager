@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/current-user";
 import { formatMoney } from "@/lib/format";
 import { amountToCents } from "@/lib/money";
 import { referralLabels } from "@/lib/referral-sources";
+import { validateSpendCsv } from "@/lib/csv-spend";
 
 export type SpendResult = { ok: true } | { ok: false; error: string };
 
@@ -37,4 +38,33 @@ export async function saveSpend(month: string, channel: string, amount: string):
   revalidatePath("/marketing");
   revalidatePath("/dashboard");
   return { ok: true };
+}
+
+// F090: preview a CSV (nothing is saved).
+export async function previewSpendCsv(text: string) {
+  await requireUser(["admin", "attorney"]);
+  return validateSpendCsv(typeof text === "string" ? text : "", referralLabels());
+}
+
+// F090: import the valid, non-skipped rows (everything is checked again here).
+export async function importSpendCsv(text: string, fileName: string, skip: number[]): Promise<SpendResult & { imported?: number }> {
+  const me = await requireUser(["admin", "attorney"]);
+  const v = validateSpendCsv(typeof text === "string" ? text : "", referralLabels());
+  if (v.error) return { ok: false, error: v.error };
+  const skipped = new Set(Array.isArray(skip) ? skip.filter((n) => Number.isInteger(n)) : []);
+  const rows = v.rows.filter((r) => !r.error && !skipped.has(r.line));
+  const blocked = v.rows.filter((r) => r.error && !skipped.has(r.line));
+  if (blocked.length) return { ok: false, error: `Fix or skip row ${blocked.map((r) => r.line).join(", ")} first.` };
+  if (!rows.length) return { ok: false, error: "There are no rows to import." };
+  db.transaction((tx) => {
+    for (const r of rows) {
+      const existing = tx.select().from(schema.adSpend).where(and(eq(schema.adSpend.month, r.month), eq(schema.adSpend.channel, r.canonical!))).get();
+      if (existing) tx.update(schema.adSpend).set({ amountCents: r.cents!, source: "csv", createdById: me.id, updatedAt: new Date() }).where(eq(schema.adSpend.id, existing.id)).run();
+      else tx.insert(schema.adSpend).values({ id: crypto.randomUUID(), month: r.month, channel: r.canonical!, amountCents: r.cents!, source: "csv", createdById: me.id }).run();
+    }
+    audit(tx, me, "create", "ad_spend", `csv:${Date.now()}`, `Imported ${rows.length} ad-spend ${rows.length === 1 ? "row" : "rows"} from ${String(fileName).slice(0, 80) || "a CSV file"}${skipped.size ? ` (skipped row ${[...skipped].join(", ")})` : ""}`);
+  });
+  revalidatePath("/marketing");
+  revalidatePath("/dashboard");
+  return { ok: true, imported: rows.length };
 }

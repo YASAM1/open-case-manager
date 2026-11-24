@@ -1243,7 +1243,7 @@
       "See a preview, fix or skip bad rows, then import",
       "Invalid amounts are rejected with a clear message"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F091",
