@@ -869,7 +869,7 @@
       "See invoices with status filters",
       "Mark one as Paid and the matter's billing totals update"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F127",

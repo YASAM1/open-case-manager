@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { FIRM } from "@/lib/firm";
 import { getMatterClients, personName } from "@/lib/matters";
@@ -18,3 +18,16 @@ export function getInvoice(invoiceId: string) {
   };
 }
 export type InvoiceView = NonNullable<ReturnType<typeof getInvoice>>;
+
+export const INVOICE_STATUSES = ["draft", "sent", "paid"] as const;
+export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
+
+// The /invoices list (F061), newest first, with matter and client names.
+export function listInvoices(status?: InvoiceStatus) {
+  const rows = db.select({ inv: schema.invoice, matterName: schema.matter.name, matterNumber: schema.matter.number })
+    .from(schema.invoice).innerJoin(schema.matter, eq(schema.matter.id, schema.invoice.matterId))
+    .orderBy(desc(schema.invoice.issuedOn), desc(schema.invoice.number)).all();
+  const all = rows.map((r) => { const c = getMatterClients(r.inv.matterId)[0]; return { ...r.inv, matterName: r.matterName, matterNumber: r.matterNumber, client: c ? personName(c) : "—" }; });
+  const totals = Object.fromEntries(INVOICE_STATUSES.map((s) => [s, { count: all.filter((i) => i.status === s).length, cents: all.filter((i) => i.status === s).reduce((n, i) => n + i.totalCents, 0) }])) as Record<InvoiceStatus, { count: number; cents: number }>;
+  return { invoices: status ? all.filter((i) => i.status === status) : all, totals, count: all.length };
+}

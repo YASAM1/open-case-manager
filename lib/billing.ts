@@ -8,6 +8,7 @@ export type BillingSummary = {
   unbilledTenths: number;
   unbilledCents: number | null; // null when there is no hourly rate
   billedCents: number; // on sent or paid invoices
+  paidCents: number;
   draftTenths: number; // on draft invoices (neither unbilled nor billed yet)
   draftCents: number;
   nonBillableTenths: number;
@@ -30,6 +31,7 @@ export function billingSummary(matterId: string): BillingSummary | null {
     unbilledTenths,
     unbilledCents: m.rate != null ? Math.round((unbilledTenths * m.rate) / 10) : null,
     billedCents: invoices.filter((i) => i.status !== "draft").reduce((n, i) => n + i.total, 0),
+    paidCents: invoices.filter((i) => i.status === "paid").reduce((n, i) => n + i.total, 0),
     draftTenths,
     draftCents: invoices.filter((i) => i.status === "draft").reduce((n, i) => n + i.total, 0),
     nonBillableTenths,

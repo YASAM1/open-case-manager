@@ -99,3 +99,19 @@ export async function sendInvoice(invoiceId: string, _prev: SendInvoiceState, fd
   revalidatePath(`/matters/${v.matter.id}`);
   return { ok: true, attempt: Date.now() };
 }
+
+// F061: mark a sent invoice as paid (recorded by hand). Attorneys and admins only; audit-logged.
+export async function markInvoicePaid(invoiceId: string): Promise<void> {
+  const me = await requireUser(["admin", "attorney"]);
+  const inv = db.select().from(schema.invoice).where(eq(schema.invoice.id, invoiceId)).get();
+  if (!inv || inv.status !== "sent") return;
+  const m = db.select({ number: schema.matter.number }).from(schema.matter).where(eq(schema.matter.id, inv.matterId)).get();
+  const now = new Date();
+  db.transaction((tx) => {
+    tx.update(schema.invoice).set({ status: "paid", paidAt: now, paidById: me.id, updatedAt: now }).where(and(eq(schema.invoice.id, invoiceId), eq(schema.invoice.status, "sent"))).run();
+    audit(tx, me, "update", "invoice", invoiceId, `Marked invoice ${inv.number} (${formatMoney(inv.totalCents)}) for ${m?.number ?? "matter"} as paid`);
+  });
+  revalidatePath("/invoices");
+  revalidatePath(`/invoices/${invoiceId}`);
+  revalidatePath(`/matters/${inv.matterId}`);
+}

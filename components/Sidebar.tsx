@@ -75,7 +75,7 @@ export default function Sidebar({ user, counts }: { user: SidebarUser; counts: S
     { href: "/forms", label: "Forms", icon: <FormsIcon /> },
   ];
   const firm: Item[] = [
-    { href: "/billing", label: "Billing", icon: <BillingIcon /> },
+    { href: "/invoices", label: "Billing", icon: <BillingIcon /> }, // invoices (F061)
     { href: "/marketing", label: "Marketing", icon: <MarketingIcon /> },
     {
       href: "/admin",

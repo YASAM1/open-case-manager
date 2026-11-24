@@ -164,7 +164,7 @@ export default async function MatterPage({
                 <Metric first grow={1.2} label="Fee type" value={<span className="font-sans text-[24px] tracking-[-0.02em]">{b.feeType}</span>} sub={b.feeType === "Contingency" ? "Paid from the recovery" : b.feeType === "Hourly" ? "Billed by the tenth of an hour" : "Set it on Edit matter"} />
                 <Metric label="Hourly rate" value={canSeeRate ? (b.rateCents != null ? formatMoney(b.rateCents) : "—") : "—"} sub={canSeeRate ? (b.rateCents != null ? "per hour" : "No hourly rate") : "Visible to attorneys and admins"} />
                 <Metric label="Unbilled time" value={`${hours(b.unbilledTenths)} h`} sub={canSeeRate ? (b.unbilledCents != null ? `${formatMoney(b.unbilledCents)} not yet invoiced` : "No rate to price it") : "Billable, not yet invoiced"} />
-                <Metric last label="Billed" value={canSeeRate ? formatMoney(b.billedCents) : "—"} sub={canSeeRate ? "On invoices" : "Visible to attorneys and admins"} />
+                <Metric last label="Billed" value={canSeeRate ? formatMoney(b.billedCents) : "—"} sub={canSeeRate ? (b.billedCents ? `${formatMoney(b.paidCents)} paid · ${formatMoney(b.billedCents - b.paidCents)} outstanding` : "On sent invoices") : "Visible to attorneys and admins"} />
               </section>
               <div className="flex items-center justify-between gap-4">
                 <p className="text-[12px] leading-4 text-muted">
