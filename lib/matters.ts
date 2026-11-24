@@ -62,17 +62,20 @@ export function listOpenMatters(sort: SortKey = "opened", dir: SortDir = "desc")
         .from(schema.keyDate).where(inArray(schema.keyDate.matterId, ids)).all()
     : [];
 
-  const overdue = ids.length
-    ? db.select({ matterId: schema.task.matterId, dueDate: schema.task.dueDate, completedAt: schema.task.completedAt })
+  const openTasks = ids.length
+    ? db.select({ matterId: schema.task.matterId, dueDate: schema.task.dueDate, completedAt: schema.task.completedAt, title: schema.task.title })
         .from(schema.task).where(inArray(schema.task.matterId, ids)).all()
-        .filter((t) => !t.completedAt && t.dueDate !== null && t.dueDate < today)
+        .filter((t) => !t.completedAt && t.dueDate !== null)
     : [];
+  const overdue = openTasks.filter((t) => t.dueDate! < today);
 
   const mapped = rows.map((r) => {
     // A closed matter no longer tracks its statute of limitations (F123).
-    const next = dates
-      .filter((d) => d.matterId === r.id && d.date >= today && !(r.stage === CLOSED_STAGE && isStatuteDate(d.label)))
-      .sort((a, b) => a.date.localeCompare(b.date))[0];
+    // F126: soonest open task (overdue included) or upcoming key date, with its label.
+    const next = [
+      ...dates.filter((d) => d.matterId === r.id && d.date >= today && !(r.stage === CLOSED_STAGE && isStatuteDate(d.label))).map((d) => ({ date: d.date, label: d.label })),
+      ...openTasks.filter((t) => t.matterId === r.id).map((t) => ({ date: t.dueDate!, label: t.title })),
+    ].sort((a, b) => a.date.localeCompare(b.date))[0];
     const mine = clients.filter((c) => c.matterId === r.id).sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
     return {
       id: r.id, number: r.number, name: r.name, caseType: r.caseType, stage: r.stage, openedOn: r.openedOn,

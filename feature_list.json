@@ -668,7 +668,7 @@
       "Next deadline shows the soonest open task or key date with its label",
       "Deadlines within 7 days are highlighted"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F046",

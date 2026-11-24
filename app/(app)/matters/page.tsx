@@ -5,7 +5,7 @@ import { Content, PageHeader, Panel } from "@/components/Panel";
 import { SortHeader } from "@/components/SortHeader";
 import { btnPrimary, btnSecondary } from "@/components/ui";
 import { CASE_TYPES } from "@/lib/domain";
-import { formatDate } from "@/lib/format";
+import { formatDate, todayIso } from "@/lib/format";
 import { SORT_KEYS, listOpenMatters, type SortDir, type SortKey } from "@/lib/matters";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +20,7 @@ export default async function MattersPage({ searchParams }: { searchParams: Prom
   const chosen = (SORT_KEYS as readonly string[]).includes(sp.sort ?? "") ? (sp.sort as SortKey) : null;
   const dir: SortDir = sp.dir === "asc" || sp.dir === "desc" ? sp.dir : chosen === "opened" || !chosen ? "desc" : "asc";
   const rows = listOpenMatters(chosen ?? "opened", dir);
+  const today = todayIso();
   const pi = rows.filter((r) => r.caseType === "pi").length;
   const h = { sort: chosen, dir };
 
@@ -76,12 +77,20 @@ export default async function MattersPage({ searchParams }: { searchParams: Prom
                 <td className={`${td} text-body`}>{r.referralSource ?? <span className="text-faint">—</span>}</td>
                 <td className={`${td} whitespace-nowrap font-mono text-[12px] text-muted`} data-col="opened" data-value={r.openedOn}>{formatDate(r.openedOn)}</td>
                 <td className={td} data-col="deadline" data-value={r.nextDeadline?.date ?? ""}>
-                  {r.nextDeadline ? (
-                    <>
-                      <span className="whitespace-nowrap font-mono text-[12px] text-ink">{formatDate(r.nextDeadline.date)}</span>
-                      <div className="truncate text-[12px] leading-4 text-muted">{r.nextDeadline.label}</div>
-                    </>
-                  ) : (
+                  {r.nextDeadline ? (() => {
+                    // F126: within 7 days → amber with "in N days"; overdue task → red.
+                    const days = Math.round((Date.parse(r.nextDeadline.date) - Date.parse(today)) / 86_400_000);
+                    const tone = days < 0 ? "danger" : days <= 7 ? "warn" : null;
+                    return (
+                      <div data-deadline-tone={tone ?? ""}>
+                        <span className={`whitespace-nowrap font-mono text-[12px] ${tone === "danger" ? "font-semibold text-danger" : tone === "warn" ? "font-semibold text-warn" : "text-ink"}`}>
+                          {formatDate(r.nextDeadline.date)}
+                        </span>
+                        {tone && <span className={`ml-1 whitespace-nowrap text-[11px] ${tone === "danger" ? "text-danger" : "text-warn"}`}>{days < 0 ? "overdue" : days === 0 ? "today" : `in ${days}d`}</span>}
+                        <div className="truncate text-[12px] leading-4 text-muted">{r.nextDeadline.label}</div>
+                      </div>
+                    );
+                  })() : (
                     <span className="text-faint">—</span>
                   )}
                 </td>
