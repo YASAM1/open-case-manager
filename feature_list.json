@@ -679,7 +679,7 @@
       "Open a matter and add a note",
       "The note appears at the top of the Activity timeline with author and time"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F047",

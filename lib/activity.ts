@@ -4,12 +4,13 @@ import { db, schema } from "@/db";
 export type ActivityItem = {
   id: string;
   at: Date;
-  kind: "automation" | "audit";
+  kind: "automation" | "audit" | "note";
   title: string;
   detail: string | null; // trigger or who
+  body?: string; // full text (notes)
 };
 
-// A matter's history (F029): audit entries + automation runs, newest first. M5 (F051) adds notes, documents, emails.
+// A matter's history (F029): audit entries + automation runs, newest first. Notes (F046); M5 (F051) adds documents and emails.
 export function getMatterActivity(matterId: string): ActivityItem[] {
   const runs = db.select().from(schema.automationRun).where(eq(schema.automationRun.matterId, matterId)).all();
   const drafts = db.select().from(schema.aiDraft).where(eq(schema.aiDraft.matterId, matterId)).all();
@@ -26,7 +27,15 @@ export function getMatterActivity(matterId: string): ActivityItem[] {
     .orderBy(desc(schema.auditLog.at))
     .all();
 
+  const notes = db
+    .select({ id: schema.note.id, body: schema.note.body, at: schema.note.createdAt, author: schema.user.name })
+    .from(schema.note)
+    .innerJoin(schema.user, eq(schema.user.id, schema.note.authorId))
+    .where(eq(schema.note.matterId, matterId))
+    .all();
+
   return [
+    ...notes.map((n): ActivityItem => ({ id: `note-${n.id}`, at: n.at, kind: "note", title: `Note by ${n.author}`, detail: null, body: n.body })),
     ...runs.map((r): ActivityItem => ({
       id: `run-${r.id}`, at: r.createdAt, kind: "automation",
       title: `Automation: ${r.name} created ${r.tasksCreated} ${r.tasksCreated === 1 ? "task" : "tasks"}`,

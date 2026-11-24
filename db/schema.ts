@@ -258,6 +258,19 @@ export const aiDraft = sqliteTable(
   (t) => [index("ai_draft_status_idx").on(t.status), index("ai_draft_matter_idx").on(t.matterId)],
 );
 
+// Notes on a matter (F046). Shown on the matter's Activity timeline.
+export const note = sqliteTable(
+  "note",
+  {
+    id: text("id").primaryKey(),
+    matterId: text("matter_id").notNull().references(() => matter.id, { onDelete: "cascade" }),
+    authorId: text("author_id").notNull().references(() => user.id),
+    body: text("body").notNull(),
+    ...timestamps,
+  },
+  (t) => [index("note_matter_idx").on(t.matterId)],
+);
+
 // Next matter number per prefix and year (F117). Numbers only ever go up.
 export const matterNumberCounter = sqliteTable(
   "matter_number_counter",
