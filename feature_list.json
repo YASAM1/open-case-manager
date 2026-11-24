@@ -594,7 +594,7 @@
       "It shows in red with 'Overdue'",
       "A task due within 3 days shows 'Due soon'"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F042",

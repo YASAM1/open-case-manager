@@ -25,6 +25,7 @@ import { getNegotiations } from "@/lib/negotiations";
 import DraftCard from "@/components/DraftCard";
 import { getCompletedTasks, getMatterDetail, getMatterPeople, getMatterTasks, listPeopleOnFile, personName } from "@/lib/matters";
 import TaskCheckbox from "@/components/TaskCheckbox";
+import TaskDue from "@/components/TaskDue";
 
 export const dynamic = "force-dynamic";
 
@@ -161,7 +162,6 @@ export default async function MatterPage({
               ) : (
                 <ol className="flex flex-col">
                   {tasks.slice(0, 3).map((t, i) => {
-                    const overdue = !!t.dueDate && t.dueDate < today;
                     return (
                       <li key={t.id} data-next-task={t.title} className="flex min-h-10 items-center gap-3 border-b border-line-soft py-2 last:border-b-0">
                         <span className="w-5 shrink-0 font-mono text-[12px] leading-4 text-faint">{String(i + 1).padStart(2, "0")}</span>
@@ -170,9 +170,7 @@ export default async function MatterPage({
                           {t.ownerInitials && <Avatar initials={t.ownerInitials} color={t.ownerColor ?? "#6F6E69"} />}
                           <span className="truncate">{t.ownerName ?? "Unassigned"}</span>
                         </span>
-                        <span className={`w-[180px] shrink-0 whitespace-nowrap text-right font-mono text-[12px] ${overdue ? "font-semibold text-danger" : "text-body"}`}>
-                          {t.dueDate ? formatDate(t.dueDate) : "No date"}{overdue ? " · overdue" : ""}
-                        </span>
+                        <TaskDue dueDate={t.dueDate} today={today} />
                       </li>
                     );
                   })}
@@ -282,7 +280,6 @@ export default async function MatterPage({
               ) : (
                 <ul className="border-t border-line">
                   {tasks.map((t) => {
-                    const overdue = !!t.dueDate && t.dueDate < today;
                     return (
                       <li key={t.id} data-task={t.title} className="flex min-h-11 items-center gap-3 border-b border-line-soft py-2">
                         <TaskCheckbox taskId={t.id} title={t.title} done={false} />
@@ -294,9 +291,7 @@ export default async function MatterPage({
                           {t.ownerInitials && <Avatar initials={t.ownerInitials} color={t.ownerColor ?? "#6F6E69"} />}
                           <span className="truncate">{t.ownerName ?? "Unassigned"}</span>
                         </span>
-                        <span className={`w-[170px] shrink-0 whitespace-nowrap text-right font-mono text-[12px] ${overdue ? "font-semibold text-danger" : "text-body"}`} data-due={t.dueDate ?? ""}>
-                          {t.dueDate ? formatDate(t.dueDate) : "No date"}{overdue ? " · overdue" : ""}
-                        </span>
+                        <TaskDue dueDate={t.dueDate} today={today} />
                       </li>
                     );
                   })}
