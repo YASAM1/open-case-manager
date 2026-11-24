@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { addMatterPerson } from "@/app/people/actions";
+import AddPersonDialog from "@/components/AddPersonDialog";
 import { ArchiveMatterButton } from "@/components/ArchiveButtons";
 import { Avatar } from "@/components/Avatar";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { SectionTitle, btnSecondary } from "@/components/ui";
-import { CASE_TYPES } from "@/lib/domain";
+import { CASE_TYPES, PERSON_ROLES } from "@/lib/domain";
 import { formatDate, formatDateTime, todayIso } from "@/lib/format";
-import { getMatterDetail, personName } from "@/lib/matters";
+import { getMatterDetail, getMatterPeople, personName } from "@/lib/matters";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +39,7 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
   if (!d) notFound();
   const { matter: m, clients, attorney, paralegal, keyDates } = d;
   const today = todayIso();
+  const people = getMatterPeople(m.id);
 
   return (
     <Panel
@@ -105,6 +108,31 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
                       </li>
                     );
                   })}
+                </ul>
+              )}
+            </section>
+            <section aria-label="People">
+              <SectionTitle action={m.archivedAt ? undefined : <AddPersonDialog action={addMatterPerson.bind(null, m.id)} />}>People</SectionTitle>
+              {people.length === 0 ? (
+                <p className="border-t border-line pt-3 text-[13px] text-faint">No related people yet.</p>
+              ) : (
+                <ul className="border-t border-line">
+                  {people.map((p) => (
+                    <li key={p.linkId} className="flex min-h-12 items-center gap-4 border-b border-line-soft py-2">
+                      <div className="flex min-w-0 grow flex-col">
+                        <span className="text-[14px] font-medium leading-[18px] text-ink">{personName(p)}</span>
+                        {p.organization && p.organization !== personName(p) && (
+                          <span className="text-[12px] leading-4 text-muted">{p.organization}</span>
+                        )}
+                      </div>
+                      <span className="w-[150px] shrink-0 text-[13px] text-body">{PERSON_ROLES[p.role]}</span>
+                      <span className="w-[230px] shrink-0 text-[13px] leading-[18px] text-body">
+                        {p.email && <span className="block truncate">{p.email}</span>}
+                        {p.phone && <span className="block font-mono text-[12px] text-muted">{p.phone}</span>}
+                        {!p.email && !p.phone && <span className="text-faint">—</span>}
+                      </span>
+                    </li>
+                  ))}
                 </ul>
               )}
             </section>

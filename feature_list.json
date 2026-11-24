@@ -179,7 +179,7 @@
       "Enter 'Jordan Pike' with role Opposing counsel",
       "The person appears in the matter's People section after a refresh"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F016",

@@ -72,3 +72,12 @@ export function changedFields<T extends Record<string, unknown>>(before: T, afte
     .filter((k) => (before[k] ?? null) !== (after[k] ?? null))
     .map((k) => labels[k] ?? String(k));
 }
+
+export const personSchema = z.object({
+  name: name("Name"),
+  role: z.enum(["opposing_party", "opposing_counsel", "witness", "referring_attorney", "insurance_adjuster", "other"], { message: "Choose a role." }),
+  organization: z.string().trim().max(160, "Organization must be 160 characters or fewer."),
+  email: z.union([z.literal(""), z.string().trim().max(254).email("Enter an email like name@example.com.")]),
+  phone: z.string().trim().max(40, "Phone must be 40 characters or fewer."),
+});
+export type PersonValues = z.input<typeof personSchema>;

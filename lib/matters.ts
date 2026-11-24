@@ -80,3 +80,17 @@ export function getMatterDetail(matterId: string) {
   const keyDates = db.select().from(schema.keyDate).where(eq(schema.keyDate.matterId, matterId)).all().sort((a, b) => a.date.localeCompare(b.date));
   return { matter: m, clients: getMatterClients(matterId), attorney: staff(m.attorneyId), paralegal: staff(m.paralegalId), keyDates };
 }
+
+export function getMatterPeople(matterId: string) {
+  return db
+    .select({
+      linkId: schema.matterPerson.id, role: schema.matterPerson.role,
+      contactId: contact.id, firstName: contact.firstName, lastName: contact.lastName,
+      organization: contact.organization, email: contact.email, phone: contact.phone,
+    })
+    .from(schema.matterPerson)
+    .innerJoin(contact, eq(contact.id, schema.matterPerson.contactId))
+    .where(eq(schema.matterPerson.matterId, matterId))
+    .orderBy(asc(schema.matterPerson.createdAt))
+    .all();
+}
