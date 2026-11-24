@@ -72,7 +72,7 @@
       "Leave client name blank and click Save",
       "See an inline error and no matter is created"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F007",

@@ -15,7 +15,7 @@ export default function MatterForm({ attorneys }: { attorneys: AttorneyOption[] 
   const v = state.values ?? {};
 
   return (
-    <form action={action} noValidate className="flex max-w-[640px] flex-col gap-5">
+    <form key={state.attempt ?? 0} action={action} noValidate className="flex max-w-[640px] flex-col gap-5">
       {e.form && <p role="alert" className="text-[12px] text-danger">{e.form}</p>}
 
       <Field label="Client name" htmlFor="clientName" error={e.clientName}>

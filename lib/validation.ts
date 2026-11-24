@@ -17,6 +17,9 @@ export type MatterFormValues = z.input<typeof matterFormSchema>;
 export type FormState<V> = {
   errors?: Partial<Record<keyof V | "form", string>>;
   values?: Partial<Record<keyof V, string>>;
+  // Changes on every failed submit so the form remounts with the submitted values
+  // (React 19 resets uncontrolled fields after an action, which would clear selects).
+  attempt?: number;
 };
 
 export function fieldErrors<V>(error: z.ZodError): FormState<V>["errors"] {

@@ -23,7 +23,7 @@ export async function createMatter(
   ) as Record<keyof MatterFormValues, string>;
 
   const parsed = matterFormSchema.safeParse(raw);
-  if (!parsed.success) return { errors: fieldErrors<MatterFormValues>(parsed.error), values: raw };
+  if (!parsed.success) return { errors: fieldErrors<MatterFormValues>(parsed.error), values: raw, attempt: Date.now() };
   const v = parsed.data;
 
   const attorney = db
@@ -31,7 +31,7 @@ export async function createMatter(
     .from(schema.user)
     .where(and(eq(schema.user.id, v.attorneyId), inArray(schema.user.role, ["attorney", "admin"])))
     .get();
-  if (!attorney) return { errors: { attorneyId: "Choose the responsible attorney." }, values: raw };
+  if (!attorney) return { errors: { attorneyId: "Choose the responsible attorney." }, values: raw, attempt: Date.now() };
 
   const matterId = id();
   db.transaction((tx) => {
