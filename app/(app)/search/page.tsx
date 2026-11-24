@@ -13,7 +13,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const me = await requireUser();
   const q = ((await searchParams).q ?? "").slice(0, 200);
   // F077: a longer, sentence-like query is read as a filter (the AI only picks fixed filter values).
-  const nl = q.trim().split(/\s+/).length >= 3 ? await interpret(q) : null;
+  const nl = q.trim().split(/\s+/).length >= 3 ? await interpret(q, me.id) : null;
   const filter = nl?.filter && nl.filter.target !== "none" ? nl.filter : null;
   const matterHits = filter?.target === "matters" ? applyMatters(filter, me) : [];
   const leadHits = filter?.target === "leads" ? applyLeads(filter, me) : [];

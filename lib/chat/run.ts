@@ -8,6 +8,7 @@ import { listMatterDocuments } from "@/lib/documents";
 import { formatDate } from "@/lib/format";
 import { getMatterClients, personName } from "@/lib/matters";
 import { clearSuggestions, type Suggestion } from "@/lib/suggestions";
+import { logAiRun } from "@/lib/ai/usage";
 
 // Runs a suggested action inside a chat (F081). Every run records a visible work log (what it read, in order),
 // the sources it used, and — when the AI writes something — a draft that waits for a person's approval (F082).
@@ -39,7 +40,7 @@ async function demandOutline(me: CurrentUser, matterId: string): Promise<Reply> 
     tx.insert(schema.aiDraft).values({ id, matterId, kind: "demand_outline", title: "Draft demand letter outline", status: "drafting", inputs: "[]" }).run();
     audit(tx, me, "create", "matter", matterId, `Asked the AI to draft a demand letter outline for ${m.number} from Home`);
   });
-  await runAiDraft(id);
+  await runAiDraft(id, me.id);
   const d = db.select().from(schema.aiDraft).where(eq(schema.aiDraft.id, id)).get()!;
   if (d.status !== "needs_review" || !d.content) return { text: `The draft didn't finish: ${d.error ?? "unknown error"}.`, steps: [...steps, "Drafting failed"], sources };
   const c = JSON.parse(d.content) as DraftContent;
@@ -67,9 +68,13 @@ async function clientUpdate(me: CurrentUser, matterId: string): Promise<Reply> {
     messages: [{ role: "user", content: `<matter_facts>\n${g.facts.join("\n")}\n</matter_facts>\nClient first name: ${client?.firstName ?? "there"}` }],
   });
   const block = res.content.find((b) => b.type === "text");
-  if (!block || block.type !== "text") return { text: "The draft didn't finish.", steps, sources };
-  const out = JSON.parse(block.text) as { subject: string; message: string; checks: string[] };
   const id = crypto.randomUUID();
+  const ok = !!block && block.type === "text" && res.stop_reason === "end_turn";
+  if (!ok) {
+    logAiRun({ kind: "client_update", action: "Client update", model: res.model, inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens, matterId, userId: me.id, outcome: "Failed" });
+    return { text: "The draft didn't finish.", steps, sources };
+  }
+  const out = JSON.parse((block as { text: string }).text) as { subject: string; message: string; checks: string[] };
   const content: DraftContent = { sections: [{ heading: "Subject", detail: out.subject }, { heading: "Message", detail: out.message }], checks: out.checks };
   db.transaction((tx) => {
     tx.insert(schema.aiDraft).values({
@@ -78,6 +83,7 @@ async function clientUpdate(me: CurrentUser, matterId: string): Promise<Reply> {
     }).run();
     audit(tx, me, "create", "matter", matterId, `AI drafted a client status update for ${m.number} from Home (not sent)`);
   });
+  logAiRun({ kind: "client_update", action: "Client update", model: res.model, inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens, matterId, userId: me.id, draftId: id });
   return {
     text: `Here's a short update for ${client ? personName(client) : "the client"}. It's a draft: nothing is sent. After you approve it, it's saved to the matter and you can send it from Email client.`,
     steps: [...steps, `Drafted with ${res.model}`], sources, draftId: id, nextActions: ["Log a call with the client", "Set a follow-up task"],

@@ -188,9 +188,12 @@ async function seed() {
 
   db.transaction((tx) => {
     // Children first: foreign keys are enforced (db/index.ts).
-    const { adSpend, emailMessage, note, documentVersion, document, aiDraft, automationRun, negotiationEntry, conflictCheck, formSubmission, intakeForm } = schema;
+    const { aiRun, appSetting, chatMessage, chat, invoiceLine, timeEntry, invoice, formRequest, stageChecklist, matterTemplate,
+      adSpend, emailMessage, note, documentVersion, document, aiDraft, automationRun, negotiationEntry, conflictCheck, formSubmission, intakeForm } = schema;
     for (const t of [
-      adSpend, emailMessage, note, documentVersion, document, aiDraft, automationRun, negotiationEntry, conflictCheck, formSubmission, intakeForm,
+      aiRun, appSetting, chatMessage, chat, invoiceLine, timeEntry, invoice,
+      adSpend, emailMessage, note, documentVersion, document, aiDraft, automationRun, negotiationEntry, conflictCheck, formSubmission, formRequest, intakeForm,
+      stageChecklist, matterTemplate,
       task, session, account, verification, auditLog, keyDate, matterPerson, matterClient, matter, lead, contact, matterNumberCounter, user,
     ]) {
       tx.delete(t).run();

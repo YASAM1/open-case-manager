@@ -1299,7 +1299,7 @@
       "Open /admin → Performance",
       "See the latest AI runs with time, action, matter, user, approval outcome and cost, plus the month's total vs the firm cap"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F096",

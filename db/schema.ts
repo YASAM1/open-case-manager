@@ -495,6 +495,35 @@ export const adSpend = sqliteTable(
 );
 
 // Next matter number per prefix and year (F117). Numbers only ever go up.
+// One row per AI model call (F095): what ran, for which matter, by whom (null = automation), tokens and cost.
+// Cost is in micro-dollars (1 = $0.000001) so a $0.003 search isn't rounded away.
+export const aiRun = sqliteTable(
+  "ai_run",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(), // demand_outline, client_update, question, search, email_readout, form_readout, suggestions
+    action: text("action").notNull(), // label shown in the log, e.g. "Demand outline"
+    matterId: text("matter_id").references(() => matter.id, { onDelete: "set null" }),
+    userId: text("user_id").references(() => user.id),
+    draftId: text("draft_id").references(() => aiDraft.id, { onDelete: "set null" }),
+    outcome: text("outcome"), // for runs without a draft: Answered, Shown, Read, Flagged, Failed
+    model: text("model").notNull(),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    costMicros: integer("cost_micros").notNull().default(0),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(now),
+  },
+  (t) => [index("ai_run_created_idx").on(t.createdAt)],
+);
+
+// Firm-wide settings an admin can change (F095: the monthly AI cap). Values are strings; see lib/settings.ts.
+export const appSetting = sqliteTable("app_setting", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedById: text("updated_by_id").references(() => user.id),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(now),
+});
+
 export const matterNumberCounter = sqliteTable(
   "matter_number_counter",
   {

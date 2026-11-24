@@ -9,6 +9,7 @@ import { getMatterClients, getMatterPeople, getMatterTasks, listOpenMatters, per
 import { searchRecords } from "@/lib/search";
 import { canSeeBilling, visibleMatters } from "@/lib/visibility";
 import { saveReply, type Source } from "./run";
+import { addUsage, logAiRun } from "@/lib/ai/usage";
 
 // Chat Q&A (F083). Claude answers from read-only tools that apply the user's permissions; it can't change or send
 // anything. Billing tools are only offered to roles allowed to see billing (paralegals never get them).
@@ -83,10 +84,14 @@ export async function answer(me: CurrentUser, chatId: string, history: { role: "
   const messages: Anthropic.MessageParam[] = history.map((h) => ({ role: h.role, content: h.text }));
   const steps: string[] = [];
   const sources: Source[] = [];
+  let usage = { input_tokens: 0, output_tokens: 0 }, model: string = AI_MODEL;
+  const log = (outcome: string) => { if (usage.input_tokens || usage.output_tokens) logAiRun({ kind: "question", action: "Question", model, inputTokens: usage.input_tokens, outputTokens: usage.output_tokens, userId: me.id, outcome }); };
   try {
     for (let turn = 0; turn < 6; turn++) {
       const res = await client.messages.create({ model: AI_MODEL, max_tokens: 1500, system: system(me), tools: tools(me), messages });
+      usage = addUsage(usage, res.usage); model = res.model;
       if (res.stop_reason !== "tool_use") {
+        log("Answered");
         const text = res.content.filter((b) => b.type === "text").map((b) => (b as Anthropic.TextBlock).text).join("\n").trim() || "I couldn't find an answer in the records.";
         // Link the records the answer actually mentions.
         const used = sources.filter((s, i, a) => a.findIndex((x) => x.href === s.href) === i).filter((s) => text.includes(s.label.split(" · ").pop()!) || text.includes(s.label.split(" · ")[0]));
@@ -103,8 +108,10 @@ export async function answer(me: CurrentUser, chatId: string, history: { role: "
       }
       messages.push({ role: "user", content: results });
     }
+    log("Too many steps");
     saveReply(chatId, { text: "That took too many steps. Try a narrower question.", steps, sources: sources.slice(0, 6) }, started);
   } catch (e) {
+    log("Failed");
     saveReply(chatId, { text: e instanceof Anthropic.APIError ? `The AI service had a problem (${e.status ?? "network"}). Try again.` : "Something went wrong. Nothing was changed.", steps, sources: [] }, started);
   }
 }

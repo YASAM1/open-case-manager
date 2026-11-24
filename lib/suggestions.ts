@@ -5,6 +5,7 @@ import type { CurrentUser } from "@/lib/current-user";
 import { listOpenMatters } from "@/lib/matters";
 import { daysUntil } from "@/lib/sol";
 import { SEARCH_MODEL } from "@/lib/nl-search";
+import { logAiRun } from "@/lib/ai/usage";
 
 // Home suggestions (F080). Rules find candidate actions from real case status, each with a factual reason;
 // Claude picks the 3 most useful and tightens the wording. With no API key (or on any error) the top 3 by
@@ -98,6 +99,7 @@ export async function getSuggestions(me: CurrentUser, refresh = false): Promise<
         messages: [{ role: "user", content: JSON.stringify(pool.map(({ id, title, tag, reason }) => ({ id, title, tag, reason }))) }],
       });
       const block = res.content.find((b) => b.type === "text");
+      logAiRun({ kind: "suggestions", action: "Home suggestions", model: res.model, inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens, userId: me.id, outcome: "Shown" });
       const picks = block && block.type === "text" ? (JSON.parse(block.text) as { picks: { id: string; reason: string }[] }).picks : [];
       const items = picks.map((p) => { const s = pool.find((x) => x.id === p.id); return s ? { ...s, reason: p.reason.slice(0, 140) || s.reason } : null; })
         .filter((x): x is Suggestion => !!x).filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i).slice(0, 3);

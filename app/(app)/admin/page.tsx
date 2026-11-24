@@ -3,7 +3,7 @@ import MonthSelect from "@/components/MonthSelect";
 import { Panel } from "@/components/Panel";
 import { requireUser } from "@/lib/current-user";
 import { currentMonth, monthRange, recentMonths } from "@/lib/dashboard";
-import { attorneyPerformance, collection, originations, realization, unpaidAging, utilization, type PerfRow } from "@/lib/performance";
+import { aiUsage, attorneyPerformance, collection, originations, realization, unpaidAging, utilization, type PerfRow } from "@/lib/performance";
 
 export const dynamic = "force-dynamic";
 
@@ -11,10 +11,13 @@ const money = (c: number) => (c / 100).toLocaleString("en-US", { style: "currenc
 const hours = (tenths: number) => (Math.round(tenths) / 10).toLocaleString("en-US", { maximumFractionDigits: 1 });
 const show = (p: number | null) => (p === null ? "—" : `${p}%`);
 const UNDER = 80; // utilization below this is flagged amber, as in Paper
+const aiCost = (micros: number) => (micros > 0 && micros < 5_000 ? "<$0.01" : (micros / 1e6).toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const TONE = { warn: "font-semibold text-warn", ok: "font-semibold text-primary", danger: "font-semibold text-danger", muted: "text-muted" } as const;
 
 // Admin panel (F092), Paper "Admin · Performance". Admins only: anyone else gets the 403 page.
 // F093: firm summary + one row per attorney (partners and associates, never paralegals) for the selected month.
 // F094: outstanding A/R by age (as of today) and origination credit for matters signed in the month.
+// F095: AI usage log (latest runs in the month) and the month's AI spend vs the firm cap (stored in app_setting).
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string; month?: string }> }) {
   await requireUser(["admin"]);
   const sp = await searchParams;
@@ -29,6 +32,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const originated = (id: string) => signed.filter((m) => m.originatorId === id).length;
   const over90 = aging.buckets[3].cents;
   const AGE_COLORS = ["bg-ink", "bg-muted", "bg-warn", "bg-[#C2410C]"];
+  const ai = aiUsage(month);
+  const today = new Date().toDateString();
 
   return (
     <Panel title="Admin">
@@ -112,30 +117,58 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <p className="text-[12px] leading-4 text-faint">Days since the invoice was issued, as of today. <Link href="/invoices" className="underline">All invoices</Link></p>
               </section>
 
-              <section aria-label="Origination credit" className="flex min-w-0 grow-[1.3] basis-0 flex-col gap-[14px]">
-                <div className="flex items-baseline">
-                  <h2 className="grow text-[14px] font-semibold leading-[18px] text-ink">Origination credit</h2>
-                  <span className="font-mono text-[12px] text-muted">{signed.length} signed in {monthRange(month).label}</span>
+              <section aria-label="AI usage log" className="flex min-w-0 grow-[1.3] basis-0 flex-col gap-[14px]">
+                <div className="flex items-baseline gap-3">
+                  <h2 className="grow text-[14px] font-semibold leading-[18px] text-ink">AI usage log</h2>
+                  <span data-ai-total className="font-mono text-[12px] text-muted">{aiCost(ai.totalMicros)} of {money(ai.capCents)} cap · {ai.runCount.toLocaleString("en-US")} {ai.runCount === 1 ? "run" : "runs"}</span>
                 </div>
+
                 <div className="flex flex-col">
                   <div className="flex h-[30px] shrink-0 items-center border-b border-line text-[12px] leading-4 text-faint">
-                    <span className="w-[86px] shrink-0">Signed</span>
-                    <span className="grow">Matter</span>
-                    <span className="w-[130px] shrink-0">Originated by</span>
-                    <span className="w-[130px] shrink-0">Responsible</span>
+                    <span className="w-[70px] shrink-0">Time</span>
+                    <span className="grow">Action · matter</span>
+                    <span className="w-[110px] shrink-0">By</span>
+                    <span className="w-[90px] shrink-0">Outcome</span>
+                    <span className="w-[64px] shrink-0 text-right">Cost</span>
                   </div>
-                  {signed.length === 0 && <p className="py-3 text-[13px] text-faint">No matters signed this month.</p>}
-                  {signed.map((m) => (
-                    <div key={m.id} data-origination={m.number} className="flex min-h-9 shrink-0 items-center border-b border-line-soft text-[13px] last:border-0">
-                      <span className="w-[86px] shrink-0 font-mono text-[12px] text-muted">{new Date(`${m.openedOn}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
-                      <Link href={`/matters/${m.id}`} className="grow truncate pr-3 text-ink hover:underline"><span className="font-mono text-[12px] text-muted">{m.number}</span> {m.name}</Link>
-                      <span className="w-[130px] shrink-0 font-medium text-ink">{names.get(m.originatorId) ?? "—"}</span>
-                      <span className="w-[130px] shrink-0 text-body">{names.get(m.attorneyId) ?? "—"}</span>
+                  {ai.runs.length === 0 && <p className="py-3 text-[13px] text-faint">No AI runs this month.</p>}
+                  {ai.runs.map((r) => (
+                    <div key={r.id} data-ai-run className="flex min-h-9 shrink-0 items-center border-b border-line-soft text-[13px] last:border-0" title={`${r.model} · ${r.at.toLocaleString("en-US")}`}>
+                      <span className="w-[70px] shrink-0 font-mono text-[12px] text-muted">{r.at.toDateString() === today ? r.at.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false }) : r.at.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
+                      <span className="grow truncate pr-3 text-ink">{r.action}{r.matter ? <> · {r.matterId ? <Link href={`/matters/${r.matterId}`} className="hover:underline">{r.matter}</Link> : r.matter}</> : ""}</span>
+                      <span className="w-[110px] shrink-0 truncate text-body">{r.by}</span>
+                      <span className={`w-[90px] shrink-0 text-[12px] ${TONE[r.outcome.tone]}`}>{r.outcome.label}</span>
+                      <span className="w-[64px] shrink-0 text-right font-mono text-[12px] text-body">{aiCost(r.costMicros)}</span>
                     </div>
                   ))}
                 </div>
+                <p className="text-[12px] leading-4 text-faint">Every AI call is logged with its tokens and cost. AI drafts stay drafts until someone approves them.</p>
               </section>
             </div>
+
+            <section aria-label="Origination credit" className="flex flex-col gap-[14px]">
+              <div className="flex items-baseline">
+                <h2 className="grow text-[14px] font-semibold leading-[18px] text-ink">Origination credit</h2>
+                <span className="font-mono text-[12px] text-muted">{signed.length} signed in {monthRange(month).label}</span>
+              </div>
+              <div className="flex flex-col">
+                <div className="flex h-[30px] shrink-0 items-center border-b border-line text-[12px] leading-4 text-faint">
+                  <span className="w-[86px] shrink-0">Signed</span>
+                  <span className="grow">Matter</span>
+                  <span className="w-[130px] shrink-0">Originated by</span>
+                  <span className="w-[130px] shrink-0">Responsible</span>
+                </div>
+                {signed.length === 0 && <p className="py-3 text-[13px] text-faint">No matters signed this month.</p>}
+                {signed.map((m) => (
+                  <div key={m.id} data-origination={m.number} className="flex min-h-9 shrink-0 items-center border-b border-line-soft text-[13px] last:border-0">
+                    <span className="w-[86px] shrink-0 font-mono text-[12px] text-muted">{new Date(`${m.openedOn}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
+                    <Link href={`/matters/${m.id}`} className="grow truncate pr-3 text-ink hover:underline"><span className="font-mono text-[12px] text-muted">{m.number}</span> {m.name}</Link>
+                    <span className="w-[130px] shrink-0 font-medium text-ink">{names.get(m.originatorId) ?? "—"}</span>
+                    <span className="w-[130px] shrink-0 text-body">{names.get(m.attorneyId) ?? "—"}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
           </>
         )}
       </div>

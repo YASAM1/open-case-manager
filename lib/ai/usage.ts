@@ -1,0 +1,38 @@
+import { db, schema } from "@/db";
+
+// AI usage log (F095). Every model call records one row with its cost, priced from the model the API actually
+// used (a server-side fallback can answer with a different model than the one requested).
+// Prices in dollars per million tokens [input, output], from Anthropic's published pricing.
+const PRICES: { prefix: string; price: (inputTokens: number) => [number, number] }[] = [
+  { prefix: "claude-opus-5-5", price: () => [4, 20] },
+  { prefix: "claude-haiku-5-5", price: (inp) => (inp > 100_000 ? [0.5, 2.5] : [0.1, 0.5]) },
+];
+const FALLBACK_PRICE: [number, number] = [4, 20]; // unknown model: price like Opus rather than undercount
+
+// $ per million tokens = micro-dollars per token, so cost in micro-dollars is just tokens × price.
+export function costMicros(model: string, inputTokens: number, outputTokens: number): number {
+  const [pin, pout] = PRICES.find((p) => model.startsWith(p.prefix))?.price(inputTokens) ?? FALLBACK_PRICE;
+  return Math.round(inputTokens * pin + outputTokens * pout);
+}
+
+export type AiRunInput = {
+  kind: string; action: string; model: string; inputTokens: number; outputTokens: number;
+  matterId?: string | null; userId?: string | null; draftId?: string | null; outcome?: string | null;
+};
+
+// Never throws: a logging problem must not break the AI feature that called it.
+export function logAiRun(r: AiRunInput): void {
+  try {
+    db.insert(schema.aiRun).values({
+      id: crypto.randomUUID(), kind: r.kind, action: r.action, model: r.model,
+      inputTokens: r.inputTokens, outputTokens: r.outputTokens, costMicros: costMicros(r.model, r.inputTokens, r.outputTokens),
+      matterId: r.matterId ?? null, userId: r.userId ?? null, draftId: r.draftId ?? null, outcome: r.outcome ?? null,
+    }).run();
+  } catch (e) {
+    console.error("[ai-usage] could not log run", e);
+  }
+}
+
+// Sum token usage across several responses (the Q&A tool loop makes more than one call).
+export const addUsage = (a: { input_tokens: number; output_tokens: number }, b: { input_tokens: number; output_tokens: number }) =>
+  ({ input_tokens: a.input_tokens + b.input_tokens, output_tokens: a.output_tokens + b.output_tokens });

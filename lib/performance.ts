@@ -1,6 +1,8 @@
-import { and, asc, desc, eq, inArray, isNull, like } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, like, lt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { monthRange } from "@/lib/dashboard";
 import { inMonth } from "@/lib/metrics";
+import { aiCapCents } from "@/lib/settings";
 
 // Admin performance (F093). Attorneys only (partners and associates: roles admin + attorney), never paralegals.
 //  Collected   = invoices on the attorney's matters paid in the month
@@ -100,4 +102,33 @@ export function originations(month: string) {
     .orderBy(desc(schema.matter.openedOn), asc(schema.matter.number))
     .all()
     .map((m) => ({ ...m, originatorId: m.originatedById ?? m.attorneyId }));
+}
+
+// F095: AI usage log for the month: latest runs (newest first) and the month's total vs the firm cap.
+const DRAFT_OUTCOME: Record<string, { label: string; tone: "warn" | "ok" | "muted" | "danger" }> = {
+  needs_review: { label: "Awaiting", tone: "warn" }, approved: { label: "Approved", tone: "ok" }, rejected: { label: "Rejected", tone: "danger" },
+  skipped: { label: "Skipped", tone: "muted" }, failed: { label: "Failed", tone: "danger" }, drafting: { label: "Running", tone: "muted" },
+};
+
+export function aiUsage(month: string, limit = 8) {
+  const { start, end } = monthRange(month);
+  const inMonthRuns = and(gte(schema.aiRun.createdAt, start), lt(schema.aiRun.createdAt, end));
+  const totals = db.select({ cost: sql<number>`coalesce(sum(${schema.aiRun.costMicros}), 0)`, runs: sql<number>`count(*)` }).from(schema.aiRun).where(inMonthRuns).get()!;
+  const runs = db
+    .select({ run: schema.aiRun, matter: schema.matter.name, matterNumber: schema.matter.number, who: schema.user.name, draftStatus: schema.aiDraft.status })
+    .from(schema.aiRun)
+    .leftJoin(schema.matter, eq(schema.matter.id, schema.aiRun.matterId))
+    .leftJoin(schema.user, eq(schema.user.id, schema.aiRun.userId))
+    .leftJoin(schema.aiDraft, eq(schema.aiDraft.id, schema.aiRun.draftId))
+    .where(inMonthRuns)
+    .orderBy(desc(schema.aiRun.createdAt))
+    .limit(limit)
+    .all()
+    .map((r) => {
+      const o = r.draftStatus ? DRAFT_OUTCOME[r.draftStatus] : null;
+      const outcome = o ?? { label: r.run.outcome ?? "Done", tone: r.run.outcome === "Failed" ? "danger" as const : r.run.outcome === "Flagged" ? "warn" as const : "muted" as const };
+      return { id: r.run.id, at: r.run.createdAt, action: r.run.action, matter: r.matter, matterNumber: r.matterNumber, matterId: r.run.matterId,
+        by: r.who ?? "Automation", outcome, costMicros: r.run.costMicros, model: r.run.model };
+    });
+  return { totalMicros: Number(totals.cost), runCount: Number(totals.runs), runs, capCents: aiCapCents() };
 }

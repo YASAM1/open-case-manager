@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { CASE_TYPES, PERSON_ROLES, type CaseType } from "@/lib/domain";
 import { getMatterClients, getMatterPeople, getMatterTasks, personName } from "@/lib/matters";
+import { logAiRun } from "@/lib/ai/usage";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -83,7 +84,8 @@ const SCHEMA = {
 } as const;
 
 // After commit: call Claude and store the draft as "needs_review" (or record why it failed).
-export async function runAiDraft(draftId: string): Promise<void> {
+// byUserId: who asked for it (null when a stage automation queued it). Logged to the AI usage log (F095).
+export async function runAiDraft(draftId: string, byUserId: string | null = null): Promise<void> {
   const draft = db.select().from(schema.aiDraft).where(eq(schema.aiDraft.id, draftId)).get();
   if (!draft || draft.status !== "drafting") return;
   const gathered = gatherFacts(draft.matterId);
@@ -104,6 +106,7 @@ export async function runAiDraft(draftId: string): Promise<void> {
     });
 
     const usage = { model: response.model, inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens };
+    logAiRun({ kind: draft.kind, action: draft.kind === "demand_outline" ? "Demand outline" : draft.title, ...usage, matterId: draft.matterId, userId: byUserId, draftId });
     if (response.stop_reason === "refusal") return void finish({ ...usage, status: "failed", error: "The AI declined to draft this outline." });
     if (response.stop_reason === "max_tokens") return void finish({ ...usage, status: "failed", error: "The draft was cut off before it finished." });
 
