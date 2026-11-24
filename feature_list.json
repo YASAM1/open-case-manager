@@ -1220,7 +1220,7 @@
       "Create a lead with source Google Ads",
       "The lead counts toward Google Ads on the dashboard"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F089",
