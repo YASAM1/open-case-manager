@@ -7,6 +7,8 @@ import LeadForm from "@/components/LeadForm";
 import { referralLabels } from "@/lib/referral-sources";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { getLead } from "@/lib/leads";
+import { leadSubmissions } from "@/lib/forms";
+import { formatDateTime } from "@/lib/format";
 import { personName } from "@/lib/matters";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +39,22 @@ export default async function EditLeadPage({ params }: { params: Promise<{ id: s
             </div>
           }
         />
+        {leadSubmissions(l.id).map((sub) => (
+          <section key={sub.id} aria-label="Web form answers" className="flex max-w-[640px] flex-col gap-3 rounded-[12px] border border-line bg-card-soft p-[18px]">
+            <div className="flex items-baseline gap-2">
+              <h2 className="grow text-[14px] font-semibold leading-[18px] text-ink">Web form · {sub.formTitle}</h2>
+              <span className="font-mono text-[12px] text-muted">{formatDateTime(sub.createdAt)}</span>
+            </div>
+            <dl className="grid grid-cols-[180px_1fr] gap-x-3 gap-y-[6px] text-[13px] leading-[19px]">
+              {sub.answerList.filter((a) => a.value).map((a) => (
+                <div key={a.fieldId} className="contents"><dt className="text-muted">{a.label}</dt><dd className="whitespace-pre-wrap text-ink">{a.value}</dd></div>
+              ))}
+              {sub.fileList.length > 0 && (
+                <div className="contents"><dt className="text-muted">Files</dt><dd className="text-ink">{sub.fileList.map((f) => `${f.name} (${Math.ceil(f.size / 1024)} KB)`).join(", ")}</dd></div>
+              )}
+            </dl>
+          </section>
+        ))}
         <LeadForm
           sources={referralLabels()}
           action={updateLead.bind(null, l.id)}

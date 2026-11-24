@@ -106,6 +106,7 @@ export const lead = sqliteTable(
     referralSource: text("referral_source"),
     referredBy: text("referred_by"),
     status: text("status", { enum: ["New", "Contacted", "Qualified", "Engaged", "Declined"] }).notNull().default("New"),
+    channel: text("channel", { enum: ["manual", "web_form"] }).notNull().default("manual"), // how the lead reached us (F066)
     notes: text("notes"),
     convertedMatterId: text("converted_matter_id"), // set when the lead becomes a matter (F037)
     archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
@@ -154,10 +155,26 @@ export const intakeForm = sqliteTable("intake_form", {
   intro: text("intro"),
   fields: text("fields").notNull(), // JSON FormField[]
   publicToken: text("public_token").unique(), // unguessable token for /f/<token> (F064)
+  caseType: text("case_type", { enum: ["pi", "family"] }).notNull().default("pi"), // leads it creates (F066)
   createdById: text("created_by_id").notNull().references(() => user.id),
   archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
   ...timestamps,
 });
+
+// Answers from a public intake form (F066). Files are stored in uploads/ and never served without auth.
+export const formSubmission = sqliteTable(
+  "form_submission",
+  {
+    id: text("id").primaryKey(),
+    formId: text("form_id").notNull().references(() => intakeForm.id),
+    leadId: text("lead_id").references(() => lead.id, { onDelete: "set null" }),
+    answers: text("answers").notNull(), // JSON [{fieldId, label, type, value}]
+    files: text("files").notNull().default("[]"), // JSON [{fieldId, name, stored, size, type}]
+    ipHash: text("ip_hash"), // salted hash for rate limiting (F071); never the raw IP
+    ...timestamps,
+  },
+  (t) => [index("form_submission_lead_idx").on(t.leadId), index("form_submission_ip_idx").on(t.ipHash, t.createdAt)],
+);
 
 // Personal Injury demand and offer history (F124).
 export const negotiationEntry = sqliteTable(

@@ -16,7 +16,7 @@ export default async function EditFormPage({ params }: { params: Promise<{ id: s
     <Panel title={<><Link href="/forms" className="font-normal text-muted hover:text-ink">Forms</Link><span className="font-normal text-muted">  /  </span>{f.title}</>}>
       <Content>
         <PageHeader title={f.title} subtitle="Edit form · changes are saved to the audit log" />
-        <FormBuilder action={updateForm.bind(null, f.id)} initial={{ title: f.title, intro: f.intro ?? "", fields: f.fieldList }} />
+        <FormBuilder action={updateForm.bind(null, f.id)} initial={{ title: f.title, intro: f.intro ?? "", caseType: f.caseType, fields: f.fieldList }} />
       </Content>
     </Panel>
   );

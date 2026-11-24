@@ -941,7 +941,7 @@
       "Open /leads",
       "See a new lead with the submitted values and a 'Source: Web form' tag"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F067",

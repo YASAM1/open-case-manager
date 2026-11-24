@@ -85,6 +85,13 @@
       "when": 1795497398720,
       "tag": "0011_light_photon",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1795497556780,
+      "tag": "0012_workable_harrier",
+      "breakpoints": true
     }
   ]
 }

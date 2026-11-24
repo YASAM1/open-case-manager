@@ -13,6 +13,7 @@ const fieldSchema = z.object({
 });
 
 export const formSchema = z.object({
+  caseType: z.enum(["pi", "family"], { message: "Choose the case type for leads from this form." }),
   title: z.string().trim().min(1, "Give the form a title.").max(120, "Keep the title to 120 characters."),
   intro: z.string().trim().max(1000, "Keep the intro to 1,000 characters."),
   fields: z
@@ -36,10 +37,25 @@ export function getPublicForm(token: string) {
   if (!/^[A-Za-z0-9_-]{40,64}$/.test(token)) return null;
   const row = db.select().from(schema.intakeForm).where(eq(schema.intakeForm.publicToken, token)).get();
   if (!row || row.archivedAt) return null;
-  return { id: row.id, title: row.title, intro: row.intro, fieldList: JSON.parse(row.fields) as FormField[] };
+  return { id: row.id, title: row.title, intro: row.intro, caseType: row.caseType, fieldList: JSON.parse(row.fields) as FormField[] };
 }
 
 export function getForm(formId: string) {
   const row = db.select().from(schema.intakeForm).where(eq(schema.intakeForm.id, formId)).get();
   return row ? parse(row) : null;
+}
+
+// Submissions linked to a lead, newest first (F066).
+export function leadSubmissions(leadId: string) {
+  return db.select({ s: schema.formSubmission, title: schema.intakeForm.title })
+    .from(schema.formSubmission)
+    .innerJoin(schema.intakeForm, eq(schema.intakeForm.id, schema.formSubmission.formId))
+    .where(eq(schema.formSubmission.leadId, leadId))
+    .orderBy(desc(schema.formSubmission.createdAt))
+    .all()
+    .map((r) => ({
+      ...r.s, formTitle: r.title,
+      answerList: JSON.parse(r.s.answers) as { fieldId: string; label: string; type: string; value: string }[],
+      fileList: JSON.parse(r.s.files) as { name: string; size: number }[],
+    }));
 }

@@ -1,0 +1,124 @@
+"use server";
+
+import { createHash, randomBytes } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { headers } from "next/headers";
+import { z } from "zod";
+import { db, schema } from "@/db";
+import { MAP_TARGETS, type FormField } from "@/lib/form-fields";
+import { getPublicForm } from "@/lib/forms";
+import { normalizePhone } from "@/lib/phone";
+import { isAllowedReferral } from "@/lib/referral-sources";
+import { splitName } from "@/lib/validation";
+
+export type IntakeState = { ok?: boolean; errors?: Record<string, string>; values?: Record<string, string>; attempt?: number };
+
+// File limits for public uploads (F066; F071 adds rate limits).
+const MAX_FILES = 5;
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const ALLOWED = new Map([
+  ["application/pdf", "pdf"], ["image/jpeg", "jpg"], ["image/png", "png"], ["image/heic", "heic"],
+  ["application/msword", "doc"], ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"],
+]);
+const email = z.string().email();
+
+// A per-process salt is used if INTAKE_IP_SALT is unset; the raw IP is never stored.
+const salt = process.env.INTAKE_IP_SALT || randomBytes(16).toString("hex");
+async function ipHash() {
+  const h = await headers();
+  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "local";
+  return createHash("sha256").update(`${salt}:${ip}`).digest("hex").slice(0, 32);
+}
+
+function check(f: FormField, raw: string, referral: boolean): { value: string } | { error: string } {
+  const v = raw.trim();
+  if (!v) return f.required ? { error: `${f.label} is required.` } : { value: "" };
+  switch (f.type) {
+    case "text": return v.length > 200 ? { error: "Keep this to 200 characters." } : { value: v };
+    case "textarea": return v.length > 4000 ? { error: "Keep this to 4,000 characters." } : { value: v };
+    case "email": return v.length <= 254 && email.safeParse(v).success ? { value: v } : { error: "Enter an email like name@example.com." };
+    case "phone": { const p = normalizePhone(v); return p ? { value: p } : { error: "Enter a 10-digit phone number, like (555) 010-1234." }; }
+    case "date": return /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && v >= "1900-01-01" && v <= "2100-12-31" ? { value: v } : { error: "Choose a valid date." };
+    case "select":
+      if (referral) return isAllowedReferral(v) ? { value: v } : { error: "Choose an option from the list." };
+      return (f.options ?? []).includes(v) ? { value: v } : { error: "Choose an option from the list." };
+    default: return { value: "" };
+  }
+}
+
+// F066: public submission → validated answers → new lead (channel "web_form"). No email or SMS is sent.
+export async function submitIntake(token: string, _prev: IntakeState, fd: FormData): Promise<IntakeState> {
+  const form = getPublicForm(token);
+  if (!form) return { errors: { form: "This form is no longer available." }, attempt: Date.now() };
+
+  const errors: Record<string, string> = {};
+  const values: Record<string, string> = {};
+  const answers: { fieldId: string; label: string; type: string; mapTo: string | null; value: string }[] = [];
+  const uploads: { fieldId: string; file: File; ext: string }[] = [];
+
+  for (const f of form.fieldList) {
+    if (f.type === "file") {
+      const files = fd.getAll(f.id).filter((x): x is File => x instanceof File && x.size > 0);
+      if (f.required && files.length === 0) errors[f.id] = `${f.label} is required.`;
+      for (const file of files) {
+        const ext = ALLOWED.get(file.type);
+        if (!ext) { errors[f.id] = "Upload PDF, JPG, PNG, HEIC or Word files only."; break; }
+        if (file.size > MAX_FILE_BYTES) { errors[f.id] = "Each file must be 5 MB or smaller."; break; }
+        uploads.push({ fieldId: f.id, file, ext });
+      }
+      continue;
+    }
+    const raw = String(fd.get(f.id) ?? "").slice(0, 5000);
+    values[f.id] = raw;
+    const r = check(f, raw, f.mapTo === "referralSource");
+    if ("error" in r) errors[f.id] = r.error;
+    else answers.push({ fieldId: f.id, label: f.label, type: f.type, mapTo: f.mapTo ?? null, value: r.value });
+  }
+  if (uploads.length > MAX_FILES) errors.form = `Attach up to ${MAX_FILES} files.`;
+  if (Object.keys(errors).length) return { errors, values, attempt: Date.now() };
+
+  const mapped = (t: keyof typeof MAP_TARGETS) => answers.find((a) => a.mapTo === t)?.value || "";
+  const fullName = mapped("clientName") || "Web form submission";
+  const submissionId = crypto.randomUUID();
+
+  // Store files privately: uploads/intake/<submission>/<random>.<ext> (never served without auth).
+  const stored: { fieldId: string; name: string; stored: string; size: number; type: string }[] = [];
+  if (uploads.length) {
+    const dir = path.join(process.cwd(), "uploads", "intake", submissionId);
+    await mkdir(dir, { recursive: true });
+    for (const u of uploads) {
+      const name = `${randomBytes(12).toString("hex")}.${u.ext}`;
+      await writeFile(path.join(dir, name), Buffer.from(await u.file.arrayBuffer()));
+      stored.push({ fieldId: u.fieldId, name: u.file.name.slice(0, 120), stored: `intake/${submissionId}/${name}`, size: u.file.size, type: u.file.type });
+    }
+  }
+
+  // Facts that live on a matter (incident date, opposing party, …) and unmapped answers go into the notes, labelled.
+  const labelOf = (t: keyof typeof MAP_TARGETS) => MAP_TARGETS[t].label;
+  const noteLines = [
+    `Web form: ${form.title}`,
+    ...(["incidentDate", "opposingParty", "additionalClientName", "description"] as const).filter((t) => mapped(t)).map((t) => `${labelOf(t)}: ${mapped(t)}`),
+    ...answers.filter((a) => !a.mapTo && a.value).map((a) => `${a.label}: ${a.value}`),
+    ...(stored.length ? [`Files attached: ${stored.length}`] : []),
+  ];
+  const leadId = crypto.randomUUID();
+  const hash = await ipHash();
+
+  db.transaction((tx) => {
+    tx.insert(schema.lead).values({
+      id: leadId, ...splitName(fullName), email: mapped("email") || null, phone: mapped("phone") || null,
+      caseType: form.caseType, referralSource: mapped("referralSource") || null, referredBy: mapped("referredBy") || null,
+      status: "New", channel: "web_form", notes: noteLines.join("\n").slice(0, 2000),
+    }).run();
+    tx.insert(schema.formSubmission).values({
+      id: submissionId, formId: form.id, leadId, answers: JSON.stringify(answers), files: JSON.stringify(stored), ipHash: hash,
+    }).run();
+    tx.insert(schema.auditLog).values({
+      userId: null, userName: "Public form", action: "create", entityType: "lead", entityId: leadId,
+      summary: `Web form “${form.title}” created lead ${fullName}${stored.length ? ` with ${stored.length} file(s)` : ""}`,
+    }).run();
+  });
+
+  return { ok: true, attempt: Date.now() };
+}

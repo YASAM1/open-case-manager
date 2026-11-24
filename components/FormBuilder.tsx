@@ -11,7 +11,7 @@ type Action = (prev: FormBuilderState, fd: FormData) => Promise<FormBuilderState
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
 
 // F062: build an intake form — title, intro and an ordered list of typed fields.
-export default function FormBuilder({ action, initial }: { action: Action; initial?: { title: string; intro: string; fields: FormField[] } }) {
+export default function FormBuilder({ action, initial }: { action: Action; initial?: { title: string; intro: string; caseType: "pi" | "family"; fields: FormField[] } }) {
   const [state, formAction, pending] = useActionState<FormBuilderState, FormData>(action, {});
   const [title, setTitle] = useState(initial?.title ?? "");
   const [intro, setIntro] = useState(initial?.intro ?? "");
@@ -34,6 +34,17 @@ export default function FormBuilder({ action, initial }: { action: Action; initi
         <label htmlFor="form-title" className="text-[12px] font-medium leading-4 text-body">Form title</label>
         <input id="form-title" name="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Personal injury intake" className={inputCls} autoComplete="off" />
       </div>
+      <fieldset className="flex flex-col gap-[6px]">
+        <legend className="pb-[6px] text-[12px] font-medium leading-4 text-body">Leads from this form are</legend>
+        <div className="flex gap-2">
+          {([["pi", "Personal Injury"], ["family", "Family Law"]] as const).map(([k, label]) => (
+            <label key={k} className="flex h-9 grow cursor-pointer items-center gap-[10px] rounded-[8px] border border-input px-3 text-[14px] text-body has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:font-medium has-[:checked]:text-ink">
+              <input type="radio" name="caseType" value={k} defaultChecked={(initial?.caseType ?? "pi") === k} className="accent-primary" />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <div className="flex flex-col gap-[6px]">
         <label htmlFor="form-intro" className="text-[12px] font-medium leading-4 text-body">Intro text</label>
         <textarea id="form-intro" name="intro" value={intro} onChange={(e) => setIntro(e.target.value)} rows={3} placeholder="Shown at the top of the form" className={`${inputCls} h-auto py-2`} />
