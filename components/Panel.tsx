@@ -8,7 +8,8 @@ export function Panel({ title, actions, children }: { title: ReactNode; actions?
         <div className="min-w-0 grow truncate text-[13px] font-medium leading-4 text-ink">{title}</div>
         {actions}
       </div>
-      <div className="flex min-h-0 grow flex-col overflow-y-auto">{children}</div>
+      {/* relative: keeps absolutely positioned children (e.g. sr-only labels) inside the scroll area, so the page itself never scrolls */}
+      <div className="relative flex min-h-0 grow flex-col overflow-y-auto">{children}</div>
     </div>
   );
 }

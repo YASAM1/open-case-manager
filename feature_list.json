@@ -640,7 +640,7 @@
       "Open /tasks",
       "See three groups with counts and links"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F125",
