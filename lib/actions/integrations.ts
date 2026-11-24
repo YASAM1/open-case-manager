@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/current-user";
+import { analyzePendingEmails } from "@/lib/ai/untrusted";
 import { syncDemoLabel } from "@/lib/gmail/sync";
 import { deleteGmailToken, readGmailToken } from "@/lib/gmail/token";
 
@@ -28,12 +29,14 @@ export async function syncGmail(_prev: SyncState, _fd: FormData): Promise<SyncSt
   let r: Awaited<ReturnType<typeof syncDemoLabel>>;
   try { r = await syncDemoLabel(); } catch { return { error: "Gmail couldn't be reached. Try again in a minute.", attempt: Date.now() }; }
   if (!r.ok) return { error: r.error, attempt: Date.now() };
-  audit(db, me, "update", "integration", "gmail", `Synced Gmail label “${r.label}”: ${r.imported} imported (${r.matched} linked to matters, ${r.unmatched} not matched), ${r.skipped} already imported`);
+  const ai = await analyzePendingEmails(); // F116: summarize + flag; display only
+  audit(db, me, "update", "integration", "gmail", `Synced Gmail label “${r.label}”: ${r.imported} imported (${r.matched} linked to matters, ${r.unmatched} not matched), ${r.skipped} already imported; AI read ${ai.analyzed}, flagged ${ai.flagged}`);
   revalidatePath("/matters", "layout");
   return {
     message: r.imported
       ? `Imported ${r.imported} ${r.imported === 1 ? "email" : "emails"} from “${r.label}”: ${r.matched} linked to matters${r.unmatched ? `, ${r.unmatched} not matched to a client` : ""}.`
-      : `No new emails under “${r.label}”${r.skipped ? ` (${r.skipped} already imported)` : ""}.`,
+      : `No new emails under “${r.label}”${r.skipped ? ` (${r.skipped} already imported)` : ""}.`
+      + (ai.analyzed ? ` AI summarized ${ai.analyzed}${ai.flagged ? `; ${ai.flagged} flagged for instructions aimed at the AI (ignored)` : ""}.` : ""),
     attempt: Date.now(),
   };
 }

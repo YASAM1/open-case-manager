@@ -155,6 +155,13 @@
       "when": 1795550631189,
       "tag": "0021_majestic_king_cobra",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1795551323112,
+      "tag": "0022_wet_shatterstar",
+      "breakpoints": true
     }
   ]
 }

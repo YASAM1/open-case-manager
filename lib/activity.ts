@@ -11,6 +11,7 @@ export type ActivityItem = {
   title: string;
   detail: string | null; // trigger, who, or a short preview
   body?: string; // full text (notes)
+  ai?: { summary: string | null; flagged: boolean; note: string | null }; // F116 read-out of synced email
 };
 
 // Stage moves are recorded in the audit log ("… stage Treatment → Demand"); show them as their own type.
@@ -63,6 +64,7 @@ export function getMatterActivity(matterId: string): ActivityItem[] {
       id: `email-${e.id}`, at: e.sentAt, kind: "email",
       title: e.direction === "inbound" ? `Email from ${e.fromAddress}: ${e.subject}` : `Email to ${e.toAddress}: ${e.subject}`,
       detail: `${e.source === "gmail" ? "Gmail" : "Logged by hand"} · ${preview(e.body)}`,
+      ...(e.aiAnalyzedAt || e.aiFlagged ? { ai: { summary: e.aiSummary, flagged: !!e.aiFlagged, note: e.aiFlagNote } } : {}),
     })),
     ...runs.map((r): ActivityItem => ({
       id: `run-${r.id}`, at: r.createdAt, kind: "automation",

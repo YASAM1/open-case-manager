@@ -8,6 +8,7 @@ import { referralLabels } from "@/lib/referral-sources";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { getLead } from "@/lib/leads";
 import { leadSubmissions } from "@/lib/forms";
+import AiReadout from "@/components/AiReadout";
 import { formatDateTime } from "@/lib/format";
 import { personName } from "@/lib/matters";
 
@@ -53,6 +54,7 @@ export default async function EditLeadPage({ params }: { params: Promise<{ id: s
                 <div className="contents"><dt className="text-muted">Files</dt><dd className="text-ink">{sub.fileList.map((f) => `${f.name} (${Math.ceil(f.size / 1024)} KB)`).join(", ")}</dd></div>
               )}
             </dl>
+            {(sub.aiAnalyzedAt || sub.aiFlagged) && <AiReadout summary={sub.aiSummary} flagged={!!sub.aiFlagged} note={sub.aiFlagNote} />}
           </section>
         ))}
         <LeadForm

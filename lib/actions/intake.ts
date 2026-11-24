@@ -5,6 +5,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { and, count, eq, gt } from "drizzle-orm";
 import { headers } from "next/headers";
+import { after } from "next/server";
+import { analyzeSubmission } from "@/lib/ai/untrusted";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { MAP_TARGETS, type FormField } from "@/lib/form-fields";
@@ -149,6 +151,8 @@ export async function submitIntake(token: string, _prev: IntakeState, fd: FormDa
       summary: `Web form “${form.title}” created lead ${fullName}${stored.length ? ` with ${stored.length} file(s)` : ""}`,
     }).run();
   });
+  // F116: after the response is sent, the AI summarizes the answers and flags any instructions aimed at it.
+  after(() => analyzeSubmission(submissionId));
 
   return { ok: true, attempt: Date.now() };
 }

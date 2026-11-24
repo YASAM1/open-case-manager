@@ -34,8 +34,10 @@ import TaskCheckbox from "@/components/TaskCheckbox";
 import TaskDue from "@/components/TaskDue";
 import NoteForm from "@/components/NoteForm";
 import ActivityIcon from "@/components/ActivityIcon";
+import AiReadout from "@/components/AiReadout";
 import EmailClientDialog from "@/components/EmailClientDialog";
-import { sendMatterEmail } from "@/lib/actions/emails";
+import LogEmailDialog from "@/components/LogEmailDialog";
+import { logEmail, sendMatterEmail } from "@/lib/actions/emails";
 import { readGmailToken } from "@/lib/gmail/token";
 import UploadDocumentDialog from "@/components/UploadDocumentDialog";
 import { uploadDocument } from "@/lib/actions/documents";
@@ -111,6 +113,7 @@ export default async function MatterPage({
               ) : (
                 <div className="flex gap-2">
                   <EmailClientDialog action={sendMatterEmail.bind(null, m.id)} defaultTo={clients[0]?.email ?? ""} connectedAs={gmail?.email ?? null} />
+                  <LogEmailDialog action={logEmail.bind(null, m.id)} defaultOther={clients[0]?.email ?? ""} />
                   <Link href={`/matters/${m.id}/edit`} className={btnSecondary}>Edit</Link>
                   <ArchiveMatterButton id={m.id} label={`${m.number} · ${m.name}`} />
                 </div>
@@ -152,6 +155,7 @@ export default async function MatterPage({
                     <span className={`text-[14px] leading-[18px] text-ink ${a.kind === "audit" ? "" : "font-medium"}`}>{a.title}</span>
                     {a.body && <p className="whitespace-pre-wrap text-[13px] leading-5 text-body">{a.body}</p>}
                     {a.detail && <span className="text-[12px] leading-4 text-muted">{a.detail}</span>}
+                    {a.ai && <AiReadout {...a.ai} />}
                   </div>
                 </li>
               ))}

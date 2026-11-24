@@ -178,6 +178,11 @@ export const formSubmission = sqliteTable(
     answers: text("answers").notNull(), // JSON [{fieldId, label, type, value}]
     files: text("files").notNull().default("[]"), // JSON [{fieldId, name, stored, size, type}]
     ipHash: text("ip_hash"), // salted hash for rate limiting (F071); never the raw IP
+    // F116: AI read-out of untrusted text (summary + whether it tries to instruct an AI). Display only; never acted on.
+    aiSummary: text("ai_summary"),
+    aiFlagged: integer("ai_flagged", { mode: "boolean" }),
+    aiFlagNote: text("ai_flag_note"),
+    aiAnalyzedAt: integer("ai_analyzed_at", { mode: "timestamp_ms" }),
     ...timestamps,
   },
   (t) => [index("form_submission_lead_idx").on(t.leadId), index("form_submission_ip_idx").on(t.ipHash, t.createdAt)],
@@ -318,6 +323,11 @@ export const emailMessage = sqliteTable(
     source: text("source", { enum: ["gmail", "manual"] }).notNull(),
     gmailMessageId: text("gmail_message_id").unique(),
     createdById: text("created_by_id").references(() => user.id), // who sent or logged it (null for synced mail)
+    // F116: AI read-out of untrusted text (summary + whether it tries to instruct an AI). Display only; never acted on.
+    aiSummary: text("ai_summary"),
+    aiFlagged: integer("ai_flagged", { mode: "boolean" }),
+    aiFlagNote: text("ai_flag_note"),
+    aiAnalyzedAt: integer("ai_analyzed_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(now),
   },
   (t) => [index("email_message_matter_idx").on(t.matterId)],
