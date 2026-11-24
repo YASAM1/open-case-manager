@@ -34,6 +34,9 @@ import TaskCheckbox from "@/components/TaskCheckbox";
 import TaskDue from "@/components/TaskDue";
 import NoteForm from "@/components/NoteForm";
 import ActivityIcon from "@/components/ActivityIcon";
+import EmailClientDialog from "@/components/EmailClientDialog";
+import { sendMatterEmail } from "@/lib/actions/emails";
+import { readGmailToken } from "@/lib/gmail/token";
 import UploadDocumentDialog from "@/components/UploadDocumentDialog";
 import { uploadDocument } from "@/lib/actions/documents";
 import { listMatterDocuments } from "@/lib/documents";
@@ -82,6 +85,7 @@ export default async function MatterPage({
   const solConfirmer = m.solConfirmedById ? db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, m.solConfirmedById)).get()?.name : null;
   const neg = m.caseType === "pi" ? getNegotiations(m.id) : null;
   const documents = listMatterDocuments(m.id);
+  const gmail = await readGmailToken();
 
   return (
     <Panel
@@ -106,6 +110,7 @@ export default async function MatterPage({
                 me.role === "admin" ? <DeleteMatterButton id={m.id} label={`${m.number} · ${m.name}`} /> : undefined
               ) : (
                 <div className="flex gap-2">
+                  <EmailClientDialog action={sendMatterEmail.bind(null, m.id)} defaultTo={clients[0]?.email ?? ""} connectedAs={gmail?.email ?? null} />
                   <Link href={`/matters/${m.id}/edit`} className={btnSecondary}>Edit</Link>
                   <ArchiveMatterButton id={m.id} label={`${m.number} · ${m.name}`} />
                 </div>
