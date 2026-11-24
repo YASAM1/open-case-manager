@@ -69,12 +69,33 @@ export default function MatterForm({ attorneys }: { attorneys: AttorneyOption[] 
         </Field>
       </div>
 
-      <div className="flex items-center gap-2 pt-2">
-        <button type="submit" className={btnPrimary} disabled={pending}>
-          {pending ? "Saving…" : "Save"}
-        </button>
-        <Link href="/matters" className={btnSecondary}>Cancel</Link>
-      </div>
+      {state.duplicate ? (
+        <div role="alert" className="flex flex-col gap-3 rounded-[10px] bg-note px-[14px] py-3">
+          <div className="flex items-start gap-[10px] text-[13px] leading-[19px] text-ink">
+            <span className="mt-[6px] size-[7px] shrink-0 rounded-full bg-warn" aria-hidden />
+            <span>
+              <strong className="font-semibold">Possible duplicate.</strong>{" "}
+              <Link href={`/matters/${state.duplicate.id}`} className="underline underline-offset-2">
+                {state.duplicate.name} ({state.duplicate.number})
+              </Link>{" "}
+              already has this client and opposing party.
+            </span>
+          </div>
+          <div className="flex gap-2 pl-[17px]">
+            <Link href={`/matters/${state.duplicate.id}`} className={btnPrimary}>Open existing</Link>
+            <button type="submit" name="createAnyway" value="1" className={btnSecondary} disabled={pending}>
+              {pending ? "Saving…" : "Create anyway"}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center gap-2 pt-2">
+          <button type="submit" className={btnPrimary} disabled={pending}>
+            {pending ? "Saving…" : "Save"}
+          </button>
+          <Link href="/matters" className={btnSecondary}>Cancel</Link>
+        </div>
+      )}
     </form>
   );
 }

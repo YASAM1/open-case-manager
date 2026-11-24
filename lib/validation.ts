@@ -23,6 +23,8 @@ export type FormState<V> = {
   // Changes on every failed submit so the form remounts with the submitted values
   // (React 19 resets uncontrolled fields after an action, which would clear selects).
   attempt?: number;
+  // Set when a possible duplicate was found and the user hasn't chosen "Create anyway" (F118).
+  duplicate?: { id: string; number: string; name: string };
 };
 
 export function fieldErrors<V>(error: z.ZodError): FormState<V>["errors"] {

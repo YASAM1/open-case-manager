@@ -8,6 +8,7 @@ import { audit } from "@/lib/audit";
 import { getCurrentUser } from "@/lib/current-user";
 import { STAGES } from "@/lib/domain";
 import { nextMatterNumber } from "@/lib/matter-number";
+import { findDuplicateMatter } from "@/lib/matters";
 import {
   changedFields, fieldErrors, matterEditSchema, matterFormSchema, splitName,
   type FormState, type MatterEditValues, type MatterFormValues,
@@ -36,6 +37,11 @@ export async function createMatter(
     .get();
   if (!attorney) return { errors: { attorneyId: "Choose the responsible attorney." }, values: raw, attempt: Date.now() };
 
+  // Look for a duplicate before inserting, so the new matter can never match itself.
+  const createAnyway = formData.get("createAnyway") === "1";
+  const dup = findDuplicateMatter(v.clientName, v.opposingParty);
+  if (dup && !createAnyway) return { duplicate: dup, values: raw, attempt: Date.now() };
+
   const matterId = id();
   db.transaction((tx) => {
     const number = nextMatterNumber(tx, v.caseType);
@@ -55,6 +61,10 @@ export async function createMatter(
       tx.insert(schema.matterPerson).values({ id: id(), matterId, contactId: oppId, role: "opposing_party" }).run();
     }
     audit(tx, me, "create", "matter", matterId, `Created matter ${number} · ${v.matterName}`);
+    if (dup && createAnyway) {
+      audit(tx, me, "create_anyway", "matter", matterId,
+        `Created ${number} despite possible duplicate ${dup.number} · ${dup.name} (same client and opposing party)`);
+    }
   });
 
   revalidatePath("/matters");

@@ -107,3 +107,22 @@ export function listPeopleOnFile() {
       return { id: c.id, label: c.organization && c.organization !== n ? `${n} · ${c.organization}` : n };
     });
 }
+
+const norm = (s: string | null | undefined) => (s ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+
+// An open matter with the same client (any client on it) and the same opposing party (F118).
+export function findDuplicateMatter(clientName: string, opposingParty: string) {
+  const client = norm(clientName);
+  const opp = norm(opposingParty);
+  if (!client || !opp) return null;
+  const open = db.select({ id: matter.id, number: matter.number, name: matter.name }).from(matter).where(isNull(matter.archivedAt)).all();
+  for (const m of open) {
+    const clients = getMatterClients(m.id).map((c) => norm(personName(c)));
+    if (!clients.includes(client)) continue;
+    const opps = getMatterPeople(m.id)
+      .filter((p) => p.role === "opposing_party")
+      .flatMap((p) => [norm(personName(p)), norm(p.organization)]);
+    if (opps.includes(opp)) return m;
+  }
+  return null;
+}

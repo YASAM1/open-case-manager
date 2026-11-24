@@ -228,7 +228,7 @@
       "See an on-page warning linking to the existing matter",
       "Choose 'Open existing' or 'Create anyway'; 'Create anyway' is audit-logged"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F119",
