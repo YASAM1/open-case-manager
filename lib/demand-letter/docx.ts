@@ -40,14 +40,15 @@ function block(b: LetterBlock): (Paragraph | Table)[] {
     case "bullets":
       return b.items.map((t) => new Paragraph({ bullet: { level: 0 }, spacing: { line: 300 }, children: richRuns(t) }));
     case "table": {
-      const w = [46, 18, 18, 18];
+      const w = b.columns.length === 4 ? [46, 18, 18, 18] : b.columns.map(() => Math.floor(100 / b.columns.length));
+      const lastW = w[w.length - 1];
       return [
         new Table({
           width: { size: 100, type: WidthType.PERCENTAGE },
           rows: [
             new TableRow({ tableHeader: true, children: b.columns.map((c, i) => cell(c, { width: w[i], header: true, right: i > 0 })) }),
             ...b.rows.map((r) => new TableRow({ children: r.map((c, i) => cell(c, { width: w[i], right: i > 0 })) })),
-            new TableRow({ children: [cell(b.totalLabel, { width: 82, span: 3, header: true, right: true }), cell(b.total, { width: 18, header: true, right: true })] }),
+            ...(b.totalLabel || b.total ? [new TableRow({ children: [cell(b.totalLabel ?? "", { width: 100 - lastW, span: w.length - 1, header: true, right: true }), cell(b.total ?? "", { width: lastW, header: true, right: true })] })] : []),
           ],
         }),
         ...(b.note ? [new Paragraph({ spacing: after(10), children: [new TextRun({ text: b.note, font: FONT, size: 20, italics: true })] })] : [new Paragraph({ children: [] })]),

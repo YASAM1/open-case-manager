@@ -84,16 +84,17 @@ export function renderDemandPdf(l: DemandLetter): Promise<Buffer> {
         for (const item of b.items) { ensure(30); doc.font("regular").text(`•  ${item}`, left + 40, doc.y, { width: width - 40, lineGap: GAP }); }
         doc.moveDown(0.8); break;
       case "table": {
-        const cols = [0.46, 0.18, 0.18, 0.18].map((f) => f * width);
+        const cols = (b.columns.length === 4 ? [0.46, 0.18, 0.18, 0.18] : b.columns.map(() => 1 / b.columns.length)).map((f) => f * width);
+        const last = cols.length - 1;
         const row = (cells: string[], opts: { header?: boolean; fill?: string; boldCells?: boolean; merge?: boolean }) => {
           doc.fontSize(10);
-          const heights = cells.map((c, i) => doc.font(opts.header || opts.boldCells ? "bold" : "regular").heightOfString(c, { width: (opts.merge && i === 0 ? cols[0] + cols[1] + cols[2] : cols[i]) - 12 }));
+          const heights = cells.map((c, i) => doc.font(opts.header || opts.boldCells ? "bold" : "regular").heightOfString(c, { width: (opts.merge && i === 0 ? width - cols[last] : opts.merge ? cols[last] : cols[i]) - 12 }));
           const h = Math.max(...heights) + 14;
           ensure(h);
           const y = doc.y;
           let x = left;
           cells.forEach((c, i) => {
-            const w = opts.merge && i === 0 ? cols[0] + cols[1] + cols[2] : cols[opts.merge ? 3 : i];
+            const w = opts.merge && i === 0 ? width - cols[last] : cols[opts.merge ? last : i];
             if (opts.fill) doc.rect(x, y, w, h).fill(opts.fill);
             doc.rect(x, y, w, h).lineWidth(0.75).strokeColor(INK).stroke();
             const p = runs(c)[0];
@@ -108,7 +109,7 @@ export function renderDemandPdf(l: DemandLetter): Promise<Buffer> {
         ensure(80);
         row(b.columns, { header: true, fill: GREY });
         for (const r of b.rows) row(r, {});
-        row([b.totalLabel, b.total], { fill: GREY, boldCells: true, merge: true });
+        if (b.totalLabel || b.total) row([b.totalLabel ?? "", b.total ?? ""], { fill: GREY, boldCells: true, merge: true });
         doc.fontSize(SIZE);
         if (b.note) { doc.moveDown(0.2); doc.font("italic").fontSize(10).text(b.note, left, doc.y, { width }); doc.fontSize(SIZE); }
         doc.moveDown(0.8); break;

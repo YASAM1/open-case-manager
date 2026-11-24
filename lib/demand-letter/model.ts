@@ -12,7 +12,7 @@ export type LetterBlock =
   | { type: "numbered"; n: number; text: string } // "1.  Medical Expenses", bold, underlined
   | { type: "paragraph"; text: string; boldSpans?: string[] }
   | { type: "bullets"; items: string[] }
-  | { type: "table"; columns: string[]; rows: string[][]; totalLabel: string; total: string; note?: string };
+  | { type: "table"; columns: string[]; rows: string[][]; totalLabel?: string; total?: string; note?: string };
 
 export type DemandLetter = {
   draftBanner: string | null;
@@ -130,3 +130,4 @@ export function runs(text: string, boldSpans: string[] = []): { text: string; bl
   }
   return out;
 }
+

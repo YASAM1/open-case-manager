@@ -4,8 +4,8 @@ import { db, schema } from "@/db";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/current-user";
 import { renderDemandDocx } from "@/lib/demand-letter/docx";
-import { buildDemandLetter } from "@/lib/demand-letter/model";
-import { renderDemandMarkdown } from "@/lib/demand-letter/markdown";
+import { loadDemandLetter } from "@/lib/demand-letter/load";
+import { draftBannerMarkdown } from "@/lib/demand-letter/markdown";
 import { renderDemandPdf } from "@/lib/demand-letter/pdf";
 
 export const runtime = "nodejs";
@@ -17,12 +17,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const requested = req.nextUrl.searchParams.get("format");
   const format = requested === "docx" ? "docx" : requested === "md" ? "md" : "pdf";
-  const letter = buildDemandLetter(id);
-  if (!letter) return NextResponse.json({ error: "This draft can't be exported as a letter." }, { status: 404 });
+  const loaded = loadDemandLetter(id);
+  if (!loaded) return NextResponse.json({ error: "This draft can't be exported as a letter." }, { status: 404 });
 
-  const body = format === "pdf" ? await renderDemandPdf(letter) : format === "docx" ? await renderDemandDocx(letter) : Buffer.from(renderDemandMarkdown(letter), "utf8");
+  const { letter, markdown, edited } = loaded;
+  const body = format === "pdf" ? await renderDemandPdf(letter) : format === "docx" ? await renderDemandDocx(letter) : Buffer.from(draftBannerMarkdown(letter.draftBanner) + markdown, "utf8");
   const d = db.select({ matterId: schema.aiDraft.matterId, title: schema.aiDraft.title }).from(schema.aiDraft).where(eq(schema.aiDraft.id, id)).get()!;
-  audit(db, me, "download", "matter", d.matterId, `Downloaded “${d.title}” as a ${format.toUpperCase()} letter (${letter.draftBanner ? "unapproved draft" : "approved"})`);
+  audit(db, me, "download", "matter", d.matterId, `Downloaded “${d.title}” as a ${format.toUpperCase()} letter (${letter.draftBanner ? "unapproved draft" : "approved"}${edited ? ", edited" : ""})`);
 
   const filename = `${letter.fileBase}.${format}`;
   return new NextResponse(new Uint8Array(body), {

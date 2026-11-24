@@ -248,6 +248,10 @@ export const aiDraft = sqliteTable(
     reviewedById: text("reviewed_by_id").references(() => user.id),
     reviewedAt: integer("reviewed_at", { mode: "timestamp_ms" }),
     reviewNote: text("review_note"),
+    // Human-edited demand letter (Markdown). When set, the preview and every export use it instead of the generated letter.
+    letterMarkdown: text("letter_markdown"),
+    letterEditedById: text("letter_edited_by_id").references(() => user.id),
+    letterEditedAt: integer("letter_edited_at", { mode: "timestamp_ms" }),
     ...timestamps,
   },
   (t) => [index("ai_draft_status_idx").on(t.status), index("ai_draft_matter_idx").on(t.matterId)],

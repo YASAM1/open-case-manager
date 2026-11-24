@@ -1,29 +1,30 @@
 import { eq } from "drizzle-orm";
-import { Poppins } from "next/font/google";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import LetterMarkdown from "@/components/LetterMarkdown";
-import { Content, PageHeader, Panel } from "@/components/Panel";
+import LetterEditor from "@/components/LetterEditor";
+import { PageHeader, Content, Panel } from "@/components/Panel";
 import { btnSecondary } from "@/components/ui";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/current-user";
-import { renderDemandMarkdown } from "@/lib/demand-letter/markdown";
-import { buildDemandLetter } from "@/lib/demand-letter/model";
+import { loadDemandLetter } from "@/lib/demand-letter/load";
+import { draftBannerMarkdown } from "@/lib/demand-letter/markdown";
 
 export const dynamic = "force-dynamic";
-// Same typeface as the PDF/Word letters (and the firm's reference letter).
-const poppins = Poppins({ subsets: ["latin"], weight: ["400", "600", "700"], style: ["normal", "italic"] });
 
-// Letter preview: the demand draft rendered from Markdown inside the app, with the same downloads.
+// Letter preview and editor: the demand letter rendered from Markdown inside the app, editable, with the same downloads.
 export default async function LetterPreviewPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireUser();
+  const me = await requireUser();
   const { id } = await params;
-  const letter = buildDemandLetter(id);
-  if (!letter) notFound();
-  const d = db.select({ matterId: schema.aiDraft.matterId, status: schema.aiDraft.status }).from(schema.aiDraft).where(eq(schema.aiDraft.id, id)).get()!;
+  const loaded = loadDemandLetter(id);
+  if (!loaded) notFound();
+  const d = db.select({ matterId: schema.aiDraft.matterId, status: schema.aiDraft.status, editedAt: schema.aiDraft.letterEditedAt, editedById: schema.aiDraft.letterEditedById })
+    .from(schema.aiDraft).where(eq(schema.aiDraft.id, id)).get()!;
   const m = db.select({ number: schema.matter.number, name: schema.matter.name }).from(schema.matter).where(eq(schema.matter.id, d.matterId)).get()!;
-  const markdown = renderDemandMarkdown(letter);
-  const blanks = (markdown.match(/`\[[^\]]+\]`/g) ?? []).length;
+  const editor = d.editedById ? db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, d.editedById)).get() : null;
+  const blanks = (loaded.markdown.match(/`\[[^\]]+\]`/g) ?? []).length;
+  const approved = d.status === "approved";
+  const editable = d.status === "needs_review" || approved;
+  const canEdit = editable && !(approved && me.role === "paralegal");
   const dl = (f: string, label: string) => <a href={`/api/drafts/${id}/letter?format=${f}`} className={btnSecondary}>{label}</a>;
 
   return (
@@ -36,13 +37,20 @@ export default async function LetterPreviewPage({ params }: { params: Promise<{ 
           title="Demand letter"
           subtitle={<>
             <Link href={`/matters/${d.matterId}`} className="hover:underline">{m.number} · {m.name}</Link>
-            {" · "}{d.status === "approved" ? "approved draft" : "draft needs attorney review"}{" · "}
-            <span className={blanks ? "text-warn" : ""}>{blanks} {blanks === 1 ? "blank" : "blanks"} to fill</span>
+            {" · "}{approved ? "approved draft" : "draft needs attorney review"}
+            {loaded.edited && d.editedAt && <>{" · "}edited by {editor?.name ?? "staff"} on {d.editedAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</>}
+            {" · "}<span className={blanks ? "text-warn" : ""}>{blanks} {blanks === 1 ? "blank" : "blanks"} to fill</span>
           </>}
         />
-        <article aria-label="Letter preview" data-letter-preview className={`${poppins.className} mx-auto w-full max-w-[816px] rounded-[4px] border border-line bg-panel px-[72px] pb-16 pt-14 shadow-[0_1px_2px_#1A1A190A,0_10px_30px_#1A1A190D] [&_hr+p]:text-center [&_hr+p]:text-[12px] [&_hr+p]:leading-5 [&_hr+p]:text-muted`}>
-          <LetterMarkdown markdown={markdown} />
-        </article>
+        <LetterEditor
+          key={`${loaded.edited}-${d.editedAt?.getTime() ?? 0}`}
+          draftId={id}
+          markdown={loaded.markdown}
+          banner={draftBannerMarkdown(loaded.letter.draftBanner)}
+          canEdit={canEdit}
+          edited={loaded.edited}
+          lockedReason={!editable ? undefined : approved && !canEdit ? "Approved · only an attorney or admin can change it." : undefined}
+        />
       </Content>
     </Panel>
   );

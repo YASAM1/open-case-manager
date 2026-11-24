@@ -6,9 +6,17 @@ import { runs, type DemandLetter, type LetterBlock } from "./model";
 const esc = (s: string) => s.replace(/([\\`*_{}[\]<>#|~])/g, "\\$1");
 
 function inline(text: string, bold: string[] = []) {
-  return runs(text, bold).map((p) => {
-    const t = p.blank ? `\`${p.text}\`` : esc(p.text);
-    return p.bold && !p.blank ? `**${t.trim()}**${t.endsWith(" ") ? " " : ""}` : t;
+  // Consecutive bold runs (which may include a `[BLANK]`) share one **…** so the whole phrase stays bold.
+  const groups: { bold: boolean; md: string }[] = [];
+  for (const p of runs(text, bold)) {
+    const md = p.blank ? `\`${p.text}\`` : esc(p.text);
+    const last = groups[groups.length - 1];
+    if (last && last.bold === p.bold) last.md += md; else groups.push({ bold: p.bold, md });
+  }
+  return groups.map((g) => {
+    if (!g.bold) return g.md;
+    const lead = g.md.match(/^\s*/)![0], trail = g.md.match(/\s*$/)![0];
+    return `${lead}**${g.md.trim()}**${trail}`;
   }).join("");
 }
 
@@ -24,17 +32,20 @@ function block(b: LetterBlock): string {
         row(b.columns),
         `| --- | ${b.columns.slice(1).map(() => "---:").join(" | ")} |`,
         ...b.rows.map(row),
-        `| **${esc(b.totalLabel)}** | | | **${inline(b.total)}** |`,
+        ...(b.totalLabel || b.total ? [`| **${esc(b.totalLabel ?? "")}** | ${b.columns.slice(2).map(() => " |").join("")} **${inline(b.total ?? "")}** |`] : []),
         ...(b.note ? ["", `*${esc(b.note)}*`] : []),
       ].join("\n");
     }
   }
 }
 
-export function renderDemandMarkdown(l: DemandLetter): string {
+export const draftBannerMarkdown = (banner: string | null) => (banner ? `> **${esc(banner.toUpperCase())}**\n\n` : "");
+
+// The letter body (no draft banner): what the in-app editor edits and saves.
+export function renderDemandMarkdown(l: DemandLetter, { banner = true }: { banner?: boolean } = {}): string {
   const br = (lines: string[]) => lines.map((x) => inline(x)).join("  \n");
   return [
-    ...(l.draftBanner ? [`> **${esc(l.draftBanner.toUpperCase())}**`, ""] : []),
+    ...(banner && l.draftBanner ? [`> **${esc(l.draftBanner.toUpperCase())}**`, ""] : []),
     `# ${esc(l.firm.name)}`,
     "",
     esc(l.date),
