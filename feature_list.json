@@ -617,7 +617,7 @@
       "Open a matter and add a key date 'Mediation'",
       "See it in the Key dates section"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F044",

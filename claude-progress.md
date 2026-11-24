@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F043** (2026-11-23): '+ Add key date' on the matter Key dates section: on-page dialog with label (suggestions: Hearing, Mediation, Statute of limitations…) and date; zod-validated, audit-logged. Verified in Chrome on Okonkwo: added Mediation on Jan 20, 2027 and saw it listed in date order.
 - **F042** (2026-11-23): /tasks lists the signed-in user's open tasks across open matters, sorted by due date, with checkbox, matter link and due badges; sidebar 'My tasks' shows the user's overdue count in red (Paper v2). Verified in Chrome as paralegal Dev Patel: exactly his 8 tasks (matching SQL) in due order; as admin the list changes to Masai's tasks.
 - **F041** (2026-11-23): Shared TaskDue component: overdue tasks show the date in red with an 'Overdue' pill (board pill style); tasks due today to +3 days show an amber 'Due soon' pill. Used in the matter Tasks list and the 'What needs to be done next' panel. Verified in Chrome on Okonkwo: seeded -2 day task shows Overdue in red, +3 day task shows Due soon, Dec 4 task plain.
 - **F040** (2026-11-23): Task circle is now a real checkbox (optimistic). Ticking records completedAt + completedById and moves the task to a 'Completed' list with 'Done by <name> · <time>'; unticking reopens it. Both audit-logged. Verified in Chrome on Okonkwo: completed and reopened 'Order ambulance records'; audit log shows both.

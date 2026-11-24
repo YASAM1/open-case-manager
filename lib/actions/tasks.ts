@@ -59,3 +59,31 @@ export async function setTaskDone(taskId: string, done: boolean): Promise<{ ok: 
   revalidatePath("/tasks");
   return { ok: true };
 }
+
+export type KeyDateState = { errors?: Partial<Record<"label" | "date" | "form", string>>; values?: Record<string, string>; ok?: boolean; attempt?: number };
+
+const keyDateSchema = z.object({
+  label: z.string().trim().min(1, "Name the date, e.g. Mediation.").max(120, "Keep the label to 120 characters."),
+  date: z.string().trim().refine((v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && v >= "1900-01-01" && v <= "2100-12-31", "Choose a valid date."),
+});
+
+// F043: add a key date (hearing, mediation, statute of limitations…) to a matter.
+export async function addKeyDate(matterId: string, _prev: KeyDateState, fd: FormData): Promise<KeyDateState> {
+  const me = await requireUser();
+  const raw = { label: String(fd.get("label") ?? ""), date: String(fd.get("date") ?? "") };
+  const p = keyDateSchema.safeParse(raw);
+  if (!p.success) {
+    const errors: KeyDateState["errors"] = {};
+    for (const i of p.error.issues) errors[String(i.path[0]) as "label"] ??= i.message;
+    return { errors, values: raw, attempt: Date.now() };
+  }
+  const m = db.select().from(schema.matter).where(eq(schema.matter.id, matterId)).get();
+  if (!m || m.archivedAt) return { errors: { form: "This matter is no longer open." }, values: raw, attempt: Date.now() };
+  db.transaction((tx) => {
+    tx.insert(schema.keyDate).values({ id: crypto.randomUUID(), matterId, label: p.data.label, date: p.data.date }).run();
+    audit(tx, me, "create", "matter", matterId, `Added key date “${p.data.label}” on ${formatDate(p.data.date)} to ${m.number}`);
+  });
+  revalidatePath(`/matters/${matterId}`);
+  revalidatePath("/matters");
+  return { ok: true, attempt: Date.now() };
+}

@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { addMatterPerson } from "@/lib/actions/people";
 import AddPersonDialog from "@/components/AddPersonDialog";
 import AddTaskDialog from "@/components/AddTaskDialog";
-import { addTask } from "@/lib/actions/tasks";
+import { addKeyDate, addTask } from "@/lib/actions/tasks";
+import AddKeyDateDialog from "@/components/AddKeyDateDialog";
 import { db, schema } from "@/db";
 import { ArchiveMatterButton } from "@/components/ArchiveButtons";
 import DeleteMatterButton from "@/components/DeleteMatterButton";
@@ -241,7 +242,7 @@ export default async function MatterPage({
             </section>
 
             <section aria-label="Key dates">
-              <SectionTitle>Key dates</SectionTitle>
+              <SectionTitle action={m.archivedAt ? undefined : <AddKeyDateDialog action={addKeyDate.bind(null, m.id)} />}>Key dates</SectionTitle>
               {keyDates.length === 0 ? (
                 <p className="border-t border-line pt-3 text-[13px] text-faint">No key dates yet.</p>
               ) : (
