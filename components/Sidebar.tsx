@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import SearchDialog from "./SearchDialog";
 import UserMenu from "./UserMenu";
 import {
   AdminIcon, BillingIcon, BoardIcon, CalendarIcon, DashboardIcon, FormsIcon, HomeIcon,
-  InboxIcon, LeadsIcon, MarketingIcon, MattersIcon, PencilIcon, ReviewIcon, SearchIcon, TasksIcon,
+  InboxIcon, LeadsIcon, MarketingIcon, MattersIcon, PencilIcon, ReviewIcon, TasksIcon,
 } from "./icons";
 
 type Item = { href: string; label: string; icon: ReactNode; trailing?: ReactNode };
@@ -94,7 +95,7 @@ export default function Sidebar({ user, counts }: { user: SidebarUser; counts: S
           <span className="font-serif text-[13px] font-semibold leading-4 text-ground">M</span>
         </div>
         <span className="grow text-[14px] font-semibold leading-[18px] text-ink">Masai &amp; Masai</span>
-        <SearchIcon />
+        <SearchDialog />
         <div className="flex size-[26px] shrink-0 items-center justify-center rounded-[7px] border border-line bg-panel">
           <PencilIcon />
         </div>

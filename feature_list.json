@@ -1072,7 +1072,7 @@
       "Type part of a client name in the top search box",
       "See matching matters, leads and contacts grouped by type"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F077",
