@@ -12,7 +12,7 @@ import {
 type Item = { href: string; label: string; icon: ReactNode; trailing?: ReactNode };
 
 export type SidebarUser = { initials: string; label: string; role: "admin" | "attorney" | "paralegal" };
-export type SidebarCounts = { leads?: number; review?: number };
+export type SidebarCounts = { leads?: number; review?: number; myOverdue?: number };
 
 function NavItem({ item, active }: { item: Item; active: boolean }) {
   return (
@@ -57,7 +57,10 @@ export default function Sidebar({ user, counts }: { user: SidebarUser; counts: S
     { href: "/", label: "Home", icon: <HomeIcon /> },
     { href: "/dashboard", label: "Dashboard", icon: <DashboardIcon /> },
     { href: "/inbox", label: "Inbox", icon: <InboxIcon /> },
-    { href: "/tasks", label: "My tasks", icon: <TasksIcon /> },
+    {
+      href: "/tasks", label: "My tasks", icon: <TasksIcon />,
+      trailing: counts.myOverdue ? <span className="font-mono text-[11px] font-semibold leading-[14px] text-danger" title="Overdue">{counts.myOverdue}</span> : undefined,
+    },
     {
       href: "/review", label: "AI review", icon: <ReviewIcon />,
       // Paper v2: amber mono count for drafts waiting on a human.

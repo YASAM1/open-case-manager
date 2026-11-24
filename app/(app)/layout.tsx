@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const counts = await getSidebarCounts();
+  const counts = await getSidebarCounts(user.id);
   return (
     <div className="flex h-screen min-w-[1100px] py-2 pr-2">
       <Sidebar user={{ initials: user.initials, label: sidebarLabel(user), role: user.role }} counts={counts} />

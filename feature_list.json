@@ -606,7 +606,7 @@
       "Open /tasks",
       "See only tasks assigned to the paralegal, sorted by due date"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F043",

@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F042** (2026-11-23): /tasks lists the signed-in user's open tasks across open matters, sorted by due date, with checkbox, matter link and due badges; sidebar 'My tasks' shows the user's overdue count in red (Paper v2). Verified in Chrome as paralegal Dev Patel: exactly his 8 tasks (matching SQL) in due order; as admin the list changes to Masai's tasks.
 - **F041** (2026-11-23): Shared TaskDue component: overdue tasks show the date in red with an 'Overdue' pill (board pill style); tasks due today to +3 days show an amber 'Due soon' pill. Used in the matter Tasks list and the 'What needs to be done next' panel. Verified in Chrome on Okonkwo: seeded -2 day task shows Overdue in red, +3 day task shows Due soon, Dec 4 task plain.
 - **F040** (2026-11-23): Task circle is now a real checkbox (optimistic). Ticking records completedAt + completedById and moves the task to a 'Completed' list with 'Done by <name> · <time>'; unticking reopens it. Both audit-logged. Verified in Chrome on Okonkwo: completed and reopened 'Order ambulance records'; audit log shows both.
 - **F039** (2026-11-23): '+ Add task' on the matter Tasks section opens an on-page dialog (title, owner from staff, optional due date); server validates and checks the owner, saves a manual task, audit-logs. Verified in Chrome on Okonkwo: added 'Order ambulance records' for Dev Patel due Dec 4; after refresh it is listed in due-date order.
