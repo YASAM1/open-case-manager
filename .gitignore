@@ -1,0 +1,40 @@
+# ---- Secrets: never commit ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.gmail-token*
+
+# ---- Firm data: never commit (even demo data stays local) ----
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+uploads/
+backups/
+exports/
+
+# ---- Dependencies & build output ----
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# ---- Logs & OS/editor noise ----
+*.log
+npm-debug.log*
+.DS_Store
+.vscode/
+.idea/
+
+# ---- Local tooling ----
+.vercel/
+.claude/settings.local.json

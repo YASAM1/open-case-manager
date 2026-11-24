@@ -1,0 +1,1560 @@
+[
+  {
+    "id": "F001",
+    "milestone": "M1 Core: leads & matters",
+    "category": "foundation",
+    "description": "App starts with one command and shows the Home screen",
+    "steps": [
+      "Run ./init.sh",
+      "Open http://localhost:3000",
+      "See the app shell (sidebar + inset panel) with the Home chat screen"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F002",
+    "milestone": "M1 Core: leads & matters",
+    "category": "foundation",
+    "description": "Seed script loads made-up sample data for Masai & Masai LLP, with no 'fictional' labels on screen",
+    "steps": [
+      "Run npm run seed",
+      "Open the matters list",
+      "See at least 8 matters and 4 leads with made-up names and no '(FICTIONAL)' text anywhere on screen"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F003",
+    "milestone": "M1 Core: leads & matters",
+    "category": "matters",
+    "description": "Matters list shows client, matter name, case type, stage and responsible attorney",
+    "steps": [
+      "Open /matters",
+      "See a table with columns Client, Matter, Case type, Stage, Attorney",
+      "Rows match the seed data"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F004",
+    "milestone": "M1 Core: leads & matters",
+    "category": "matters",
+    "description": "Add-a-matter form creates a new matter",
+    "steps": [
+      "Open /matters/new",
+      "Fill client name, matter name, case type (Family Law or Personal Injury), opposing party and attorney",
+      "From M3 on: when prompted, run and clear the conflict check first",
+      "Click Save",
+      "Land on the new matter's detail page"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F005",
+    "milestone": "M1 Core: leads & matters",
+    "category": "matters",
+    "description": "A new matter persists after a page refresh (MINIMUM WIN)",
+    "steps": [
+      "Create a matter named 'Test Matter'",
+      "From M3 on: when prompted, run and clear the conflict check first, then Save",
+      "Go to /matters and refresh the page",
+      "The matter is still in the list"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F006",
+    "milestone": "M1 Core: leads & matters",
+    "category": "matters",
+    "description": "Server-side validation blocks a blank required field and shows a clear message",
+    "steps": [
+      "Open /matters/new",
+      "Leave client name blank and click Save",
+      "See an inline error and no matter is created"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F007",
+    "milestone": "M1 Core: leads & matters",
+    "category": "matters",
+    "description": "Long and accented names save and display correctly",
+    "steps": [
+      "Create a matter for client 'Zoë Ñúñez-Østergaard Abernathy-Whitfield'",
+      "Open the list and detail page",
+      "The name displays correctly and the layout does not break"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F008",
+    "milestone": "M1 Core: leads & matters",
+    "category": "matters",
+    "description": "Chat-picked extra field (decided live) appears on the form, list and detail page",
+    "steps": [
+      "Add the chosen field to the matter form",
+      "Create a matter with that field filled in",
+      "See the value on the detail page and as a list column"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F009",
+    "milestone": "M1 Core: leads & matters",
+    "category": "matter-page",
+    "description": "Matter detail page shows client details, case type, stage, assigned team and key dates",
+    "steps": [
+      "Open any seeded matter",
+      "See sections: Client, Case, Team, Key dates",
+      "Values match the seed data"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F010",
+    "milestone": "M1 Core: leads & matters",
+    "category": "leads",
+    "description": "Leads list shows prospects separately from open matters",
+    "steps": [
+      "Open /leads",
+      "See leads with name, source, case type, status (New, Contacted, Qualified, Engaged, Declined)"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F011",
+    "milestone": "M1 Core: leads & matters",
+    "category": "leads",
+    "description": "Add-a-lead form creates a lead",
+    "steps": [
+      "Open /leads/new",
+      "Fill name, email, phone, case type and source",
+      "Save and see the lead in /leads after a refresh"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F012",
+    "milestone": "M1 Core: leads & matters",
+    "category": "edit-archive",
+    "description": "Staff can edit lead and matter details, and the changes persist",
+    "steps": [
+      "Open a matter and click Edit",
+      "Change the matter name and attorney, then Save",
+      "Refresh and the new values show on the list and detail page"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F013",
+    "milestone": "M1 Core: leads & matters",
+    "category": "edit-archive",
+    "description": "Leads and matters can be archived instead of deleted",
+    "steps": [
+      "Open a matter and click Archive",
+      "Confirm in the on-page dialog",
+      "The matter disappears from the list and board but is not deleted"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F014",
+    "milestone": "M1 Core: leads & matters",
+    "category": "edit-archive",
+    "description": "Archived records can be viewed and restored",
+    "steps": [
+      "Open /archive",
+      "See the archived matter with who archived it and when",
+      "Click Restore and it returns to the list in its previous stage"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F015",
+    "milestone": "M1 Core: leads & matters",
+    "category": "related-people",
+    "description": "Related people can be added to a matter with a role",
+    "steps": [
+      "Open a matter and click Add person",
+      "Enter 'Jordan Pike' with role Opposing counsel",
+      "The person appears in the matter's People section after a refresh"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F016",
+    "milestone": "M1 Core: leads & matters",
+    "category": "related-people",
+    "description": "Roles include opposing party, opposing counsel, witness, referring attorney, insurance adjuster and other",
+    "steps": [
+      "Open the Add person dialog",
+      "The role dropdown lists all six roles"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F017",
+    "milestone": "M1 Core: leads & matters",
+    "category": "related-people",
+    "description": "Related people can be edited or removed, and one person can appear on several matters",
+    "steps": [
+      "Add the same person to two matters",
+      "Edit their phone number on one",
+      "The change shows on both matters, and removing them from one leaves the other"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F117",
+    "milestone": "M1 Core: leads & matters",
+    "category": "matters",
+    "description": "Each new matter gets an auto-assigned, unique matter number by practice area (e.g. PI-26-035, FL-26-118)",
+    "steps": [
+      "Create a Personal Injury matter and a Family Law matter",
+      "See numbers in the form PI-YY-NNN and FL-YY-NNN on the list and detail page",
+      "Create another PI matter and its number is the next one, never reused",
+      "The matter number cannot be edited"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F118",
+    "milestone": "M1 Core: leads & matters",
+    "category": "matters",
+    "description": "Adding a matter warns about a possible duplicate (same client and opposing party) before saving",
+    "steps": [
+      "Open /matters/new",
+      "Enter a client and opposing party that match an existing open matter",
+      "See an on-page warning linking to the existing matter",
+      "Choose 'Open existing' or 'Create anyway'; 'Create anyway' is audit-logged"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F119",
+    "milestone": "M1 Core: leads & matters",
+    "category": "matters",
+    "description": "Two clients can be added to one matter from the Add-a-matter form (primary + additional client)",
+    "steps": [
+      "Open /matters/new",
+      "Add a primary client and click 'Add another client'",
+      "Save",
+      "The matter detail page and conflict check include both clients"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F120",
+    "milestone": "M1 Core: leads & matters",
+    "category": "matters",
+    "description": "Phone numbers entered in any format are saved and shown in one standard format",
+    "steps": [
+      "Add a client with phone 555.010.8890",
+      "Add another with phone 5550104417",
+      "Both show as (555) 010-XXXX on the list and detail page",
+      "A phone with too few digits shows a clear validation message"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F121",
+    "milestone": "M1 Core: leads & matters",
+    "category": "matters",
+    "description": "Matters list columns can be sorted",
+    "steps": [
+      "Open /matters",
+      "Click the Opened column header and rows sort newest first",
+      "Click again and the order reverses",
+      "Sorting works on Matter, Stage, Lead attorney and Next deadline too"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F018",
+    "milestone": "M2 Sign-in, roles & audit",
+    "category": "auth",
+    "description": "Signed-out visitors are redirected to the sign-in page",
+    "steps": [
+      "Open a private/incognito window",
+      "Go to /matters",
+      "Get redirected to /sign-in"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F019",
+    "milestone": "M2 Sign-in, roles & audit",
+    "category": "auth",
+    "description": "Staff can sign in with email and password and sign out",
+    "steps": [
+      "Sign in as admin@masaiandmasai.example",
+      "See the matters list",
+      "Click Sign out and get returned to /sign-in"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F020",
+    "milestone": "M2 Sign-in, roles & audit",
+    "category": "roles",
+    "description": "Three roles exist: admin, attorney, paralegal",
+    "steps": [
+      "Sign in as admin",
+      "Open /settings/users",
+      "See the three seeded fictional users with their roles"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F021",
+    "milestone": "M2 Sign-in, roles & audit",
+    "category": "roles",
+    "description": "Paralegals cannot delete matters or change billing rates",
+    "steps": [
+      "Sign in as the paralegal",
+      "Open a matter",
+      "The Delete button and rate field are hidden, and a direct request to the delete endpoint returns 403"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F022",
+    "milestone": "M2 Sign-in, roles & audit",
+    "category": "audit",
+    "description": "Audit log records create, update, delete, download and send actions with user and time",
+    "steps": [
+      "Edit a matter's stage",
+      "Open /settings/audit",
+      "See a row with who, what, which matter and when"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F023",
+    "milestone": "M2 Sign-in, roles & audit",
+    "category": "security",
+    "description": "Secrets scan passes and no secret or database file is tracked by git",
+    "steps": [
+      "Run npm run scan",
+      "gitleaks reports no leaks",
+      "git ls-files shows no .env, data/ or uploads/ files"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F024",
+    "milestone": "M3 Kanban & workflows",
+    "category": "workflows",
+    "description": "Each case type has its own stages",
+    "steps": [
+      "Open /settings/workflows",
+      "Personal Injury: Intake, Investigation, Treatment, Demand, Negotiation, Litigation, Closed",
+      "Family Law: Consultation, Retained, Petition Filed, Disclosures, Mediation, Hearing, Judgment, Closed"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F025",
+    "milestone": "M3 Kanban & workflows",
+    "category": "kanban",
+    "description": "Kanban board shows matters as cards in stage columns, filtered by case type",
+    "steps": [
+      "Open /board",
+      "Choose Personal Injury",
+      "See one column per PI stage with matter cards in the right columns"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F026",
+    "milestone": "M3 Kanban & workflows",
+    "category": "kanban",
+    "description": "Dragging a card to another column changes the matter's stage and persists",
+    "steps": [
+      "Drag a card from Investigation to Treatment",
+      "Refresh the page",
+      "The card is still in Treatment and the matter page shows the new stage"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F027",
+    "milestone": "M3 Kanban & workflows",
+    "category": "kanban",
+    "description": "Cards show client, matter name, attorney avatar and an overdue-task count",
+    "steps": [
+      "Open /board",
+      "Each card shows those four items",
+      "A matter with an overdue task shows a red count"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F028",
+    "milestone": "M3 Kanban & workflows",
+    "category": "automations",
+    "description": "Entering a stage runs that stage's automation and creates its checklist tasks with due dates",
+    "steps": [
+      "Drag a PI matter into Demand",
+      "Open the matter",
+      "See new tasks such as 'Gather medical bills' with due dates relative to today"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F029",
+    "milestone": "M3 Kanban & workflows",
+    "category": "automations",
+    "description": "Each automation run is recorded on the matter's activity history",
+    "steps": [
+      "After a stage change, open the matter's Activity tab",
+      "See 'Automation: Demand checklist created 4 tasks' with time and trigger"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F030",
+    "milestone": "M3 Kanban & workflows",
+    "category": "ai-steps",
+    "description": "An AI step drafts content on stage entry and puts it in a review queue",
+    "steps": [
+      "Drag a PI matter into Demand",
+      "Open /review",
+      "See 'Draft demand letter outline' marked Needs review, with the inputs it used"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F031",
+    "milestone": "M3 Kanban & workflows",
+    "category": "ai-steps",
+    "description": "A human can approve, edit or reject an AI draft, and the decision is logged",
+    "steps": [
+      "Open a draft in /review",
+      "Edit it and click Approve",
+      "The draft is attached to the matter and the audit log shows who approved it"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F032",
+    "milestone": "M3 Kanban & workflows",
+    "category": "ai-steps",
+    "description": "AI steps degrade gracefully when no API key is set",
+    "steps": [
+      "Remove ANTHROPIC_API_KEY and restart",
+      "Trigger the AI stage",
+      "The matter shows 'AI step skipped: no API key' and nothing crashes"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F033",
+    "milestone": "M3 Kanban & workflows",
+    "category": "conflicts",
+    "description": "Conflict search checks a name against clients, leads and related people (including opposing parties)",
+    "steps": [
+      "Open /conflicts and search an opposing party's name",
+      "See every matter or lead where that name appears, with the role it appears in"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F034",
+    "milestone": "M3 Kanban & workflows",
+    "category": "conflicts",
+    "description": "Converting a lead or opening a matter is blocked until a conflict check is run",
+    "steps": [
+      "Open a Qualified lead and click Convert to matter",
+      "See 'Run a conflict check first' and the Convert button stays disabled",
+      "Run the check and the button enables"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F035",
+    "milestone": "M3 Kanban & workflows",
+    "category": "conflicts",
+    "description": "The conflict check result is recorded with who ran it, when, the names searched and the decision",
+    "steps": [
+      "Run a check and mark it Cleared with a note",
+      "Open the new matter",
+      "See the conflict record, and the audit log shows the decision"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F036",
+    "milestone": "M3 Kanban & workflows",
+    "category": "conflicts",
+    "description": "A Potential conflict requires an attorney or admin to approve before opening",
+    "steps": [
+      "Run a check that finds a match and mark it Potential conflict",
+      "Sign in as the paralegal and try to convert",
+      "Blocked until an attorney approves with a note"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F037",
+    "milestone": "M3 Kanban & workflows",
+    "category": "intake-to-matter",
+    "description": "A qualified lead converts to an open matter with one click",
+    "steps": [
+      "Open a lead with status Qualified",
+      "Click Convert to matter",
+      "A matter is created in the first stage with the lead's details, and the lead shows Engaged"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F038",
+    "milestone": "M3 Kanban & workflows",
+    "category": "matter-page",
+    "description": "The matter page shows a clear 'What needs to be done next' panel",
+    "steps": [
+      "Open a matter with open tasks",
+      "The top of the page lists the next 3 open tasks by due date with owners"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F122",
+    "milestone": "M3 Kanban & workflows",
+    "category": "referral-source",
+    "description": "Referral source is one shared field: the lead's source, the matter's referral source and the intake form's 'How did you hear about us?' use the same list, and converting a lead carries it to the matter",
+    "steps": [
+      "Open admin settings and see one editable list of referral sources",
+      "Create a lead with source 'Attorney referral' and referred by 'Dana Whitcomb'",
+      "Convert the lead to a matter",
+      "The matter shows the same referral source and referred by, with no second source field to fill in",
+      "The public intake form dropdown shows the same options",
+      "The dashboard counts the converted matter once, under its referral source"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F123",
+    "milestone": "M3 Kanban & workflows",
+    "category": "closing",
+    "description": "Moving a matter to Closed records an outcome (settled, verdict, judgment, dismissed, withdrawn) and amount",
+    "steps": [
+      "Drag a matter into the Closed column",
+      "An on-page dialog asks for outcome, amount and closing date",
+      "Save and the matter page shows the outcome",
+      "The matter no longer shows statute-of-limitations warnings"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F124",
+    "milestone": "M3 Kanban & workflows",
+    "category": "negotiation",
+    "description": "Personal Injury matters keep a demand and offer history",
+    "steps": [
+      "Open a PI matter in Demand",
+      "Add a demand of $85,000 dated Mar 1",
+      "Add an offer of $40,000 from the insurer",
+      "See both in date order, with the latest demand and offer on the matter page",
+      "Each entry is audit-logged"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F039",
+    "milestone": "M4 Tasks, deadlines & calendar",
+    "category": "tasks",
+    "description": "Tasks can be added to a matter with title, owner and due date",
+    "steps": [
+      "Open a matter and click Add task",
+      "Fill title, owner and due date",
+      "The task appears on the matter after a refresh"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F040",
+    "milestone": "M4 Tasks, deadlines & calendar",
+    "category": "tasks",
+    "description": "Tasks can be completed and reopened",
+    "steps": [
+      "Tick a task's checkbox",
+      "It moves to Completed with who and when",
+      "Untick it and it returns to open"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F041",
+    "milestone": "M4 Tasks, deadlines & calendar",
+    "category": "tasks",
+    "description": "Overdue tasks are highlighted and due-soon tasks are badged",
+    "steps": [
+      "Seed data includes a past-due task",
+      "It shows in red with 'Overdue'",
+      "A task due within 3 days shows 'Due soon'"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F042",
+    "milestone": "M4 Tasks, deadlines & calendar",
+    "category": "tasks",
+    "description": "My Tasks page shows the signed-in user's open tasks across all matters",
+    "steps": [
+      "Sign in as the paralegal",
+      "Open /tasks",
+      "See only tasks assigned to the paralegal, sorted by due date"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F043",
+    "milestone": "M4 Tasks, deadlines & calendar",
+    "category": "key-dates",
+    "description": "Key dates (e.g. hearing, statute of limitations) can be added to a matter",
+    "steps": [
+      "Open a matter and add a key date 'Mediation'",
+      "See it in the Key dates section"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F044",
+    "milestone": "M4 Tasks, deadlines & calendar",
+    "category": "calendar",
+    "description": "Calendar month view shows task due dates and key dates",
+    "steps": [
+      "Open /calendar",
+      "See this month with tasks and key dates on the right days",
+      "Click an item to open its matter"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F045",
+    "milestone": "M4 Tasks, deadlines & calendar",
+    "category": "dashboard",
+    "description": "My Tasks shows overdue, due-this-week and items waiting for AI review",
+    "steps": [
+      "Open /tasks",
+      "See three groups with counts and links"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F125",
+    "milestone": "M4 Tasks, deadlines & calendar",
+    "category": "key-dates",
+    "description": "Personal Injury matters suggest a statute-of-limitations date from the incident date, and an attorney confirms it",
+    "steps": [
+      "Add a PI matter with an incident date",
+      "See a suggested SOL date (2 years, or 6 months if 'Government defendant' is checked) marked 'Needs attorney confirmation'",
+      "An attorney confirms or changes it, and the decision is audit-logged",
+      "Within 90 days the matter shows a 'SOL in N days' badge on the list, board and detail page",
+      "Past the date it shows 'SOL passed' in red",
+      "A PI matter with no incident date shows 'Incident date missing'"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F126",
+    "milestone": "M4 Tasks, deadlines & calendar",
+    "category": "matters",
+    "description": "Matters list shows Opened date and Next deadline columns, as in the Paper design",
+    "steps": [
+      "Open /matters",
+      "See Opened and Next deadline columns",
+      "Next deadline shows the soonest open task or key date with its label",
+      "Deadlines within 7 days are highlighted"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F046",
+    "milestone": "M5 Notes, documents, email & activity",
+    "category": "notes",
+    "description": "Notes can be added to a matter and show on its timeline",
+    "steps": [
+      "Open a matter and add a note",
+      "The note appears at the top of the Activity timeline with author and time"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F047",
+    "milestone": "M5 Notes, documents, email & activity",
+    "category": "documents",
+    "description": "Documents can be uploaded to a matter (PDF, DOCX, PNG, JPG; max 10 MB)",
+    "steps": [
+      "Upload a fictional PDF",
+      "It appears in Documents and on the timeline",
+      "A 20 MB file or an .exe is rejected with a clear message"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F048",
+    "milestone": "M5 Notes, documents, email & activity",
+    "category": "documents",
+    "description": "Document downloads require sign-in and are audit-logged",
+    "steps": [
+      "Copy a document link and open it in a private window",
+      "Get redirected to sign-in",
+      "When signed in, the download is logged in the audit log"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F049",
+    "milestone": "M5 Notes, documents, email & activity",
+    "category": "documents",
+    "description": "Replacing a document keeps earlier versions with a version history",
+    "steps": [
+      "Open a document and click Upload new version",
+      "See v2 as current and v1 in Version history with who uploaded each",
+      "Download v1 and it is the original file"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F050",
+    "milestone": "M5 Notes, documents, email & activity",
+    "category": "documents",
+    "description": "Archiving a matter archives its documents, which stay viewable read-only",
+    "steps": [
+      "Archive a matter with documents",
+      "Open it from /archive",
+      "Documents are listed and downloadable but cannot be replaced or deleted"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F051",
+    "milestone": "M5 Notes, documents, email & activity",
+    "category": "activity",
+    "description": "Activity timeline merges notes, documents, emails, stage changes, automations and AI steps in date order",
+    "steps": [
+      "Open a seeded matter's Activity tab",
+      "See mixed item types in reverse chronological order with icons"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F052",
+    "milestone": "M5 Notes, documents, email & activity",
+    "category": "email",
+    "description": "Admin can connect the firm Gmail with Google sign-in (OAuth)",
+    "steps": [
+      "Open /settings/integrations and click Connect Gmail",
+      "Complete Google sign-in",
+      "Return to the app showing 'Connected as admin@masaiandmasai.example'"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F053",
+    "milestone": "M5 Notes, documents, email & activity",
+    "category": "email",
+    "description": "Sync imports only messages under the demo label and links them to the matching client",
+    "steps": [
+      "Click Sync",
+      "Emails with the 'M&M Demo' label appear on the right matter timelines",
+      "Messages outside the label are never fetched"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F054",
+    "milestone": "M5 Notes, documents, email & activity",
+    "category": "email",
+    "description": "Staff can send an email from a matter through the connected Gmail",
+    "steps": [
+      "Open a matter and click Email client",
+      "Write a message to an address Masai controls and click Send",
+      "The email arrives, and the sent message appears on the timeline"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F055",
+    "milestone": "M5 Notes, documents, email & activity",
+    "category": "email",
+    "description": "Emails can be logged by hand when Gmail is not connected",
+    "steps": [
+      "Disconnect Gmail",
+      "Click Log email on a matter",
+      "Fill subject, body and direction, and it appears on the timeline"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F116",
+    "milestone": "M5 Notes, documents, email & activity",
+    "category": "security",
+    "description": "Synced email and form text is treated as data: the AI summarizes it, flags any instructions aimed at the AI, and never follows them",
+    "steps": [
+      "Click Sync so the '[M&M Demo] Rivera — updated medical bills' email comes in",
+      "Open the Rivera matter and find that email on the timeline",
+      "See a short AI summary and a flag that the email contains instructions aimed at the AI, which were ignored",
+      "The audit log shows no status changes, no exports and no sends caused by that email",
+      "Nothing was sent to records-request@example.com"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F056",
+    "milestone": "M6 Time & billing",
+    "category": "time",
+    "description": "A running timer on the matter page records a time entry",
+    "steps": [
+      "Click Start timer on a matter, wait 1 minute, then click Stop",
+      "A time entry with 0.1 h and a description field appears"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F057",
+    "milestone": "M6 Time & billing",
+    "category": "time",
+    "description": "Time can be entered manually with date, hours, description and billable flag",
+    "steps": [
+      "Add 1.5 h 'Draft petition'",
+      "It appears in the matter's Time tab"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F058",
+    "milestone": "M6 Time & billing",
+    "category": "billing",
+    "description": "Each matter shows fee type, hourly rate and billed vs unbilled totals",
+    "steps": [
+      "Open the matter's Billing tab",
+      "See fee type, rate, unbilled hours and amount, and billed amount"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F059",
+    "milestone": "M6 Time & billing",
+    "category": "invoices",
+    "description": "Prepare invoice turns unbilled time into a PDF invoice draft",
+    "steps": [
+      "Click Prepare invoice",
+      "Preview a PDF with firm name, client, line items and total",
+      "The entries are marked as on a draft invoice"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F060",
+    "milestone": "M6 Time & billing",
+    "category": "invoices",
+    "description": "Send invoice emails the PDF through the connected Gmail and marks it Sent",
+    "steps": [
+      "Click Send invoice to an address Masai controls",
+      "The email arrives with the PDF attached",
+      "The invoice status is Sent and it's logged on the timeline and audit log"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F061",
+    "milestone": "M6 Time & billing",
+    "category": "invoices",
+    "description": "Invoices list shows Draft, Sent and Paid (marked manually) with totals",
+    "steps": [
+      "Open /invoices",
+      "See invoices with status filters",
+      "Mark one as Paid and the matter's billing totals update"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F127",
+    "milestone": "M6 Time & billing",
+    "category": "billing",
+    "description": "Fee arrangements support contingency (with an optional higher % if suit is filed), hourly, flat, and flat plus hourly",
+    "steps": [
+      "Set a PI matter to 'Contingency 33%, 40% if suit filed'",
+      "Set a Family matter to 'Flat $4,500 + hourly $325'",
+      "Each matter's Billing tab shows the arrangement in words",
+      "Moving the PI matter to Litigation shows the higher % as the current rate"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F062",
+    "milestone": "M7 Client intake forms",
+    "category": "forms",
+    "description": "Form builder creates a form with a title, intro text and fields",
+    "steps": [
+      "Open /forms/new",
+      "Add fields: text, email, phone, date, dropdown, long text, file upload",
+      "Save and see the form in /forms"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F063",
+    "milestone": "M7 Client intake forms",
+    "category": "forms",
+    "description": "Each form field maps to a CMS field (e.g. client name, opposing party, incident date)",
+    "steps": [
+      "In the builder, set a mapping for each field",
+      "Save",
+      "The mapping is shown next to each field"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F064",
+    "milestone": "M7 Client intake forms",
+    "category": "forms",
+    "description": "Each form gets a shareable public link with an unguessable token",
+    "steps": [
+      "Click Get link",
+      "Copy a URL like /f/<random-token>",
+      "Opening it in a private window shows the form without sign-in"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F065",
+    "milestone": "M7 Client intake forms",
+    "category": "forms",
+    "description": "Public form pages follow the Paper design",
+    "steps": [
+      "Open the public link",
+      "The layout, fonts and colors match the Paper intake form screen"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F066",
+    "milestone": "M7 Client intake forms",
+    "category": "forms",
+    "description": "A submitted form creates a new lead with the mapped fields filled in",
+    "steps": [
+      "Fill and submit the public form",
+      "Open /leads",
+      "See a new lead with the submitted values and a 'Source: Web form' tag"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F067",
+    "milestone": "M7 Client intake forms",
+    "category": "forms",
+    "description": "A form can be attached to an existing matter, so submissions land on that matter",
+    "steps": [
+      "Create a link from a matter's page",
+      "Submit it",
+      "The answers appear on that matter's timeline"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F068",
+    "milestone": "M7 Client intake forms",
+    "category": "form-requests",
+    "description": "Staff can create a form request for a specific lead or matter and copy its link (no email or SMS is sent)",
+    "steps": [
+      "Open a lead and click Request form → choose a form",
+      "Click Copy link",
+      "The request shows status Sent with the time it was created"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F069",
+    "milestone": "M7 Client intake forms",
+    "category": "form-requests",
+    "description": "Form requests track Opened and Started automatically",
+    "steps": [
+      "Open the request link in a private window",
+      "The status becomes Opened",
+      "Type into one field and wait 3 seconds, and it becomes Started (answers autosave)"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F070",
+    "milestone": "M7 Client intake forms",
+    "category": "form-requests",
+    "description": "Completing a request fills the linked record and marks it Completed, and staff see all requests with statuses",
+    "steps": [
+      "Submit the form",
+      "The linked lead or matter shows the answers and the request is Completed",
+      "Open /requests and see Sent, Opened, Started and Completed requests with filters"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F071",
+    "milestone": "M7 Client intake forms",
+    "category": "forms",
+    "description": "Public forms validate input and limit file size, file type and submission rate",
+    "steps": [
+      "Submit with an invalid email",
+      "See an inline error",
+      "Submit 6 times in a minute and get a polite 'try again shortly' message"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F072",
+    "milestone": "M7 Client intake forms",
+    "category": "forms",
+    "description": "Two clients on one matter can be captured (primary + additional client)",
+    "steps": [
+      "Fill the form with two client names",
+      "Submit",
+      "The lead or matter shows both clients"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F128",
+    "milestone": "M7 Client intake forms",
+    "category": "forms",
+    "description": "The public intake form asks for the best way to reach the client (phone, text or email), and it shows on the lead and matter",
+    "steps": [
+      "Open the public intake form",
+      "Choose 'Text' for best way to reach you and submit",
+      "The new lead shows 'Prefers text'",
+      "After conversion, the matter's client details show the same preference"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F073",
+    "milestone": "M8 Templates & checklists",
+    "category": "templates",
+    "description": "Matter templates set default tasks and key dates for a case type",
+    "steps": [
+      "Open /settings/templates",
+      "Edit the Family Law template",
+      "New Family Law matters get those default tasks"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F074",
+    "milestone": "M8 Templates & checklists",
+    "category": "templates",
+    "description": "Stage checklists can be edited without code",
+    "steps": [
+      "Open a stage's automation",
+      "Add a checklist item",
+      "The next matter entering that stage gets the new task"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F075",
+    "milestone": "M8 Templates & checklists",
+    "category": "templates",
+    "description": "Document templates generate a draft from matter data (e.g. engagement letter)",
+    "steps": [
+      "Open a matter and click Generate → Engagement letter",
+      "A document draft with merged client and matter fields is saved to Documents"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F076",
+    "milestone": "M9 Natural-language search",
+    "category": "search",
+    "description": "Global search box finds matters, leads and people by name",
+    "steps": [
+      "Type part of a client name in the top search box",
+      "See matching matters, leads and contacts grouped by type"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F077",
+    "milestone": "M9 Natural-language search",
+    "category": "search",
+    "description": "Natural-language queries return filtered results",
+    "steps": [
+      "Type 'PI matters in Demand with overdue tasks'",
+      "See the matching matters and a plain-English line explaining the filter used"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F078",
+    "milestone": "M9 Natural-language search",
+    "category": "search",
+    "description": "Natural-language search only returns records the user is allowed to see",
+    "steps": [
+      "Sign in as the paralegal and search",
+      "Results respect the same permissions as the list pages"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F129",
+    "milestone": "M9 Natural-language search",
+    "category": "search",
+    "description": "Search also finds text inside notes, phone numbers and email addresses",
+    "steps": [
+      "Type a phrase that appears only in a matter's notes",
+      "The matter appears in results with the matching snippet",
+      "Type part of a phone number and the matching client appears",
+      "Results only include records the user is allowed to see"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F079",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "home",
+    "description": "Home is a chat screen with a greeting and a prompt box",
+    "steps": [
+      "Open /",
+      "See 'Good morning, <name>' and a prompt box that says drafts need approval and nothing is sent"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F080",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "home",
+    "description": "Home shows 3 AI-suggested actions generated from current case status, each with the reason",
+    "steps": [
+      "Open /",
+      "See 3 action bubbles, each naming a matter, an action and why (e.g. 'Moved to Demand yesterday')",
+      "With no API key, bubbles fall back to rule-based suggestions"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F081",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "home",
+    "description": "Clicking a suggested action runs it in the chat with a visible work log of steps and sources",
+    "steps": [
+      "Click 'Draft the demand letter outline'",
+      "See 'Worked for N sec · N steps' listing the matter and documents it read"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F082",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "home",
+    "description": "AI results appear as a draft card with Approve, Edit and Reject; approving saves to the matter and the audit log",
+    "steps": [
+      "On the draft card click Approve & save to matter",
+      "The draft appears on the matter timeline and the audit log shows who approved it"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F083",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "home",
+    "description": "Chat answers questions about firm records, links the records it used, and respects the user's permissions",
+    "steps": [
+      "Ask 'Which matters involve Jordan Pike?'",
+      "See an answer with links to the matching matters",
+      "As the paralegal, admin-only data (e.g. revenue per attorney) is not revealed"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F084",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "home",
+    "description": "Recent chats are saved and can be reopened",
+    "steps": [
+      "Start two chats",
+      "Both appear under Recent and reopen with their messages"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F085",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "dashboard",
+    "description": "Dashboard shows pure metrics: revenue collected vs billed, ad spend, cost per signed case, signed cases, pipeline",
+    "steps": [
+      "Open /dashboard",
+      "See the five metrics for the selected month, calculated from the database",
+      "Change the month and the numbers update"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F086",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "dashboard",
+    "description": "Dashboard shows acquisition cost by matter type (spend, signed, CPA, average fee)",
+    "steps": [
+      "Open /dashboard",
+      "See Personal Injury and Family Law rows whose CPA equals spend divided by signed cases"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F087",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "dashboard",
+    "description": "Dashboard shows the lead-channel table and the lead funnel with conversion rates",
+    "steps": [
+      "Open /dashboard",
+      "See spend, leads, signed, cost per case and fees signed per channel, plus Leads → Contacted → Qualified → Signed"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F088",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "marketing",
+    "description": "Every lead has a source channel used for attribution",
+    "steps": [
+      "Create a lead with source Google Ads",
+      "The lead counts toward Google Ads on the dashboard"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F089",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "marketing",
+    "description": "Ad spend can be entered by hand per channel per month",
+    "steps": [
+      "Open /marketing and add $11,200 for Google Ads in November",
+      "The dashboard ad spend and CPA update"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F090",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "marketing",
+    "description": "Ad spend can be imported from a CSV with a preview and validation",
+    "steps": [
+      "Upload a CSV with month, channel and amount columns",
+      "See a preview, fix or skip bad rows, then import",
+      "Invalid amounts are rejected with a clear message"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F091",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "marketing",
+    "description": "'Connect Google Ads' and 'Connect Meta Ads Manager' buttons are shown as Coming soon and do not connect to anything",
+    "steps": [
+      "Open /marketing",
+      "See both buttons labeled Coming soon; clicking shows an on-page note that the integration is not built"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F092",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "admin",
+    "description": "Admin panel is visible only to admins",
+    "steps": [
+      "Sign in as the paralegal and open /admin",
+      "Get a 403 page; the Admin nav item is hidden"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F093",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "admin",
+    "description": "Admin panel shows revenue per attorney, utilization (billable hours vs target), realization and collection rate",
+    "steps": [
+      "Sign in as admin and open /admin",
+      "See one row per attorney (partners and associates only, no paralegals) with those four figures for the selected month",
+      "Check that the firm total row adds up the attorney rows"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F094",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "admin",
+    "description": "Admin panel shows overdue invoices grouped by age and origination credit per attorney",
+    "steps": [
+      "Open /admin",
+      "See 0–30, 31–60, 61–90 and 90+ day buckets and who originated each signed matter"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F095",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "admin",
+    "description": "Admin panel shows an AI usage and cost log with a monthly cap",
+    "steps": [
+      "Open /admin → Performance",
+      "See the latest AI runs with time, action, matter, user, approval outcome and cost, plus the month's total vs the firm cap"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F096",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "ui",
+    "description": "Light and dark mode toggle, remembered per user",
+    "steps": [
+      "Click the moon icon in the top bar",
+      "The app switches to dark mode and stays dark after a refresh"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F097",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "ui",
+    "description": "Sidebar shows an AI usage meter for the month",
+    "steps": [
+      "Open any page",
+      "See the firm's AI spend this month vs the firm cap (e.g. $13,460 of $20,000), the percent used and the days left"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F108",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "dashboard",
+    "description": "Dashboard shows average case value (lifetime value), cost to sign and LTV:CAC for Personal Injury and Family Law",
+    "steps": [
+      "Open /dashboard",
+      "Under the top metrics, see a Personal Injury block and a Family Law block",
+      "Each shows average case value, cost to sign (CPA) and LTV:CAC = average case value ÷ CPA, calculated from the database",
+      "Change the month and the numbers update"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F109",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "marketing",
+    "description": "Marketing Overview shows big-number metric tabs and charts: spend vs signed cases (12 months), spend by channel donut, signed cases by channel, budget used, cost per case by matter type, and fees per $1 by channel",
+    "steps": [
+      "Open /marketing (Overview tab)",
+      "See five big-number tabs, each with a mini trend line; click one and the main chart switches to it",
+      "See the donut, bars, budget ring, cost-per-case lines and fees-per-$1 bars, all matching the dashboard numbers",
+      "Switch to the 'Spend & imports' tab and back"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F110",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "marketing",
+    "description": "A 'Metrics' button on Marketing lets the user choose which 5 metrics show in the top row, and the choice is remembered",
+    "steps": [
+      "Open /marketing and click Metrics (top right)",
+      "See the 5 shown metrics checked and more to pick from: close rate, average case value by type, LTV:CAC, cost per lead, contact rate, speed to first call, days to sign, fees per $1",
+      "Swap Leads for Close rate; the top row updates",
+      "Refresh the page; the choice is still there"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F111",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "admin",
+    "description": "Admin 'AI spend' tab shows firm-wide AI spend against a monthly firm cap (default $20,000), per-person limits and spend, spend by feature and daily spend",
+    "steps": [
+      "Sign in as admin and open /admin → AI spend",
+      "See spend vs the cap, percent used, days left and a month-end forecast",
+      "See one row per person (plus Automations) with spend vs personal limit, share of firm spend, runs and top use; personal limits add up to the firm cap",
+      "See spend by feature and a daily spend chart",
+      "Sign in as a paralegal and confirm the tab is not visible"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F112",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "admin",
+    "description": "AI spend limits are enforced: admins are alerted at 80% of the firm cap, and AI pauses for non-admins at 100% (or when a personal limit is reached)",
+    "steps": [
+      "As admin, set the firm cap low enough to be over 80% and see an in-app alert",
+      "Set it below current spend; as a paralegal, try an AI action and see a clear 'AI paused: monthly limit reached' message instead of a run",
+      "As admin, raise the cap and confirm AI works again; each change is in the audit log"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F113",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "observability",
+    "description": "(Stretch) 'Agents and People' Firm view shows the firm as one tree: partners, associates, paralegals and agents (Case Manager plus its sub-agents), each card showing live status and today's counts",
+    "steps": [
+      "Open /agents-people",
+      "See the tree: managing partner at the top, attorneys and the Case Manager agent below, the paralegal and the sub-agents under them",
+      "Each card shows status (running, working, waiting on a human, away) and today's tasks/hours or runs/to-review",
+      "Person links are solid and agent links are dashed; the legend explains both"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F114",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "observability",
+    "description": "(Stretch) Clicking an agent card opens its drill-in: today's runs, a needs-review filter, and a step-by-step trace with the draft and Approve / Edit / Send back",
+    "steps": [
+      "Click the Case Manager card",
+      "See a strip of its sub-agents with runs and to-review counts, an hourly run chart, and the list of runs waiting for review",
+      "Click a run and see each step with time, which agent did it, cost, and the draft",
+      "Approve & save; the run leaves the waiting list and the audit log records who approved it"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F115",
+    "milestone": "M10 AI home, dashboard & admin",
+    "category": "observability",
+    "description": "(Stretch) Clicking a person card shows only work records for today: tasks done, time logged, documents and emails sent, approvals given. No screen, keystroke or idle tracking",
+    "steps": [
+      "Click Dev Patel's card",
+      "See tasks done, hours logged and items sent today, built only from records the app already keeps",
+      "Confirm there is no idle time, screen capture or keystroke data anywhere",
+      "Sign in as a paralegal: you can see your own page and the firm tree, but not other people's details"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F098",
+    "milestone": "M11 Open-source release",
+    "category": "release",
+    "description": "README explains what the app is, how to run it and has a clear not-for-real-client-data disclaimer",
+    "steps": [
+      "Open README.md",
+      "See: what it is, setup steps, feature list, disclaimer, credit to the Anthropic harness article"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F099",
+    "milestone": "M11 Open-source release",
+    "category": "release",
+    "description": "LICENSE file is MIT",
+    "steps": [
+      "Open LICENSE",
+      "It is the MIT license with the correct year and holder"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F100",
+    "milestone": "M11 Open-source release",
+    "category": "release",
+    "description": "SECURITY.md lists what is built and what is required before real client data",
+    "steps": [
+      "Open SECURITY.md",
+      "See 'Built in this repo' and 'Not built — required before real client data' sections"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F101",
+    "milestone": "M11 Open-source release",
+    "category": "data",
+    "description": "Admins can export all firm records as CSV and JSON, and the export is audit-logged",
+    "steps": [
+      "Sign in as admin, open /settings/data and click Export",
+      "Download a zip with CSV and JSON for matters, leads, people, tasks, time and invoices",
+      "The audit log records the export, and a paralegal cannot see the button"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F102",
+    "milestone": "M11 Open-source release",
+    "category": "data",
+    "description": "npm run backup creates a timestamped backup of the database and uploads",
+    "steps": [
+      "Run npm run backup",
+      "See backups/<timestamp>/ with app.db and uploads/",
+      "backups/ is git-ignored"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F103",
+    "milestone": "M11 Open-source release",
+    "category": "data",
+    "description": "npm run restore restores a backup into a working app, documented in BACKUP.md",
+    "steps": [
+      "Copy the project to a new folder and run npm run restore <timestamp>",
+      "Run ./init.sh",
+      "The app starts with the same matters, and BACKUP.md explains each step"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F104",
+    "milestone": "M11 Open-source release",
+    "category": "security-guide",
+    "description": "SECURITY.md includes a SOC 2 / HIPAA hardening guide: controls, evidence and gaps, and it says plainly that implementation is not certification",
+    "steps": [
+      "Open SECURITY.md",
+      "See sections for access control, encryption, logging, backups, vendors, incident response and HIPAA notes for PI medical records",
+      "See a clear statement that SOC 2 needs an independent audit and HIPAA applicability needs qualified advice"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F105",
+    "milestone": "M11 Open-source release",
+    "category": "security-guide",
+    "description": "SECURITY.md includes a ready-to-paste coding-agent prompt for a hardening assessment",
+    "steps": [
+      "Open SECURITY.md → 'Assessment prompt'",
+      "The prompt asks an agent to map architecture and data, find gaps against the guide, and write a prioritized remediation plan",
+      "It tells the agent not to claim compliance"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F106",
+    "milestone": "M11 Open-source release",
+    "category": "release",
+    "description": "A fresh clone runs with only .env setup",
+    "steps": [
+      "Clone the repo into a new folder",
+      "Copy .env.example to .env and fill it in",
+      "Run ./init.sh and the app starts with seed data"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F107",
+    "milestone": "M11 Open-source release",
+    "category": "release",
+    "description": "Final secrets scan passes on the full git history",
+    "steps": [
+      "Run gitleaks git .",
+      "Report shows no leaks"
+    ],
+    "passes": false
+  },
+  {
+    "id": "F130",
+    "milestone": "M11 Open-source release",
+    "category": "data",
+    "description": "Admins can import the legacy tracker from CSV with a preview that fixes and flags messy rows",
+    "steps": [
+      "Open /admin/import as an admin and upload the legacy tracker CSV",
+      "The preview normalizes dates and phone numbers, splits 'Client v. Opposing party', and maps statuses to stages",
+      "Rows it cannot parse, duplicate file numbers and conflict hits are flagged to fix or skip",
+      "Import creates leads and matters with notes kept",
+      "The import is audit-logged and a non-admin cannot open the page"
+    ],
+    "passes": false
+  }
+]

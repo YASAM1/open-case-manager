@@ -1,0 +1,8 @@
+{
+  "name": "open-case-manager",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "progress": "node scripts/progress.mjs"
+  }
+}
