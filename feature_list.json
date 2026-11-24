@@ -857,7 +857,7 @@
       "The email arrives with the PDF attached",
       "The invoice status is Sent and it's logged on the timeline and audit log"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F061",
