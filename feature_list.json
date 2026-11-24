@@ -774,7 +774,7 @@
       "Write a message to an address Masai controls and click Send",
       "The email arrives, and the sent message appears on the timeline"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F055",
