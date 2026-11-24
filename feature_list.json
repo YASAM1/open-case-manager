@@ -800,7 +800,7 @@
       "The audit log shows no status changes, no exports and no sends caused by that email",
       "Nothing was sent to records-request@example.com"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F056",

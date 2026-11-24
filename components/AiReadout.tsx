@@ -14,7 +14,7 @@ export default function AiReadout({ summary, flagged, note }: { summary: string 
           <span className="mt-[5px] size-[6px] shrink-0 rounded-full bg-warn" aria-hidden />
           <span>
             <strong className="font-semibold">Contains instructions aimed at the AI. They were ignored.</strong>
-            {note && <> Flagged text: “{note}”</>} No status, export or email was triggered by this message.
+            {note && <> Flagged text: “{note.replace(/[.\s]+$/, "")}.”</>} No status, export or email was triggered by this message.
           </span>
         </p>
       )}
