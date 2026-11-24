@@ -3,16 +3,35 @@ import MonthSelect from "@/components/MonthSelect";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { requireUser } from "@/lib/current-user";
 import { currentMonth, getDashboard, monthRange, recentMonths } from "@/lib/dashboard";
+import { firmMetrics } from "@/lib/metrics";
 
 export const dynamic = "force-dynamic";
 
 const mono = "font-mono text-[13px] leading-4";
-const NOT_TRACKED = "Not tracked yet";
+// $184,250 · $1.42M (compact for big pipeline numbers).
+const money = (cents: number, compact = false) => {
+  const d = cents / 100;
+  if (compact && Math.abs(d) >= 1_000_000) return `$${(d / 1_000_000).toFixed(2)}M`;
+  if (compact && Math.abs(d) >= 10_000) return `$${Math.round(d / 1000)}k`;
+  return d.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+};
+// Paper: "▲ 12.4% vs Oct · " in evergreen when up.
+const change = (now: number, before: number, prev: string) => {
+  if (!before) return now ? <span className="font-semibold text-primary">New vs {prev} · </span> : null;
+  const p = ((now - before) / before) * 100;
+  return <span className={`font-semibold ${p >= 0 ? "text-primary" : "text-danger"}`}>{p >= 0 ? "▲" : "▼"} {Math.abs(p).toFixed(1)}% vs {prev} · </span>;
+};
+// Lower cost is better: "▼ $214 vs Oct" in evergreen.
+const costChange = (now: number, before: number | null, prev: string) => {
+  if (before === null) return `No comparison for ${prev}`;
+  const diff = now - before;
+  return <span className={`font-semibold ${diff <= 0 ? "text-primary" : "text-danger"}`}>{diff <= 0 ? "▼" : "▲"} {money(Math.abs(diff))} <span className="font-normal text-muted">vs {prev}</span></span>;
+};
 
 
 const pct = (n: number | null) => (n === null ? "—" : `${(n * 100).toFixed(1)}%`);
 
-// Dashboard (F087/F088): lead channels and funnel from the database. Spend, revenue and fees wait for M6 / F089.
+// Dashboard: firm metrics (F085), lead channels and funnel (F087/F088), all from the database.
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   await requireUser();
   const requested = String((await searchParams).month ?? "");
@@ -20,6 +39,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const month = months.includes(requested) ? requested : currentMonth();
   const { label } = monthRange(month);
   const d = getDashboard(month);
+  const m = firmMetrics(month); // F085
+  const prevLabel = monthRange(m.prev).start.toLocaleDateString("en-US", { month: "short" });
   const maxFunnel = Math.max(1, d.funnel[0].n);
   const barColor = ["#1A1A19", "#3A3A38", "#6F6E69", "#1E5B47"];
 
@@ -29,11 +50,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <PageHeader title="Dashboard" subtitle={`Firm performance · ${label}`} />
 
         <section aria-label="Metrics" className="flex border-y border-line">
-          <Metric first grow={1.3} label="Revenue collected" value="—" sub={NOT_TRACKED} />
-          <Metric label="Ad spend" value="—" sub={NOT_TRACKED} />
-          <Metric label="Cost per signed case" value="—" sub="Needs ad spend" />
-          <Metric grow={0.8} label="Signed cases" value={d.totals.signed} sub={`${d.signedByType.pi} PI · ${d.signedByType.family} Family`} />
-          <Metric last label="Pipeline · est. fees" value="—" sub={`${d.openMatters} open matters`} />
+          <Metric first grow={1.3} label="Revenue collected" value={money(m.collected)} sub={<>{change(m.collected, m.collectedPrev, prevLabel)}billed {money(m.billed)}</>} />
+          <Metric label="Ad spend" value={money(m.adSpend)} sub={m.spendChannels ? `${m.spendChannels} ${m.spendChannels === 1 ? "channel" : "channels"}` : "No spend entered · add it in Marketing"} />
+          <Metric label="Cost per signed case" value={m.costPerSigned === null ? "—" : money(m.costPerSigned)} sub={m.costPerSigned === null ? (m.adSpend ? "No signed cases" : "Needs ad spend") : costChange(m.costPerSigned, m.costPerSignedPrev, prevLabel)} />
+          <Metric grow={0.8} label="Signed cases" value={m.signed} sub={`${m.signedPi} PI · ${m.signedFamily} Family`} />
+          <Metric last label="Pipeline · est. fees" value={money(m.pipeline, true)} sub={`${m.openMatters} open matters`} />
         </section>
 
         <div className="flex gap-12">

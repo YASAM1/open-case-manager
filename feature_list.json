@@ -1187,7 +1187,7 @@
       "See the five metrics for the selected month, calculated from the database",
       "Change the month and the numbers update"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F086",

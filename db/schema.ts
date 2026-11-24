@@ -477,6 +477,21 @@ export const chatMessage = sqliteTable(
   (t) => [index("chat_message_chat_idx").on(t.chatId, t.createdAt)],
 );
 
+// Ad spend per channel per month (F085/F089/F090). Channel = a referral source label.
+export const adSpend = sqliteTable(
+  "ad_spend",
+  {
+    id: text("id").primaryKey(),
+    month: text("month").notNull(), // YYYY-MM
+    channel: text("channel").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    source: text("source", { enum: ["manual", "csv"] }).notNull().default("manual"),
+    createdById: text("created_by_id").references(() => user.id),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("ad_spend_month_channel_idx").on(t.month, t.channel)],
+);
+
 // Next matter number per prefix and year (F117). Numbers only ever go up.
 export const matterNumberCounter = sqliteTable(
   "matter_number_counter",
