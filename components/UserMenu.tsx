@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { signOut } from "@/lib/actions/auth";
 import { GearIcon } from "./icons";
 
 // Sidebar footer user row (Paper v2 layout) that opens a small on-page menu with Sign out (F019).
-export default function UserMenu({ initials, label }: { initials: string; label: string }) {
+export default function UserMenu({ initials, label, isAdmin }: { initials: string; label: string; isAdmin: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -26,6 +27,11 @@ export default function UserMenu({ initials, label }: { initials: string; label:
     <div ref={ref} className="relative">
       {open && (
         <div role="menu" className="absolute bottom-[calc(100%+6px)] left-0 right-0 rounded-[10px] border border-line bg-panel p-1 shadow-[0_1px_2px_#1A1A190A,0_10px_30px_#1A1A190D]">
+          {isAdmin && (
+            <Link href="/settings/users" role="menuitem" onClick={() => setOpen(false)} className="flex h-[30px] w-full items-center rounded-[7px] px-2 text-[13px] leading-4 text-body hover:bg-nav-active">
+              Users
+            </Link>
+          )}
           <form action={signOut}>
             <button type="submit" role="menuitem" className="flex h-[30px] w-full items-center rounded-[7px] px-2 text-left text-[13px] leading-4 text-body hover:bg-nav-active">
               Sign out

@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { forbidden, redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "@/lib/auth";
 
@@ -34,15 +34,11 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   };
 });
 
-// Pages and server actions call this. No session -> /sign-in. Wrong role -> NotAllowedError (403 in routes).
-export class NotAllowedError extends Error {
-  constructor(message = "You don't have permission to do that.") { super(message); }
-}
-
+// Pages and server actions call this. No session -> /sign-in. Wrong role -> 403 (app/forbidden.tsx).
 export async function requireUser(roles?: Role[]): Promise<CurrentUser> {
   const me = await getCurrentUser();
   if (!me) redirect("/sign-in");
-  if (roles && !roles.includes(me.role)) throw new NotAllowedError();
+  if (roles && !roles.includes(me.role)) forbidden();
   return me;
 }
 

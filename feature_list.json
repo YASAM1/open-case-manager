@@ -303,7 +303,7 @@
       "Open /settings/users",
       "See the three seeded fictional users with their roles"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F021",

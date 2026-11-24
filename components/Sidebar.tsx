@@ -98,7 +98,7 @@ export default function Sidebar({ user, counts }: { user: SidebarUser; counts: S
       <Group title="Firm" items={firm} pathname={pathname} />
 
       <div className="flex grow flex-col justify-end gap-3">
-        <UserMenu initials={user.initials} label={user.label} />
+        <UserMenu initials={user.initials} label={user.label} isAdmin={user.role === "admin"} />
       </div>
     </aside>
   );

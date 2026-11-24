@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F020** (2026-11-23): Admin-only /settings/users (avatar, email, role, what the role allows); requireUser(roles) now calls forbidden() -> real 403 page (authInterrupts). Verified in Chrome as admin: 4 seeded staff covering admin, attorney, paralegal (step says three users; seed has four, matching Paper v2).
 - **F019** (2026-11-23): Sign-in form (server action -> Better Auth, generic error, same-site ?next only) and a sidebar account menu with Sign out. Verified in Chrome: admin@masaiandmasai.example -> /matters; Sign out -> /sign-in; /matters then redirects. Note: the NordPass extension overlays the sign-in form and blocks browser automation; matters-table width tweak in this commit is type-checked but not yet viewed.
 - **F018** (2026-11-23): Better Auth (email+password, sign-up off, telemetry off) with session/account/verification tables; proxy.ts redirects cookie-less requests to /sign-in?next=…, and the (app) layout re-checks the real session. Pages moved into app/(app); actions moved to lib/actions. Seed passwords come from SEED_USER_PASSWORD in .env. Verified: curl (no cookie / forged cookie) and Chrome -> /sign-in.
 - **F033** (2026-11-23, pulled forward from M3 at Masai's request): /conflicts searches clients (primary + additional), related people (name or organization) and leads, including archived records, and shows the role. Verified in Chrome: "Bao Tran", "pike", "Reyes", "Kowalski".
