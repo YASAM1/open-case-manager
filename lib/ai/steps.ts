@@ -47,6 +47,11 @@ export function queueAiStep(tx: Tx, m: { id: string; caseType: CaseType }, stage
   const step = AI_STEPS[m.caseType]?.[stage];
   if (!step) return null;
   const id = crypto.randomUUID();
+  // No key: record the skip so the matter shows it, and never call the API (F032).
+  if (!process.env.ANTHROPIC_API_KEY?.trim()) {
+    tx.insert(schema.aiDraft).values({ id, matterId: m.id, kind: step.kind, title: step.title, status: "skipped", inputs: "[]", error: "AI step skipped: no API key" }).run();
+    return null;
+  }
   tx.insert(schema.aiDraft).values({ id, matterId: m.id, kind: step.kind, title: step.title, status: "drafting", inputs: "[]" }).run();
   return id;
 }

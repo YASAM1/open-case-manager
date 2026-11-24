@@ -446,7 +446,7 @@
       "Trigger the AI stage",
       "The matter shows 'AI step skipped: no API key' and nothing crashes"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F033",
