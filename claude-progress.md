@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F027** (2026-11-23): Added task table (+ demo tasks, some overdue; seed updated). Board cards show client, matter name, attorney avatar and a red #C2410C overdue count. Verified in Chrome: all PI cards have the four items; Washington shows 2 overdue, Okonkwo 1, others none (matches DB).
 - **F026** (2026-11-23): dnd-kit drag between columns (pointer with 6px threshold + keyboard: Space, ←/→ one column, Space), optimistic move + moveMatterStage server action (stage validated, audited), rollback on error; stable DndContext id fixes hydration mismatch. Verified in Chrome: Washington Investigation → Treatment by keyboard drag, still there after refresh, matter page shows Treatment; stepped pointer drag also works.
 - **F025** (2026-11-23): /board with v2 segmented PI/Family toggle (?type=) and one column per stage; cards in v2 suggestion-card style (number, matter, client, attorney avatar); archived matters excluded. Verified in Chrome: chose PI, 7 columns, every card matches its DB stage.
 - **F024** (2026-11-23): /settings/workflows lists PI and Family stages in order (from lib/domain.ts STAGES) with open-matter counts; admin menu link. Verified in Chrome: both sequences match the step.

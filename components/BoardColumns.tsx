@@ -24,7 +24,19 @@ function Card({ m }: { m: MatterRow }) {
       style={transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined}
       className={`flex cursor-grab touch-none flex-col gap-2 rounded-[12px] border border-line bg-panel p-[14px] outline-none focus-visible:ring-2 focus-visible:ring-primary ${isDragging ? "relative z-10 cursor-grabbing shadow-[0_1px_2px_#1A1A190A,0_10px_30px_#1A1A190D]" : ""}`}
     >
-      <span className="font-mono text-[11px] leading-[14px] tracking-[0.04em] text-faint">{m.number}</span>
+      <div className="flex items-center gap-2">
+        <span className="grow font-mono text-[11px] leading-[14px] tracking-[0.04em] text-faint">{m.number}</span>
+        {m.overdueTasks > 0 && (
+          // Overdue red from Paper v2 (sidebar "My tasks" count, #C2410C).
+          <span
+            data-overdue={m.overdueTasks}
+            title={`${m.overdueTasks} overdue ${m.overdueTasks === 1 ? "task" : "tasks"}`}
+            className="inline-flex h-5 items-center gap-1 rounded-full bg-danger-soft px-[7px] font-mono text-[11px] font-semibold leading-[14px] text-danger"
+          >
+            {m.overdueTasks}<span className="font-sans font-medium">overdue</span>
+          </span>
+        )}
+      </div>
       <Link href={`/matters/${m.id}`} className="text-[14px] font-medium leading-5 text-ink hover:underline">{m.name}</Link>
       <div className="flex items-center gap-2">
         <span className="min-w-0 grow truncate text-[12px] leading-[17px] text-muted">

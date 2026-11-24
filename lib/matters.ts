@@ -21,6 +21,7 @@ export type MatterRow = {
   extraClients: number;
   attorney: { name: string; initials: string; color: string };
   nextDeadline: { date: string; label: string } | null;
+  overdueTasks: number; // open tasks past their due date (F027)
 };
 
 export const SORT_KEYS = ["matter", "stage", "attorney", "opened", "deadline"] as const;
@@ -56,6 +57,12 @@ export function listOpenMatters(sort: SortKey = "opened", dir: SortDir = "desc")
         .from(schema.keyDate).where(inArray(schema.keyDate.matterId, ids)).all()
     : [];
 
+  const overdue = ids.length
+    ? db.select({ matterId: schema.task.matterId, dueDate: schema.task.dueDate, completedAt: schema.task.completedAt })
+        .from(schema.task).where(inArray(schema.task.matterId, ids)).all()
+        .filter((t) => !t.completedAt && t.dueDate !== null && t.dueDate < today)
+    : [];
+
   const mapped = rows.map((r) => {
     const next = dates.filter((d) => d.matterId === r.id && d.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
     const mine = clients.filter((c) => c.matterId === r.id).sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
@@ -67,6 +74,7 @@ export function listOpenMatters(sort: SortKey = "opened", dir: SortDir = "desc")
       extraClients: Math.max(0, mine.length - 1),
       attorney: { name: r.attorneyName, initials: r.attorneyInitials, color: r.attorneyColor },
       nextDeadline: next ? { date: next.date, label: next.label } : null,
+      overdueTasks: overdue.filter((t) => t.matterId === r.id).length,
     };
   });
 

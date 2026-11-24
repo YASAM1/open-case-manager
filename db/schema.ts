@@ -110,6 +110,23 @@ export const lead = sqliteTable(
   (t) => [index("lead_archived_idx").on(t.archivedAt)],
 );
 
+// Tasks on a matter (F027 overdue counts, F028 automation checklists; full task UI in M4).
+export const task = sqliteTable(
+  "task",
+  {
+    id: text("id").primaryKey(),
+    matterId: text("matter_id").notNull().references(() => matter.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    ownerId: text("owner_id").references(() => user.id),
+    dueDate: text("due_date"), // YYYY-MM-DD
+    completedAt: integer("completed_at", { mode: "timestamp_ms" }),
+    source: text("source", { enum: ["manual", "automation"] }).notNull().default("manual"),
+    automationRunId: text("automation_run_id"),
+    ...timestamps,
+  },
+  (t) => [index("task_matter_idx").on(t.matterId), index("task_due_idx").on(t.dueDate)],
+);
+
 // Next matter number per prefix and year (F117). Numbers only ever go up.
 export const matterNumberCounter = sqliteTable(
   "matter_number_counter",

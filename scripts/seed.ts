@@ -5,7 +5,7 @@ import { db, schema } from "../db";
 import type { CaseType, PersonRole, ReferralSource } from "../lib/domain";
 
 const {
-  account, auditLog, contact, keyDate, lead, matter, matterClient, matterNumberCounter, matterPerson, session, user, verification,
+  task, account, auditLog, contact, keyDate, lead, matter, matterClient, matterNumberCounter, matterPerson, session, user, verification,
 } = schema;
 
 // Demo password comes from .env (never written in code or seed data — CLAUDE.md rule 2).
@@ -41,6 +41,7 @@ type SeedMatter = {
   clients: Person[];
   people?: { person: string; role: PersonRole }[]; // keys into sharedPeople
   dates?: { label: string; date: string }[];
+  tasks?: { title: string; owner: string; dueInDays: number }[]; // negative = overdue
 };
 
 // People who appear on more than one matter (e.g. Jordan Pike, F017 / conflict checks).
@@ -68,6 +69,10 @@ const matters: SeedMatter[] = [
     clients: [{ first: "Daniel", last: "Okonkwo", email: "daniel.okonkwo@example.com", phone: "(555) 014-2290" }],
     people: [{ person: "lakeside", role: "opposing_party" }, { person: "ortiz", role: "insurance_adjuster" }],
     dates: [{ label: "Statute of limitations", date: "2027-03-03" }, { label: "Demand response due", date: "2026-12-12" }],
+    tasks: [
+      { title: "Confirm medical bills total with client", owner: "u_dev", dueInDays: -2 },
+      { title: "Send demand letter to adjuster", owner: "u_jordan", dueInDays: 3 },
+    ],
   },
   {
     number: "PI-26-028", name: "Washington v. Metro Transit", caseType: "pi", stage: "Investigation",
@@ -77,6 +82,11 @@ const matters: SeedMatter[] = [
     clients: [{ first: "Keisha", last: "Washington", email: "keisha.w@example.com", phone: "(555) 010-6620" }],
     people: [{ person: "metro", role: "opposing_party" }],
     dates: [{ label: "Government claim notice", date: "2026-11-18" }, { label: "Records request due", date: "2026-12-02" }],
+    tasks: [
+      { title: "File government claim notice", owner: "u_jordan", dueInDays: -5 },
+      { title: "Call client with status update", owner: "u_dev", dueInDays: -1 },
+      { title: "Request bus camera footage", owner: "u_dev", dueInDays: 6 },
+    ],
   },
   {
     number: "PI-26-019", name: "Morales v. Keystone Freight", caseType: "pi", stage: "Negotiation",
@@ -116,6 +126,10 @@ const matters: SeedMatter[] = [
     clients: [{ first: "Linh", last: "Tran", email: "linh.tran@example.com", phone: "(555) 010-3345" }],
     people: [{ person: "baoTran", role: "opposing_party" }, { person: "pike", role: "referring_attorney" }],
     dates: [{ label: "FL-150 due", date: "2026-11-30" }, { label: "Mediation", date: "2027-01-15" }],
+    tasks: [
+      { title: "Collect pay stubs for FL-150", owner: "u_dev", dueInDays: 2 },
+      { title: "Draft parenting plan proposal", owner: "u_renee", dueInDays: 9 },
+    ],
   },
   {
     number: "FL-26-110", name: "Bennett custody", caseType: "family", stage: "Consultation",
@@ -168,7 +182,7 @@ async function seed() {
   const passwordHash = await hashPassword(SEED_PASSWORD); // same hashing Better Auth uses at sign-in
 
   db.transaction((tx) => {
-    for (const t of [session, account, verification, auditLog, keyDate, matterPerson, matterClient, matter, lead, contact, matterNumberCounter, user]) {
+    for (const t of [task, session, account, verification, auditLog, keyDate, matterPerson, matterClient, matter, lead, contact, matterNumberCounter, user]) {
       tx.delete(t).run();
     }
 
@@ -199,6 +213,10 @@ async function seed() {
       });
       for (const p of m.people ?? []) {
         tx.insert(matterPerson).values({ id: id(), matterId, contactId: sharedIds[p.person], role: p.role }).run();
+      }
+      for (const t of m.tasks ?? []) {
+        const due = new Date(); due.setDate(due.getDate() + t.dueInDays);
+        tx.insert(task).values({ id: id(), matterId, title: t.title, ownerId: t.owner, dueDate: due.toLocaleDateString("en-CA") }).run();
       }
       for (const d of m.dates ?? []) {
         tx.insert(keyDate).values({ id: id(), matterId, label: d.label, date: d.date }).run();
