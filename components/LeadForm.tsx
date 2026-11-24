@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { createLead } from "@/lib/actions/leads";
+import { CONTACT_PREFERENCES } from "@/lib/form-fields";
 import { CASE_TYPES, CASE_TYPE_KEYS, LEAD_STATUSES } from "@/lib/domain";
 import type { FormState, LeadEditValues } from "@/lib/validation";
 import { Field, Input, Select, btnPrimary, btnSecondary, inputCls } from "./ui";
@@ -23,6 +24,12 @@ export default function LeadForm({ action: editAction, initial, sources }: { act
     <form key={state.attempt ?? 0} action={action} noValidate className="flex max-w-[640px] flex-col gap-5">
       <Field label="Name" htmlFor="name" error={e.name}>
         <Input id="name" name="name" defaultValue={v.name} error={e.name} autoComplete="off" />
+      </Field>
+      <Field label="Best way to reach" htmlFor="contactPreference" error={e.contactPreference}>
+        <Select id="contactPreference" name="contactPreference" defaultValue={v.contactPreference ?? ""} error={e.contactPreference}>
+          <option value="">Not recorded</option>
+          {(Object.keys(CONTACT_PREFERENCES) as (keyof typeof CONTACT_PREFERENCES)[]).map((k) => <option key={k} value={k}>{CONTACT_PREFERENCES[k]}</option>)}
+        </Select>
       </Field>
       <Field label="Additional client" htmlFor="additionalClientName" error={e.additionalClientName} hint="Optional · for example, a spouse who is also a client">
         <Input id="additionalClientName" name="additionalClientName" defaultValue={v.additionalClientName} error={e.additionalClientName} autoComplete="off" />

@@ -9,6 +9,7 @@ import { Content, PageHeader, Panel } from "@/components/Panel";
 import { getLead } from "@/lib/leads";
 import { leadSubmissions } from "@/lib/forms";
 import AiReadout from "@/components/AiReadout";
+import { PREFERENCE_CHIP } from "@/lib/form-fields";
 import RequestFormDialog from "@/components/RequestFormDialog";
 import RequestList from "@/components/RequestList";
 import { createLeadRequest } from "@/lib/actions/form-requests";
@@ -38,7 +39,7 @@ export default async function EditLeadPage({ params }: { params: Promise<{ id: s
       <Content>
         <PageHeader
           title={clients}
-          subtitle="Edit lead · changes are saved to the audit log"
+          subtitle={<>{l.contactPreference && <span data-preference={l.contactPreference} className="mr-2 inline-flex rounded-[5px] bg-primary-soft px-[7px] py-px text-[12px] font-medium text-primary">{PREFERENCE_CHIP[l.contactPreference]}</span>}Edit lead · changes are saved to the audit log</>}
           actions={
             <div className="flex gap-2">
               {!l.archivedAt && <RequestFormDialog label="Request form" create={createLeadRequest.bind(null, l.id)} forms={listForms().map((f) => ({ id: f.id, title: f.title }))} />}
@@ -72,7 +73,7 @@ export default async function EditLeadPage({ params }: { params: Promise<{ id: s
           sources={referralLabels()}
           action={updateLead.bind(null, l.id)}
           initial={{
-            name, additionalClientName: l.additionalClientName ?? "", email: l.email ?? "", phone: l.phone ?? "", caseType: l.caseType,
+            name, additionalClientName: l.additionalClientName ?? "", contactPreference: l.contactPreference ?? "", email: l.email ?? "", phone: l.phone ?? "", caseType: l.caseType,
             referralSource: l.referralSource ?? "", referredBy: l.referredBy ?? "", status: l.status, notes: l.notes ?? "",
           }}
         />

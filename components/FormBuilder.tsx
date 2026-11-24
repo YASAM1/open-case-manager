@@ -98,7 +98,10 @@ export default function FormBuilder({ action, initial }: { action: Action; initi
               {f.type === "select" && f.mapTo === "referralSource" && (
                 <p className="pl-8 text-[12px] leading-4 text-muted">Options come from the shared list in Settings → Referral sources.</p>
               )}
-              {f.type === "select" && f.mapTo !== "referralSource" && (
+              {f.type === "select" && f.mapTo === "contactPreference" && (
+                <p className="pl-8 text-[12px] leading-4 text-muted">Options are fixed: Phone call, Text message, Email.</p>
+              )}
+              {f.type === "select" && f.mapTo !== "referralSource" && f.mapTo !== "contactPreference" && (
                 <div className="flex flex-col gap-[6px] pl-8">
                   <label htmlFor={`opts-${f.id}`} className="text-[12px] font-medium leading-4 text-body">Options · one per line</label>
                   <textarea

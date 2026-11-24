@@ -9,7 +9,7 @@ import { after } from "next/server";
 import { analyzeSubmission } from "@/lib/ai/untrusted";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { MAP_TARGETS, type FormField } from "@/lib/form-fields";
+import { MAP_TARGETS, preferenceFromLabel, type FormField } from "@/lib/form-fields";
 import { getPublicRequest } from "@/lib/form-requests";
 import { getPublicForm } from "@/lib/forms";
 import { normalizePhone } from "@/lib/phone";
@@ -67,6 +67,7 @@ function check(f: FormField, raw: string, referral: boolean): { value: string } 
     case "phone": { const p = normalizePhone(v); return p ? { value: p } : { error: "Enter a 10-digit phone number, like (555) 010-1234." }; }
     case "date": return /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && v >= "1900-01-01" && v <= "2100-12-31" ? { value: v } : { error: "Choose a valid date." };
     case "select":
+      if (f.mapTo === "contactPreference") return preferenceFromLabel(v) ? { value: v } : { error: "Choose an option from the list." };
       if (referral) return isAllowedReferral(v) ? { value: v } : { error: "Choose an option from the list." };
       return (f.options ?? []).includes(v) ? { value: v } : { error: "Choose an option from the list." };
     default: return { value: "" };
@@ -155,7 +156,7 @@ export async function submitIntake(token: string, _prev: IntakeState, fd: FormDa
 
   db.transaction((tx) => {
     tx.insert(schema.lead).values({
-      id: leadId, ...splitName(fullName), additionalClientName: mapped("additionalClientName") || null, email: mapped("email") || null, phone: mapped("phone") || null,
+      id: leadId, ...splitName(fullName), additionalClientName: mapped("additionalClientName") || null, contactPreference: preferenceFromLabel(mapped("contactPreference")), email: mapped("email") || null, phone: mapped("phone") || null,
       caseType: form.caseType, referralSource: mapped("referralSource") || null, referredBy: mapped("referredBy") || null,
       status: "New", channel: "web_form", notes: noteLines.join("\n").slice(0, 2000),
     }).run();
@@ -206,6 +207,7 @@ export async function submitRequest(token: string, _prev: IntakeState, fd: FormD
         if (!l.phone && val("phone")) { set.phone = val("phone"); filled.push("phone"); }
         if (!l.referralSource && val("referralSource")) { set.referralSource = val("referralSource"); filled.push("source"); }
         if (!l.referredBy && val("referredBy")) { set.referredBy = val("referredBy"); filled.push("referred by"); }
+        if (!l.contactPreference && preferenceFromLabel(val("contactPreference"))) { set.contactPreference = preferenceFromLabel(val("contactPreference")); filled.push("best way to reach"); }
         if (!l.additionalClientName && val("additionalClientName")) { set.additionalClientName = val("additionalClientName"); filled.push("additional client"); }
         if (Object.keys(set).length) tx.update(schema.lead).set({ ...set, updatedAt: now }).where(eq(schema.lead.id, l.id)).run();
       }
@@ -224,13 +226,14 @@ export async function submitRequest(token: string, _prev: IntakeState, fd: FormD
         tx.insert(schema.matterClient).values({ matterId: request.matterId, contactId: cid, isPrimary: false }).run();
         filled.push("additional client");
       }
-      const primary = tx.select({ id: schema.contact.id, email: schema.contact.email, phone: schema.contact.phone })
+      const primary = tx.select({ id: schema.contact.id, email: schema.contact.email, phone: schema.contact.phone, contactPreference: schema.contact.contactPreference })
         .from(schema.matterClient).innerJoin(schema.contact, eq(schema.contact.id, schema.matterClient.contactId))
         .where(and(eq(schema.matterClient.matterId, request.matterId), eq(schema.matterClient.isPrimary, true))).get();
       if (primary) {
         const set: Partial<typeof schema.contact.$inferInsert> = {};
         if (!primary.email && val("email")) { set.email = val("email"); filled.push("client email"); }
         if (!primary.phone && val("phone")) { set.phone = val("phone"); filled.push("client phone"); }
+        if (!primary.contactPreference && preferenceFromLabel(val("contactPreference"))) { set.contactPreference = preferenceFromLabel(val("contactPreference")); filled.push("best way to reach"); }
         if (Object.keys(set).length) tx.update(schema.contact).set(set).where(eq(schema.contact.id, primary.id)).run();
       }
     }

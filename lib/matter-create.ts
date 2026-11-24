@@ -17,7 +17,7 @@ export type NewMatter = {
   description?: string | null;
   referralSource?: string | null;
   referredBy?: string | null;
-  client: { firstName: string; lastName: string; phone?: string | null; email?: string | null };
+  client: { firstName: string; lastName: string; phone?: string | null; email?: string | null; contactPreference?: "phone" | "text" | "email" | null };
   additionalClient?: { firstName: string; lastName: string } | null;
   opposingParty?: string | null;
   incidentDate?: string | null;
@@ -36,13 +36,14 @@ export function insertMatter(tx: Tx, me: CurrentUser, m: NewMatter) {
     id: matterId, number, name: m.name, caseType: m.caseType, stage, attorneyId: m.attorneyId, openedOn: today(),
     description: m.description || null, referralSource: m.referralSource || null, referredBy: m.referredBy || null,
     incidentDate: m.incidentDate || null, governmentDefendant: !!m.governmentDefendant,
+    feeType: m.caseType === "pi" ? "contingency" : null, // F127: PI starts as contingency (percentage set on Edit matter)
     // F125: PI matters get a suggested SOL date that an attorney must confirm.
     ...(m.caseType === "pi" && suggestSol(m.incidentDate, !!m.governmentDefendant)
       ? { solDate: suggestSol(m.incidentDate, !!m.governmentDefendant), solStatus: "suggested" as const } : {}),
   }).run();
 
   const clientId = id();
-  tx.insert(schema.contact).values({ id: clientId, firstName: m.client.firstName, lastName: m.client.lastName, phone: m.client.phone || null, email: m.client.email || null }).run();
+  tx.insert(schema.contact).values({ id: clientId, firstName: m.client.firstName, lastName: m.client.lastName, phone: m.client.phone || null, email: m.client.email || null, contactPreference: m.client.contactPreference ?? null }).run();
   tx.insert(schema.matterClient).values({ matterId, contactId: clientId, isPrimary: true }).run();
   if (m.additionalClient) {
     const secondId = id();

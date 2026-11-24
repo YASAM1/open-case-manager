@@ -1,4 +1,4 @@
-import type { FormField } from "@/lib/form-fields";
+import { CONTACT_PREFERENCES, type FormField } from "@/lib/form-fields";
 import { inputCls } from "./ui";
 
 // Renders a form's fields for the public page. A dropdown mapped to Referral source uses the shared list (F122).
@@ -14,7 +14,7 @@ export default function PublicFormFields({ fields, referralOptions, errors = {},
         const id = `f-${f.id}`;
         const err = errors[f.id];
         const common = { id, name: f.id, required: f.required, "aria-invalid": err ? true : undefined, "aria-describedby": err ? `${id}-error` : undefined, defaultValue: values[f.id] };
-        const options = f.mapTo === "referralSource" ? referralOptions : f.options ?? [];
+        const options = f.mapTo === "referralSource" ? referralOptions : f.mapTo === "contactPreference" ? Object.values(CONTACT_PREFERENCES) : f.options ?? [];
         return (
           <div key={f.id} className="flex flex-col gap-[6px]" data-public-field={f.type}>
             <label htmlFor={id} className="text-[12px] font-medium leading-4 text-body">

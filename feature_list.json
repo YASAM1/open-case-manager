@@ -1026,7 +1026,7 @@
       "The new lead shows 'Prefers text'",
       "After conversion, the matter's client details show the same preference"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F073",

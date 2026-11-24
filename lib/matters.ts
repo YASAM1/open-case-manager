@@ -115,7 +115,7 @@ export function getMatter(matterId: string) {
 
 export function getMatterClients(matterId: string) {
   return db
-    .select({ id: contact.id, firstName: contact.firstName, lastName: contact.lastName, email: contact.email, phone: contact.phone, isPrimary: matterClient.isPrimary })
+    .select({ id: contact.id, firstName: contact.firstName, lastName: contact.lastName, email: contact.email, phone: contact.phone, contactPreference: contact.contactPreference, isPrimary: matterClient.isPrimary })
     .from(matterClient)
     .innerJoin(contact, eq(contact.id, matterClient.contactId))
     .where(eq(matterClient.matterId, matterId))

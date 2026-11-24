@@ -15,7 +15,7 @@ import { insertMatter } from "@/lib/matter-create";
 import { CASE_TYPES } from "@/lib/domain";
 import { isAllowedReferral } from "@/lib/referral-sources";
 
-const FIELDS = ["name", "additionalClientName", "email", "phone", "caseType", "referralSource", "referredBy"] as const;
+const FIELDS = ["name", "additionalClientName", "contactPreference", "email", "phone", "caseType", "referralSource", "referredBy"] as const;
 
 export async function createLead(_prev: FormState<LeadFormValues>, formData: FormData): Promise<FormState<LeadFormValues>> {
   const me = await requireUser(); // signed-in staff member (any role)
@@ -28,7 +28,7 @@ export async function createLead(_prev: FormState<LeadFormValues>, formData: For
   const leadId = crypto.randomUUID();
   db.transaction((tx) => {
     tx.insert(schema.lead).values({
-      id: leadId, ...splitName(v.name), additionalClientName: v.additionalClientName || null, email: v.email || null, phone: v.phone || null,
+      id: leadId, ...splitName(v.name), additionalClientName: v.additionalClientName || null, contactPreference: v.contactPreference || null, email: v.email || null, phone: v.phone || null,
       caseType: v.caseType, referralSource: v.referralSource || null, referredBy: v.referredBy || null, status: "New",
     }).run();
     audit(tx, me, "create", "lead", leadId, `Created lead ${v.name}`);
@@ -51,11 +51,11 @@ export async function updateLead(leadId: string, _prev: FormState<LeadEditValues
   if (!isAllowedReferral(v.referralSource, before.referralSource)) return { errors: { referralSource: "Choose a source from the list." }, values: raw, attempt: Date.now() };
 
   const next = {
-    ...splitName(v.name), additionalClientName: v.additionalClientName || null, email: v.email || null, phone: v.phone || null, caseType: v.caseType,
+    ...splitName(v.name), additionalClientName: v.additionalClientName || null, contactPreference: v.contactPreference || null, email: v.email || null, phone: v.phone || null, caseType: v.caseType,
     referralSource: v.referralSource || null, referredBy: v.referredBy || null, status: v.status, notes: v.notes || null,
   };
   const changed = changedFields(before, next, {
-    firstName: "name", lastName: "name", additionalClientName: "additional client", email: "email", phone: "phone", caseType: "case type", referralSource: "source", referredBy: "referred by", status: "status", notes: "notes",
+    firstName: "name", lastName: "name", additionalClientName: "additional client", contactPreference: "best way to reach", email: "email", phone: "phone", caseType: "case type", referralSource: "source", referredBy: "referred by", status: "status", notes: "notes",
   });
 
   if (changed.length) {
@@ -120,7 +120,7 @@ export async function convertLead(leadId: string, _prev: ConvertState, _fd: Form
     const { matterId, number, stage } = insertMatter(tx, me, {
       name: matterName, caseType: l.caseType, attorneyId, description: l.notes,
       referralSource: l.referralSource, referredBy: l.referredBy, // one shared referral field (F122)
-      client: { firstName: l.firstName, lastName: l.lastName, phone: l.phone, email: l.email },
+      client: { firstName: l.firstName, lastName: l.lastName, phone: l.phone, email: l.email, contactPreference: l.contactPreference }, // F128
       additionalClient: l.additionalClientName ? splitName(l.additionalClientName) : null, // F072: both clients carry over
       conflictCheckId: check.id,
       trigger: `Lead ${fullName} converted to a matter by ${me.name}`,

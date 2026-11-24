@@ -34,6 +34,7 @@ import TaskCheckbox from "@/components/TaskCheckbox";
 import TaskDue from "@/components/TaskDue";
 import NoteForm from "@/components/NoteForm";
 import ActivityIcon from "@/components/ActivityIcon";
+import { PREFERENCE_CHIP } from "@/lib/form-fields";
 import RequestFormDialog from "@/components/RequestFormDialog";
 import RequestList from "@/components/RequestList";
 import { createMatterRequest } from "@/lib/actions/form-requests";
@@ -537,6 +538,7 @@ export default async function MatterPage({
                   </span>
                   {c.email && <span className="text-[13px] leading-[18px] text-body">{c.email}</span>}
                   {c.phone && <span className="font-mono text-[12px] leading-[18px] text-body">{c.phone}</span>}
+                  {c.contactPreference && <span data-preference={c.contactPreference} className="mt-1 self-start rounded-[5px] bg-primary-soft px-[7px] py-px text-[12px] font-medium text-primary">{PREFERENCE_CHIP[c.contactPreference]}</span>}
                   {!c.email && !c.phone && <span className="text-[13px] text-faint">No contact details yet</span>}
                 </div>
               ))}

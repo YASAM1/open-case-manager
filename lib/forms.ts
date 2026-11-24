@@ -21,7 +21,7 @@ export const formSchema = z.object({
     .min(1, "Add at least one field.")
     .max(MAX_FIELDS, `A form can have up to ${MAX_FIELDS} fields.`)
     .refine((f) => new Set(f.map((x) => x.id)).size === f.length, "Field ids must be unique.")
-    .refine((f) => f.every((x) => x.type !== "select" || x.mapTo === "referralSource" || (x.options?.length ?? 0) >= 1), "Each dropdown needs at least one option.")
+    .refine((f) => f.every((x) => x.type !== "select" || x.mapTo === "referralSource" || x.mapTo === "contactPreference" || (x.options?.length ?? 0) >= 1), "Each dropdown needs at least one option.")
     .refine((f) => f.every((x) => !x.mapTo || (MAP_TARGETS[x.mapTo].types as readonly string[]).includes(x.type)), "A field is mapped to a CMS field of a different type.")
     .refine((f) => { const m = f.map((x) => x.mapTo).filter(Boolean); return new Set(m).size === m.length; }, "Each CMS field can be mapped only once."),
 });

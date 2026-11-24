@@ -30,6 +30,7 @@ export const contact = sqliteTable("contact", {
   organization: text("organization"), // for companies, insurers, opposing firms
   email: text("email"),
   phone: text("phone"), // stored normalized: (555) 010-1234
+  contactPreference: text("contact_preference", { enum: ["phone", "text", "email"] }), // best way to reach (F128)
   ...timestamps,
 });
 
@@ -112,6 +113,7 @@ export const lead = sqliteTable(
     firstName: text("first_name").notNull(),
     lastName: text("last_name").notNull().default(""),
     additionalClientName: text("additional_client_name"), // a second client, e.g. a spouse (F072)
+    contactPreference: text("contact_preference", { enum: ["phone", "text", "email"] }), // best way to reach (F128)
     email: text("email"),
     phone: text("phone"),
     caseType: text("case_type", { enum: ["pi", "family"] }).notNull(),
