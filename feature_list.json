@@ -155,7 +155,7 @@
       "Confirm in the on-page dialog",
       "The matter disappears from the list and board but is not deleted"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F014",

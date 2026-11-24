@@ -62,3 +62,16 @@ export async function updateLead(leadId: string, _prev: FormState<LeadEditValues
   revalidatePath("/leads");
   redirect("/leads");
 }
+
+export async function archiveLead(leadId: string): Promise<void> {
+  const me = await getCurrentUser(); // M2 replaces this with the signed-in session + role check
+  const l = db.select().from(schema.lead).where(eq(schema.lead.id, leadId)).get();
+  if (!l || l.archivedAt) return;
+  db.transaction((tx) => {
+    tx.update(schema.lead).set({ archivedAt: new Date(), archivedById: me.id, updatedAt: new Date() }).where(eq(schema.lead.id, leadId)).run();
+    audit(tx, me, "archive", "lead", leadId, `Archived lead ${[l.firstName, l.lastName].filter(Boolean).join(" ")}`);
+  });
+  revalidatePath("/leads");
+  revalidatePath("/archive");
+  redirect("/leads");
+}

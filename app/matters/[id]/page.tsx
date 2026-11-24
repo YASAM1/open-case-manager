@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { ArchiveMatterButton } from "@/components/ArchiveButtons";
 import { Avatar } from "@/components/Avatar";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { SectionTitle, btnSecondary } from "@/components/ui";
 import { CASE_TYPES } from "@/lib/domain";
-import { formatDate, todayIso } from "@/lib/format";
+import { formatDate, formatDateTime, todayIso } from "@/lib/format";
 import { getMatterDetail, personName } from "@/lib/matters";
 
 export const dynamic = "force-dynamic";
@@ -52,9 +53,23 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
           <PageHeader
             title={m.name}
             subtitle={[clients.map(personName).join(" & "), CASE_TYPES[m.caseType], m.stage].filter(Boolean).join(" · ")}
-            actions={<Link href={`/matters/${m.id}/edit`} className={btnSecondary}>Edit</Link>}
+            actions={
+              m.archivedAt ? undefined : (
+                <div className="flex gap-2">
+                  <Link href={`/matters/${m.id}/edit`} className={btnSecondary}>Edit</Link>
+                  <ArchiveMatterButton id={m.id} label={`${m.number} · ${m.name}`} />
+                </div>
+              )
+            }
           />
         </div>
+
+        {m.archivedAt && (
+          <div role="status" className="flex items-center gap-[10px] rounded-[10px] bg-note px-[14px] py-3 text-[13px] text-ink">
+            <span className="size-[7px] shrink-0 rounded-full bg-warn" aria-hidden />
+            <span><strong className="font-semibold">Archived</strong> on {formatDateTime(m.archivedAt)}. It is hidden from the matters list but nothing was deleted.</span>
+          </div>
+        )}
 
         <div className="flex items-start gap-12">
           <div className="flex min-w-0 grow flex-col gap-8">

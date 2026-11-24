@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { updateLead } from "@/app/leads/actions";
+import { ArchiveLeadButton } from "@/components/ArchiveButtons";
 import LeadForm from "@/components/LeadForm";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { getLead } from "@/lib/leads";
@@ -24,7 +25,11 @@ export default async function EditLeadPage({ params }: { params: Promise<{ id: s
       }
     >
       <Content>
-        <PageHeader title={name} subtitle="Edit lead · changes are saved to the audit log" />
+        <PageHeader
+          title={name}
+          subtitle="Edit lead · changes are saved to the audit log"
+          actions={<ArchiveLeadButton id={l.id} label={name} />}
+        />
         <LeadForm
           action={updateLead.bind(null, l.id)}
           initial={{

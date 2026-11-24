@@ -104,3 +104,16 @@ export async function updateMatter(
   revalidatePath(`/matters/${matterId}`);
   redirect(`/matters/${matterId}`);
 }
+
+export async function archiveMatter(matterId: string): Promise<void> {
+  const me = await getCurrentUser(); // M2 replaces this with the signed-in session + role check
+  const m = db.select().from(schema.matter).where(eq(schema.matter.id, matterId)).get();
+  if (!m || m.archivedAt) return;
+  db.transaction((tx) => {
+    tx.update(schema.matter).set({ archivedAt: new Date(), archivedById: me.id, updatedAt: new Date() }).where(eq(schema.matter.id, matterId)).run();
+    audit(tx, me, "archive", "matter", matterId, `Archived ${m.number} · ${m.name}`);
+  });
+  revalidatePath("/matters");
+  revalidatePath("/archive");
+  redirect("/matters");
+}
