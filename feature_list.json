@@ -786,7 +786,7 @@
       "Click Log email on a matter",
       "Fill subject, body and direction, and it appears on the timeline"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F116",

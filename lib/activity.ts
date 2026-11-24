@@ -78,7 +78,8 @@ export function getMatterActivity(matterId: string): ActivityItem[] {
         : `AI step: ${d.title} — ${d.status === "drafting" ? "drafting" : d.status === "needs_review" ? "needs review" : d.status}`,
       detail: d.model ? `Model ${d.model}` : null,
     })),
-    // A "send" audit row duplicates the email item itself, so the timeline shows the email only (the audit log keeps both).
-    ...audits.filter((a) => a.action !== "send").map((a): ActivityItem => ({ id: `audit-${a.id}`, at: a.at, kind: STAGE_CHANGE.test(a.summary) ? "stage" : "audit", title: a.summary, detail: a.userName })),
+    // "Sent" and "Logged … email" audit rows duplicate the email item itself, so the timeline shows the email only
+    // (the audit log keeps both).
+    ...audits.filter((a) => a.action !== "send" && !/^Logged a (received|sent) email /.test(a.summary)).map((a): ActivityItem => ({ id: `audit-${a.id}`, at: a.at, kind: STAGE_CHANGE.test(a.summary) ? "stage" : "audit", title: a.summary, detail: a.userName })),
   ].sort((x, y) => y.at.getTime() - x.at.getTime());
 }
