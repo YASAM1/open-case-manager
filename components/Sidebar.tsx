@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import SearchDialog from "./SearchDialog";
 import UserMenu from "./UserMenu";
 import {
-  AdminIcon, BillingIcon, BoardIcon, CalendarIcon, DashboardIcon, FormsIcon, HomeIcon,
+  AdminIcon, AgentsIcon, BillingIcon, BoardIcon, CalendarIcon, DashboardIcon, FormsIcon, HomeIcon,
   InboxIcon, LeadsIcon, MarketingIcon, MattersIcon, PencilIcon, ReviewIcon, TasksIcon,
 } from "./icons";
 
@@ -50,7 +50,7 @@ function AiUsageMeter({ ai, isAdmin }: { ai: AiMeter; isAdmin: boolean }) {
   );
 }
 
-export type SidebarCounts = { leads?: number; review?: number; myOverdue?: number };
+export type SidebarCounts = { leads?: number; review?: number; myOverdue?: number; waiting?: number };
 
 function NavItem({ item, active }: { item: Item; active: boolean }) {
   return (
@@ -103,6 +103,10 @@ export default function Sidebar({ user, counts, ai }: { user: SidebarUser; count
       href: "/review", label: "AI review", icon: <ReviewIcon />,
       // Paper v2: amber mono count for drafts waiting on a human.
       trailing: counts.review ? <span className="font-mono text-[11px] font-semibold leading-[14px] text-warn">{counts.review}</span> : undefined,
+    },
+    {
+      href: "/agents-people", label: "Agents and People", icon: <AgentsIcon />, // F113: amber count = waiting on a human
+      trailing: counts.waiting ? <span className="font-mono text-[11px] font-semibold leading-[14px] text-warn">{counts.waiting}</span> : undefined,
     },
   ];
   const practice: Item[] = [

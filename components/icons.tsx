@@ -70,3 +70,15 @@ export const SendIcon = () => (
 export const ChevronDown = () => (
   <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden><path d="M3 4.5l3 3 3-3" stroke="#6F6E69" strokeWidth="1.4" strokeLinecap="round" /></svg>
 );
+
+// Paper v2 "Nav · Agents and People" (F113).
+export function AgentsIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden className="shrink-0">
+      <rect x="5.5" y="1.5" width="5" height="4" rx="1" stroke="currentColor" strokeWidth="1.4" />
+      <rect x="1.5" y="10.5" width="5" height="4" rx="1" stroke="currentColor" strokeWidth="1.4" />
+      <rect x="9.5" y="10.5" width="5" height="4" rx="1" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M8 5.5v2.5M4 10.5V8h8v2.5" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
+}

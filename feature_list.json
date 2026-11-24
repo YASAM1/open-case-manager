@@ -1399,7 +1399,7 @@
       "Each card shows status (running, working, waiting on a human, away) and today's tasks/hours or runs/to-review",
       "Person links are solid and agent links are dashed; the legend explains both"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F114",

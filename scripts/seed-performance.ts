@@ -84,6 +84,7 @@ export function seedDemoPerformance(now = new Date()): string {
         tx.insert(schema.invoice).values({
           id, number: nextNumber(), matterId: m.id, status: paid ? "paid" : "sent", issuedOn: ymd(issued), dueOn: ymd(due), totalCents: total,
           createdById: m.attorneyId, sentAt: issued, sentById: m.attorneyId, paidAt: paid ? paidAt : null, paidById: paid ? "u_masai" : null,
+          createdAt: issued, updatedAt: paid ? paidAt : issued, // dated to the issue date, not the day the seed ran
         }).run();
         tx.insert(schema.invoiceLine).values(lines).run();
         for (const e of rows) tx.update(schema.timeEntry).set({ invoiceId: id }).where(eq(schema.timeEntry.id, e.id)).run();
