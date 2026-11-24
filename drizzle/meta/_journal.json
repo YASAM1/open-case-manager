@@ -141,6 +141,13 @@
       "when": 1795550139588,
       "tag": "0019_white_omega_sentinel",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1795550524124,
+      "tag": "0020_slow_warstar",
+      "breakpoints": true
     }
   ]
 }

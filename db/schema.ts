@@ -280,6 +280,7 @@ export const document = sqliteTable(
     matterId: text("matter_id").notNull().references(() => matter.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
     createdById: text("created_by_id").notNull().references(() => user.id),
+    archivedAt: integer("archived_at", { mode: "timestamp_ms" }), // set with its matter (F050): read-only, still downloadable
     ...timestamps,
   },
   (t) => [index("document_matter_idx").on(t.matterId)],

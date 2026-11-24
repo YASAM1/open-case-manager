@@ -368,6 +368,7 @@ export default async function MatterPage({
                     <li key={doc.id} data-document={doc.title} className="flex min-h-11 items-center gap-3 border-b border-line-soft py-2">
                       <span className="w-[42px] shrink-0 rounded-[5px] border border-line py-px text-center font-mono text-[10.5px] leading-[14px] text-muted">{doc.current.typeLabel === "Word" ? "DOCX" : doc.current.typeLabel}</span>
                       <Link href={`/documents/${doc.id}`} className="min-w-0 grow truncate text-[14px] leading-[18px] text-ink hover:underline">{doc.title}</Link>
+                      {doc.archivedAt && <span className="shrink-0 rounded-[5px] bg-note px-[6px] py-px text-[11px] font-medium leading-[14px] text-[#9A5B00]">Archived · read-only</span>}
                       <span className="shrink-0 font-mono text-[12px] text-muted">v{doc.current.version}</span>
                       <span className="w-[64px] shrink-0 text-right text-[12px] text-muted">{formatBytes(doc.current.sizeBytes)}</span>
                       <span className="w-[200px] shrink-0 truncate text-right text-[12px] text-faint">{doc.current.uploadedBy} · {formatDate(doc.current.at.toLocaleDateString("en-CA"))}</span>

@@ -727,7 +727,7 @@
       "Open it from /archive",
       "Documents are listed and downloadable but cannot be replaced or deleted"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F051",

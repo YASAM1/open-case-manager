@@ -19,7 +19,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
   if (!d) notFound();
   const { doc, matter, versions } = d;
   const current = versions[0];
-  const readOnly = !!matter.archivedAt;
+  const readOnly = !!matter.archivedAt || !!doc.archivedAt;
 
   return (
     <Panel

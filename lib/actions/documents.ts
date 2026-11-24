@@ -77,7 +77,7 @@ export async function uploadNewVersion(documentId: string, _prev: UploadState, f
   const doc = db.select().from(schema.document).where(eq(schema.document.id, documentId)).get();
   if (!doc) return { error: "This document no longer exists.", attempt: Date.now() };
   const m = db.select({ number: schema.matter.number, archivedAt: schema.matter.archivedAt }).from(schema.matter).where(eq(schema.matter.id, doc.matterId)).get();
-  if (!m || m.archivedAt) return { error: "This matter is archived, so its documents are read-only.", attempt: Date.now() };
+  if (!m || m.archivedAt || doc.archivedAt) return { error: "This document is archived with its matter, so it's read-only.", attempt: Date.now() };
 
   const rel = await store(documentId, u);
   const version = db.transaction((tx) => {

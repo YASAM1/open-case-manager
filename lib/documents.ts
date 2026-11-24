@@ -3,7 +3,7 @@ import { db, schema } from "@/db";
 import { DOCUMENT_TYPES, extOf } from "@/lib/document-rules";
 
 export type MatterDocument = {
-  id: string; title: string; createdAt: Date;
+  id: string; title: string; createdAt: Date; archivedAt: Date | null;
   current: { id: string; version: number; fileName: string; sizeBytes: number; typeLabel: string; uploadedBy: string; at: Date };
   versions: number;
 };
@@ -24,7 +24,7 @@ export function listMatterDocuments(matterId: string): MatterDocument[] {
     if (!cur) return [];
     const ext = extOf(cur.v.fileName);
     return [{
-      id: d.id, title: d.title, createdAt: d.createdAt, versions: mine.length,
+      id: d.id, title: d.title, createdAt: d.createdAt, archivedAt: d.archivedAt, versions: mine.length,
       current: { id: cur.v.id, version: cur.v.version, fileName: cur.v.fileName, sizeBytes: cur.v.sizeBytes, typeLabel: ext ? DOCUMENT_TYPES[ext].label : "File", uploadedBy: cur.uploadedBy, at: cur.v.createdAt },
     }];
   });

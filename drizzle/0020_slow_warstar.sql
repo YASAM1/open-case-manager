@@ -1,0 +1,1 @@
+ALTER TABLE `document` ADD `archived_at` integer;

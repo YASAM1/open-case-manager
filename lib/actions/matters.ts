@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { forbidden } from "next/navigation";
@@ -158,8 +158,11 @@ export async function archiveMatter(matterId: string): Promise<void> {
   const m = db.select().from(schema.matter).where(eq(schema.matter.id, matterId)).get();
   if (!m || m.archivedAt) return;
   db.transaction((tx) => {
-    tx.update(schema.matter).set({ archivedAt: new Date(), archivedById: me.id, updatedAt: new Date() }).where(eq(schema.matter.id, matterId)).run();
-    audit(tx, me, "archive", "matter", matterId, `Archived ${m.number} · ${m.name}`);
+    const at = new Date();
+    tx.update(schema.matter).set({ archivedAt: at, archivedById: me.id, updatedAt: at }).where(eq(schema.matter.id, matterId)).run();
+    // Its documents are archived with it (F050): kept, listed and downloadable, but read-only.
+    const docs = tx.update(schema.document).set({ archivedAt: at, updatedAt: at }).where(and(eq(schema.document.matterId, matterId), isNull(schema.document.archivedAt))).run().changes;
+    audit(tx, me, "archive", "matter", matterId, `Archived ${m.number} · ${m.name}${docs ? ` and its ${docs} ${docs === 1 ? "document" : "documents"}` : ""}`);
   });
   revalidatePath("/matters");
   revalidatePath("/archive");
@@ -173,6 +176,7 @@ export async function restoreMatter(matterId: string): Promise<void> {
   db.transaction((tx) => {
     // Stage is untouched by archive/restore, so the matter returns to the stage it was in.
     tx.update(schema.matter).set({ archivedAt: null, archivedById: null, updatedAt: new Date() }).where(eq(schema.matter.id, matterId)).run();
+    tx.update(schema.document).set({ archivedAt: null, updatedAt: new Date() }).where(eq(schema.document.matterId, matterId)).run();
     audit(tx, me, "restore", "matter", matterId, `Restored ${m.number} · ${m.name} (stage ${m.stage})`);
   });
   revalidatePath("/matters");
