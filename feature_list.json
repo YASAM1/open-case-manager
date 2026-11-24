@@ -315,7 +315,7 @@
       "Open a matter",
       "The Delete button and rate field are hidden, and a direct request to the delete endpoint returns 403"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F022",

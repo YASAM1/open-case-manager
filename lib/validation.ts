@@ -72,6 +72,12 @@ export const matterEditSchema = z.object({
   referralSource: z.union([z.literal(""), z.enum(REFERRAL_SOURCES, { message: "Choose a referral source from the list." })]),
   referredBy: z.string().trim().max(160, "Referred by must be 160 characters or fewer."),
   description: z.string().trim().max(2000, "Summary must be 2,000 characters or fewer."),
+  // Billing rate in dollars, e.g. "325" or "325.50". Admins and attorneys only (F021).
+  hourlyRate: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^\$?\d{1,5}(\.\d{1,2})?$/.test(v), "Enter an hourly rate like 325 or 325.50.")
+    .transform((v) => (v === "" ? null : Math.round(Number(v.replace("$", "")) * 100))),
 });
 export type MatterEditValues = z.input<typeof matterEditSchema>;
 

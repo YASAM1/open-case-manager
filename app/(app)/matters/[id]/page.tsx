@@ -4,12 +4,14 @@ import type { ReactNode } from "react";
 import { addMatterPerson } from "@/lib/actions/people";
 import AddPersonDialog from "@/components/AddPersonDialog";
 import { ArchiveMatterButton } from "@/components/ArchiveButtons";
+import DeleteMatterButton from "@/components/DeleteMatterButton";
 import PersonRowActions from "@/components/PersonRowActions";
 import { Avatar } from "@/components/Avatar";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { SectionTitle, btnSecondary } from "@/components/ui";
 import { CASE_TYPES, PERSON_ROLES } from "@/lib/domain";
 import { formatDate, formatDateTime, todayIso } from "@/lib/format";
+import { requireUser } from "@/lib/current-user";
 import { getMatterDetail, getMatterPeople, listPeopleOnFile, personName } from "@/lib/matters";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +38,8 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 
 export default async function MatterPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const me = await requireUser();
+  const canSeeRate = me.role === "admin" || me.role === "attorney"; // paralegals never see rates (F021)
   const d = getMatterDetail(id);
   if (!d) notFound();
   const { matter: m, clients, attorney, paralegal, keyDates } = d;
@@ -58,7 +62,9 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
             title={m.name}
             subtitle={[clients.map(personName).join(" & "), CASE_TYPES[m.caseType], m.stage].filter(Boolean).join(" · ")}
             actions={
-              m.archivedAt ? undefined : (
+              m.archivedAt ? (
+                me.role === "admin" ? <DeleteMatterButton id={m.id} label={`${m.number} · ${m.name}`} /> : undefined
+              ) : (
                 <div className="flex gap-2">
                   <Link href={`/matters/${m.id}/edit`} className={btnSecondary}>Edit</Link>
                   <ArchiveMatterButton id={m.id} label={`${m.number} · ${m.name}`} />
@@ -89,6 +95,13 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
                   {m.referralSource ?? <span className="text-faint">Not recorded</span>}
                   {m.referredBy && <span className="text-muted"> · referred by {m.referredBy}</span>}
                 </Row>
+                {canSeeRate && (
+                  <Row label="Hourly rate">
+                    {m.hourlyRateCents == null
+                      ? <span className="text-faint">Contingency / not set</span>
+                      : <span className="font-mono text-[13px]">${(m.hourlyRateCents / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}/h</span>}
+                  </Row>
+                )}
                 {m.description && <Row label="Summary"><span className="text-body">{m.description}</span></Row>}
               </dl>
             </section>

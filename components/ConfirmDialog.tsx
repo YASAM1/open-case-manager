@@ -5,8 +5,9 @@ import { btnPrimary, btnSecondary } from "./ui";
 
 // On-page confirmation dialog (HTML <dialog>, never window.confirm — CLAUDE.md rule 6).
 export default function ConfirmDialog({
-  trigger, title, body, confirmLabel, onConfirm, triggerClassName = btnSecondary,
+  trigger, title, body, confirmLabel, onConfirm, triggerClassName = btnSecondary, confirmClassName = btnPrimary,
 }: {
+  confirmClassName?: string;
   trigger: ReactNode;
   title: string;
   body: ReactNode;
@@ -36,7 +37,7 @@ export default function ConfirmDialog({
             </button>
             <button
               type="button"
-              className={btnPrimary}
+              className={confirmClassName}
               disabled={pending}
               onClick={() => start(async () => { await onConfirm(); ref.current?.close(); })}
             >

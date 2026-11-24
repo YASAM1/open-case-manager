@@ -1,0 +1,1 @@
+ALTER TABLE `matter` ADD `hourly_rate_cents` integer;

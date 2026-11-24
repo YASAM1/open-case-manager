@@ -48,6 +48,7 @@ export const matter = sqliteTable(
     description: text("description"),
     openedOn: text("opened_on").notNull(), // YYYY-MM-DD
     incidentDate: text("incident_date"), // YYYY-MM-DD
+    hourlyRateCents: integer("hourly_rate_cents"), // billing rate; admins + attorneys only (F021)
     archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
     archivedById: text("archived_by_id").references(() => user.id),
     ...timestamps,

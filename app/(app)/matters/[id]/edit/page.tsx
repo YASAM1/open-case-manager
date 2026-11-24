@@ -6,12 +6,15 @@ import { Content, PageHeader, Panel } from "@/components/Panel";
 import { db, schema } from "@/db";
 import { updateMatter } from "@/lib/actions/matters";
 import { CASE_TYPES } from "@/lib/domain";
+import { requireUser } from "@/lib/current-user";
 import { getMatter } from "@/lib/matters";
 
 export const dynamic = "force-dynamic";
 
 export default async function EditMatterPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const me = await requireUser();
+  const canSetRate = me.role === "admin" || me.role === "attorney"; // paralegals never see the rate (F021)
   const m = getMatter(id);
   if (!m || m.archivedAt) notFound();
 
@@ -36,11 +39,13 @@ export default async function EditMatterPage({ params }: { params: Promise<{ id:
           number={m.number}
           caseTypeLabel={CASE_TYPES[m.caseType]}
           cancelHref={`/matters/${m.id}`}
+          canSetRate={canSetRate}
           attorneys={staff(["attorney", "admin"])}
           paralegals={staff(["paralegal"])}
           initial={{
             matterName: m.name, attorneyId: m.attorneyId, paralegalId: m.paralegalId ?? "",
             referralSource: m.referralSource ?? "", referredBy: m.referredBy ?? "", description: m.description ?? "",
+            ...(canSetRate ? { hourlyRate: m.hourlyRateCents == null ? "" : String(m.hourlyRateCents / 100) } : {}),
           }}
         />
       </Content>

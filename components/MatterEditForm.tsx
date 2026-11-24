@@ -10,10 +10,11 @@ type Option = { id: string; name: string };
 type Action = (prev: FormState<MatterEditValues>, fd: FormData) => Promise<FormState<MatterEditValues>>;
 
 export default function MatterEditForm({
-  action, initial, attorneys, paralegals, cancelHref, number, caseTypeLabel,
+  action, initial, attorneys, paralegals, cancelHref, number, caseTypeLabel, canSetRate,
 }: {
+  canSetRate: boolean;
   action: Action;
-  initial: Record<keyof MatterEditValues, string>;
+  initial: Record<Exclude<keyof MatterEditValues, "hourlyRate">, string> & { hourlyRate?: string };
   attorneys: Option[];
   paralegals: Option[];
   cancelHref: string;
@@ -66,6 +67,12 @@ export default function MatterEditForm({
           <Input id="referredBy" name="referredBy" defaultValue={v.referredBy} error={e.referredBy} autoComplete="off" />
         </Field>
       </div>
+
+      {canSetRate && (
+        <Field label="Hourly rate" htmlFor="hourlyRate" error={e.hourlyRate} hint="Dollars per hour · leave blank for contingency matters">
+          <Input id="hourlyRate" name="hourlyRate" inputMode="decimal" defaultValue={v.hourlyRate} error={e.hourlyRate} autoComplete="off" />
+        </Field>
+      )}
 
       <Field label="Summary" htmlFor="description" error={e.description}>
         <textarea id="description" name="description" defaultValue={v.description} rows={3} className={`${inputCls} h-auto py-2`} />

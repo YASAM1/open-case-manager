@@ -189,6 +189,7 @@ async function seed() {
         id: matterId, number: m.number, name: m.name, caseType: m.caseType, stage: m.stage,
         attorneyId: m.attorney, paralegalId: m.paralegal, referralSource: m.referral, referredBy: m.referredBy,
         description: m.description, openedOn: m.openedOn, incidentDate: m.incidentDate,
+        hourlyRateCents: m.caseType === "family" ? 32500 : null, // family = hourly $325; PI = contingency
       }).run();
 
       m.clients.forEach((c, i) => {
