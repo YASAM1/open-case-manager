@@ -1164,7 +1164,7 @@
       "See an answer with links to the matching matters",
       "As the paralegal, admin-only data (e.g. revenue per attorney) is not revealed"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F084",

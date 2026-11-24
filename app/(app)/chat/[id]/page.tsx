@@ -37,7 +37,8 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
           const draft = msg.draftId ? db.select().from(schema.aiDraft).where(eq(schema.aiDraft.id, msg.draftId)).get() : null;
           return (
             <div key={msg.id} className="flex w-[720px] max-w-full flex-col gap-[22px]">
-              {log && (
+              {log && log.steps.length === 0 && <p className="text-[13px] leading-4 text-muted">Answered in {Math.max(1, Math.round(log.durationMs / 1000))} sec · no records needed</p>}
+              {log && log.steps.length > 0 && (
                 <details open className="group flex flex-col gap-2" data-work-log>
                   <summary className="flex cursor-pointer list-none items-center gap-2 text-[13px] leading-4 text-muted">
                     <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden className="transition-transform group-open:rotate-90"><path d="M4.5 3l3 3-3 3" stroke="#6F6E69" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -53,7 +54,10 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
                   </ul>
                 </details>
               )}
-              <p className="whitespace-pre-wrap font-serif text-[17px] leading-[27px] text-ink">{msg.text}</p>
+              <p className="whitespace-pre-wrap font-serif text-[17px] leading-[27px] text-ink">
+                {/* Only **bold** is rendered; everything else is plain text (never HTML). */}
+                {msg.text.split(/(\*\*[^*]+\*\*)/).map((part, i) => (part.startsWith("**") && part.endsWith("**") ? <strong key={i} className="font-semibold">{part.slice(2, -2)}</strong> : part))}
+              </p>
               {draft && draft.content && <ChatDraftCard draftId={draft.id} title={draft.title} status={draft.status} matterId={draft.matterId} content={JSON.parse(draft.content) as DraftContent} sourcesCount={sources.length} />}
               {sources.length > 0 && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] leading-4 text-muted" data-sources>

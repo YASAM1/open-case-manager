@@ -1,8 +1,8 @@
 import { Panel } from "@/components/Panel";
-import { PlusIcon, SendIcon } from "@/components/icons";
 import { requireUser } from "@/lib/current-user";
 import { getSuggestions } from "@/lib/suggestions";
 import SuggestionBubble from "@/components/SuggestionBubble";
+import HomeAsk from "@/components/HomeAsk";
 
 export const dynamic = "force-dynamic";
 
@@ -29,35 +29,7 @@ export default async function HomePage() {
           </h1>
         </div>
 
-        <form
-          className="flex w-[720px] max-w-full flex-col gap-[14px] rounded-[16px] border border-input bg-panel pb-3 pl-[18px] pr-[14px] pt-4 shadow-[0_1px_2px_#1A1A190A,0_10px_30px_#1A1A190D]"
-          aria-label="Ask the assistant"
-        >
-          <textarea
-            name="prompt"
-            rows={1}
-            placeholder="Ask about a matter, a client, or the firm…"
-            className="resize-none bg-transparent text-[16px] leading-5 text-ink outline-none placeholder:text-faint"
-          />
-          <div className="flex items-center gap-2">
-            <button type="button" aria-label="Attach" className="flex size-7 shrink-0 items-center justify-center rounded-[8px] border border-line">
-              <PlusIcon />
-            </button>
-            <button type="button" className="flex h-7 items-center rounded-[8px] border border-line px-[10px] text-[12px] leading-4 text-body">
-              @ Matter
-            </button>
-            <div className="grow" />
-            <span className="text-[12px] leading-4 text-faint">Drafts need your approval · nothing is sent</span>
-            {/* Sending a prompt is built in M10 (F079–F081). */}
-            <button
-              type="button"
-              aria-label="Send"
-              className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-primary"
-            >
-              <SendIcon />
-            </button>
-          </div>
-        </form>
+        <HomeAsk />
 
         {/* F080: Paper "Suggested from your cases" — three bubbles, each naming a matter, an action and why. */}
         {suggestions.items.length > 0 && (

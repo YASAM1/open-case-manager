@@ -6,7 +6,7 @@ import { visibleLeads, visibleMatters } from "@/lib/visibility";
 
 // Global search (F076). Same visibility as the list pages: open (not archived) matters and leads, and people on
 // those matters. Every caller passes the signed-in user so permission rules live in one place (F078).
-export type SearchHit = { type: "matter" | "lead" | "person"; id: string; title: string; sub: string; href: string; snippet?: string };
+export type SearchHit = { type: "matter" | "lead" | "person"; id: string; title: string; sub: string; href: string; snippet?: string; matter?: string };
 export type SearchGroups = { matters: SearchHit[]; leads: SearchHit[]; people: SearchHit[] };
 
 const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -72,8 +72,9 @@ export function searchRecords(qRaw: string, me: CurrentUser, limit = 8): SearchG
       sub: `Lead · ${CASE_TYPES[l.caseType]} · ${l.status}${l.convertedMatterId ? " · converted to a matter" : ""}`, href: `/leads/${l.id}/edit`,
       snippet: contactSnippet(l) ?? (snippet(l.notes, q) ? `Notes: ${snippet(l.notes, q)}` : undefined),
     })),
-    people: people.filter((p) => !seen.has(p.c.id) && seen.add(p.c.id)).slice(0, limit).map((p) => ({
-      type: "person", id: p.c.id, title: [p.c.firstName, p.c.lastName].filter(Boolean).join(" ") || p.c.organization || "—",
+    // One row per person per matter: someone on two matters (e.g. opposing counsel here, referrer there) shows twice.
+    people: people.filter((p) => { const k = `${p.c.id}:${p.matterId}`; return !seen.has(k) && !!seen.add(k); }).slice(0, limit).map((p) => ({
+      type: "person", id: `${p.c.id}:${p.matterId}`, matter: p.matterName, title: [p.c.firstName, p.c.lastName].filter(Boolean).join(" ") || p.c.organization || "—",
       sub: `${p.role ? p.role.replace(/_/g, " ") : "Client"}${p.c.organization ? ` · ${p.c.organization}` : ""} · ${p.matterName}`, href: `/matters/${p.matterId}`,
       snippet: contactSnippet(p.c),
     })),
