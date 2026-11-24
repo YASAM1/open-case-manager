@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { addMatterPerson } from "@/lib/actions/people";
 import AddPersonDialog from "@/components/AddPersonDialog";
+import AddTaskDialog from "@/components/AddTaskDialog";
+import { addTask } from "@/lib/actions/tasks";
+import { db, schema } from "@/db";
 import { ArchiveMatterButton } from "@/components/ArchiveButtons";
 import DeleteMatterButton from "@/components/DeleteMatterButton";
 import PersonRowActions from "@/components/PersonRowActions";
@@ -265,7 +268,13 @@ export default async function MatterPage({
               )}
             </section>
             <section aria-label="Tasks">
-              <SectionTitle>Tasks</SectionTitle>
+              <SectionTitle action={m.archivedAt ? undefined : (
+                <AddTaskDialog
+                  action={addTask.bind(null, m.id)}
+                  staff={db.select({ id: schema.user.id, name: schema.user.name, role: schema.user.role }).from(schema.user).orderBy(schema.user.name).all()}
+                  defaultOwnerId={me.id}
+                />
+              )}>Tasks</SectionTitle>
               {tasks.length === 0 ? (
                 <p className="border-t border-line pt-3 text-[13px] text-faint">No open tasks.</p>
               ) : (

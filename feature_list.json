@@ -570,7 +570,7 @@
       "Fill title, owner and due date",
       "The task appears on the matter after a refresh"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F040",

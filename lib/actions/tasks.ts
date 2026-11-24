@@ -1,0 +1,42 @@
+"use server";
+
+import { and, eq, inArray } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { db, schema } from "@/db";
+import { audit } from "@/lib/audit";
+import { requireUser } from "@/lib/current-user";
+import { formatDate } from "@/lib/format";
+
+export type TaskFormState = { errors?: Partial<Record<"title" | "ownerId" | "dueDate" | "form", string>>; values?: Record<string, string>; ok?: boolean; attempt?: number };
+
+const taskSchema = z.object({
+  title: z.string().trim().min(1, "Give the task a title.").max(200, "Keep the title to 200 characters."),
+  ownerId: z.string().trim().min(1, "Choose who owns this task."),
+  dueDate: z.string().trim().refine((v) => v === "" || (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))), "Choose a valid due date."),
+});
+
+// F039: add a task to a matter (any signed-in staff member).
+export async function addTask(matterId: string, _prev: TaskFormState, fd: FormData): Promise<TaskFormState> {
+  const me = await requireUser();
+  const raw = { title: String(fd.get("title") ?? ""), ownerId: String(fd.get("ownerId") ?? ""), dueDate: String(fd.get("dueDate") ?? "") };
+  const p = taskSchema.safeParse(raw);
+  if (!p.success) {
+    const errors: TaskFormState["errors"] = {};
+    for (const i of p.error.issues) errors[String(i.path[0]) as "title"] ??= i.message;
+    return { errors, values: raw, attempt: Date.now() };
+  }
+  const m = db.select().from(schema.matter).where(eq(schema.matter.id, matterId)).get();
+  if (!m || m.archivedAt) return { errors: { form: "This matter is no longer open." }, values: raw, attempt: Date.now() };
+  const owner = db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user)
+    .where(and(eq(schema.user.id, p.data.ownerId), inArray(schema.user.role, ["admin", "attorney", "paralegal"]))).get();
+  if (!owner) return { errors: { ownerId: "Choose someone from the list." }, values: raw, attempt: Date.now() };
+
+  const id = crypto.randomUUID();
+  db.transaction((tx) => {
+    tx.insert(schema.task).values({ id, matterId, title: p.data.title, ownerId: owner.id, dueDate: p.data.dueDate || null, source: "manual" }).run();
+    audit(tx, me, "create", "matter", matterId, `Added task “${p.data.title}” for ${owner.name}${p.data.dueDate ? `, due ${formatDate(p.data.dueDate)}` : ""} on ${m.number}`);
+  });
+  revalidatePath(`/matters/${matterId}`);
+  return { ok: true, attempt: Date.now() };
+}
