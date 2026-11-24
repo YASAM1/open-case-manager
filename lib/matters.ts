@@ -71,3 +71,12 @@ export function getMatterClients(matterId: string) {
     .all()
     .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
 }
+
+export function getMatterDetail(matterId: string) {
+  const m = getMatter(matterId);
+  if (!m) return null;
+  const staff = (uid: string | null) =>
+    uid ? db.select({ id: user.id, name: user.name, title: user.title, initials: user.initials, color: user.avatarColor }).from(user).where(eq(user.id, uid)).get() ?? null : null;
+  const keyDates = db.select().from(schema.keyDate).where(eq(schema.keyDate.matterId, matterId)).all().sort((a, b) => a.date.localeCompare(b.date));
+  return { matter: m, clients: getMatterClients(matterId), attorney: staff(m.attorneyId), paralegal: staff(m.paralegalId), keyDates };
+}

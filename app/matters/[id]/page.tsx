@@ -1,17 +1,41 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+import { Avatar } from "@/components/Avatar";
 import { Content, PageHeader, Panel } from "@/components/Panel";
+import { SectionTitle } from "@/components/ui";
 import { CASE_TYPES } from "@/lib/domain";
-import { getMatter, getMatterClients, personName } from "@/lib/matters";
+import { formatDate, todayIso } from "@/lib/format";
+import { getMatterDetail, personName } from "@/lib/matters";
 
 export const dynamic = "force-dynamic";
 
+// A label/value row (Paper v2 table rhythm: 12px muted label, 14px value, #F0EFEC rule).
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-11 items-center gap-4 border-b border-line-soft py-[10px]">
+      <dt className="w-[150px] shrink-0 text-[12px] leading-4 text-muted">{label}</dt>
+      <dd className="min-w-0 grow text-[14px] leading-[18px] text-ink">{children}</dd>
+    </div>
+  );
+}
+
+// Side card (Paper v2 "Import preview" card: #FAFAF8, #E7E6E3 border, 12px radius, 18px padding).
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="flex flex-col gap-3 rounded-[12px] border border-line bg-card-soft p-[18px]">
+      <h2 className="text-[14px] font-semibold leading-[18px] text-ink">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
 export default async function MatterPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const m = getMatter(id);
-  if (!m) notFound();
-  const clients = getMatterClients(m.id);
-  const clientLine = clients.map(personName).join(" & ");
+  const d = getMatterDetail(id);
+  if (!d) notFound();
+  const { matter: m, clients, attorney, paralegal, keyDates } = d;
+  const today = todayIso();
 
   return (
     <Panel
@@ -25,13 +49,79 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
       <Content>
         <div className="flex flex-col gap-2">
           <span className="font-mono text-[12px] leading-4 text-muted">{m.number}</span>
-          <PageHeader title={m.name} subtitle={[clientLine, CASE_TYPES[m.caseType], m.stage].filter(Boolean).join(" · ")} />
+          <PageHeader
+            title={m.name}
+            subtitle={[clients.map(personName).join(" & "), CASE_TYPES[m.caseType], m.stage].filter(Boolean).join(" · ")}
+          />
         </div>
-        <dl className="flex flex-col gap-[2px]">
-          <dt className="text-[12px] leading-4 text-muted">Referral source</dt>
-          <dd className="text-[14px] leading-[18px] text-ink">{m.referralSource ?? "Not recorded"}</dd>
-          {m.referredBy && <dd className="text-[13px] leading-[18px] text-muted">Referred by {m.referredBy}</dd>}
-        </dl>
+
+        <div className="flex items-start gap-12">
+          <div className="flex min-w-0 grow flex-col gap-8">
+            <section aria-label="Case">
+              <SectionTitle>Case</SectionTitle>
+              <dl className="border-t border-line">
+                <Row label="Matter number"><span className="font-mono text-[13px]">{m.number}</span></Row>
+                <Row label="Case type">{CASE_TYPES[m.caseType]}</Row>
+                <Row label="Stage">{m.stage}</Row>
+                <Row label="Opened"><span className="font-mono text-[13px]">{formatDate(m.openedOn)}</span></Row>
+                {m.incidentDate && <Row label="Incident date"><span className="font-mono text-[13px]">{formatDate(m.incidentDate)}</span></Row>}
+                <Row label="Referral source">
+                  {m.referralSource ?? <span className="text-faint">Not recorded</span>}
+                  {m.referredBy && <span className="text-muted"> · referred by {m.referredBy}</span>}
+                </Row>
+                {m.description && <Row label="Summary"><span className="text-body">{m.description}</span></Row>}
+              </dl>
+            </section>
+
+            <section aria-label="Key dates">
+              <SectionTitle>Key dates</SectionTitle>
+              {keyDates.length === 0 ? (
+                <p className="border-t border-line pt-3 text-[13px] text-faint">No key dates yet.</p>
+              ) : (
+                <ul className="border-t border-line">
+                  {keyDates.map((k) => {
+                    const past = k.date < today;
+                    return (
+                      <li key={k.id} className="flex h-11 items-center gap-4 border-b border-line-soft">
+                        <span className={`w-[120px] shrink-0 font-mono text-[13px] ${past ? "text-faint" : "text-ink"}`}>{formatDate(k.date)}</span>
+                        <span className={`grow text-[14px] leading-[18px] ${past ? "text-muted" : "text-ink"}`}>{k.label}</span>
+                        {past && <span className="text-[12px] text-faint">Past</span>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          </div>
+
+          <aside className="flex w-[320px] shrink-0 flex-col gap-4">
+            <Card title="Client">
+              {clients.map((c) => (
+                <div key={c.id} className="flex flex-col gap-[2px]">
+                  <span className="text-[14px] font-medium leading-[18px] text-ink">
+                    {personName(c)}
+                    {clients.length > 1 && <span className="font-normal text-muted"> · {c.isPrimary ? "primary" : "additional"}</span>}
+                  </span>
+                  {c.email && <span className="text-[13px] leading-[18px] text-body">{c.email}</span>}
+                  {c.phone && <span className="font-mono text-[12px] leading-[18px] text-body">{c.phone}</span>}
+                  {!c.email && !c.phone && <span className="text-[13px] text-faint">No contact details yet</span>}
+                </div>
+              ))}
+            </Card>
+
+            <Card title="Team">
+              {[{ role: "Attorney", p: attorney }, { role: "Paralegal", p: paralegal }].map(({ role, p }) => (
+                <div key={role} className="flex items-center gap-[10px]">
+                  {p ? <Avatar initials={p.initials} color={p.color} size={26} /> : <span className="size-[26px] shrink-0 rounded-full border border-dashed border-input" />}
+                  <div className="flex min-w-0 flex-col">
+                    <span className="text-[13px] font-medium leading-4 text-ink">{p ? p.name : "Not assigned"}</span>
+                    <span className="text-[12px] leading-4 text-muted">{p && p.title !== role ? `${role} · ${p.title}` : role}</span>
+                  </div>
+                </div>
+              ))}
+            </Card>
+          </aside>
+        </div>
       </Content>
     </Panel>
   );

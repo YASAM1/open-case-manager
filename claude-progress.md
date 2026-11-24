@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F009** (2026-11-23): Matter page sections Case, Key dates, Client card, Team card (v2 card + row styles). Verified in Chrome: opened Okonkwo from the list; every section value equals the seed.
 - **F008** (2026-11-23): Chat's pick = Referral source (+ optional Referred by), from the shared list in lib/domain.ts; zod enum on the server. Verified in Chrome: created "Shaw custody" with Attorney referral; shown on detail and as a list column.
 - **F007** (2026-11-23): Matter page header now shows the client(s). Verified in Chrome: "Zoë Ñúñez-Østergaard Abernathy-Whitfield" exact on list and detail; 48px row at 1440, wraps without overflow at 1100.
 - **F006** (2026-11-23): zod errors shown inline (role=alert, aria-invalid); form remounts with submitted values so selects are not cleared by React 19's post-action reset. Verified in Chrome: blank client -> "Client name is required.", other fields kept, 0 matters created.

@@ -108,7 +108,7 @@
       "See sections: Client, Case, Team, Key dates",
       "Values match the seed data"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F010",
