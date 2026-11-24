@@ -33,6 +33,7 @@ import { getCompletedTasks, getMatterDetail, getMatterPeople, getMatterTasks, li
 import TaskCheckbox from "@/components/TaskCheckbox";
 import TaskDue from "@/components/TaskDue";
 import NoteForm from "@/components/NoteForm";
+import ActivityIcon from "@/components/ActivityIcon";
 import UploadDocumentDialog from "@/components/UploadDocumentDialog";
 import { uploadDocument } from "@/lib/actions/documents";
 import { listMatterDocuments } from "@/lib/documents";
@@ -139,13 +140,13 @@ export default async function MatterPage({
             {!m.archivedAt && <NoteForm action={addNote.bind(null, m.id)} />}
             <ol className="border-t border-line">
               {getMatterActivity(m.id).map((a) => (
-                <li key={a.id} data-kind={a.kind} className="flex gap-4 border-b border-line-soft py-3">
+                <li key={a.id} data-kind={a.kind} className="flex items-start gap-4 border-b border-line-soft py-3">
                   <span className="w-[170px] shrink-0 whitespace-nowrap font-mono text-[12px] leading-[18px] text-muted">{formatDateTime(a.at)}</span>
-                  <span className="mt-[6px] size-[7px] shrink-0 rounded-full" style={{ backgroundColor: a.kind === "automation" ? "#1E5B47" : a.kind === "note" ? "#B7791F" : a.kind === "document" ? "#4F6D8A" : "#C9C8C3" }} aria-hidden />
+                  <ActivityIcon kind={a.kind} />
                   <div className="flex min-w-0 flex-col gap-[2px]">
-                    <span className={`text-[14px] leading-[18px] ${a.kind === "automation" || a.kind === "note" || a.kind === "document" ? "font-medium text-ink" : "text-ink"}`}>{a.title}</span>
+                    <span className={`text-[14px] leading-[18px] text-ink ${a.kind === "audit" ? "" : "font-medium"}`}>{a.title}</span>
                     {a.body && <p className="whitespace-pre-wrap text-[13px] leading-5 text-body">{a.body}</p>}
-                    {a.detail && <span className="text-[12px] leading-4 text-muted">{a.kind === "automation" ? `Trigger: ${a.detail}` : a.detail}</span>}
+                    {a.detail && <span className="text-[12px] leading-4 text-muted">{a.detail}</span>}
                   </div>
                 </li>
               ))}

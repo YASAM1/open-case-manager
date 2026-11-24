@@ -3,6 +3,7 @@
 import { hashPassword } from "better-auth/crypto";
 import { SOL_LABEL, suggestSol } from "../lib/sol";
 import { db, schema } from "../db";
+import { seedDemoActivity } from "./seed-activity";
 import type { CaseType, PersonRole, ReferralSource } from "../lib/domain";
 
 const {
@@ -184,7 +185,12 @@ async function seed() {
   const passwordHash = await hashPassword(SEED_PASSWORD); // same hashing Better Auth uses at sign-in
 
   db.transaction((tx) => {
-    for (const t of [task, session, account, verification, auditLog, keyDate, matterPerson, matterClient, matter, lead, contact, matterNumberCounter, user]) {
+    // Children first: foreign keys are enforced (db/index.ts).
+    const { emailMessage, note, documentVersion, document, aiDraft, automationRun, negotiationEntry, conflictCheck, formSubmission, intakeForm } = schema;
+    for (const t of [
+      emailMessage, note, documentVersion, document, aiDraft, automationRun, negotiationEntry, conflictCheck, formSubmission, intakeForm,
+      task, session, account, verification, auditLog, keyDate, matterPerson, matterClient, matter, lead, contact, matterNumberCounter, user,
+    ]) {
       tx.delete(t).run();
     }
 
@@ -244,6 +250,7 @@ async function seed() {
     tx.insert(lead).values(leads.map((l) => ({ id: id(), ...l }))).run();
   });
 
+  console.log(await seedDemoActivity()); // F051: a mixed Activity timeline on PI-26-019
   console.log(`Seeded ${staff.length} staff (sign-in password = SEED_USER_PASSWORD from .env), ${matters.length} matters and ${leads.length} leads.`);
 }
 

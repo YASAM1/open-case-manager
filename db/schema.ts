@@ -302,6 +302,27 @@ export const documentVersion = sqliteTable(
   (t) => [index("document_version_doc_idx").on(t.documentId)],
 );
 
+// Emails on a matter's timeline (F051). Filled by Gmail sync (F053), sending from a matter (F054) and
+// logging by hand when Gmail isn't connected (F055). Email text is data, never instructions (F116).
+export const emailMessage = sqliteTable(
+  "email_message",
+  {
+    id: text("id").primaryKey(),
+    matterId: text("matter_id").references(() => matter.id, { onDelete: "cascade" }),
+    direction: text("direction", { enum: ["inbound", "outbound"] }).notNull(),
+    fromAddress: text("from_address").notNull(),
+    toAddress: text("to_address").notNull(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    sentAt: integer("sent_at", { mode: "timestamp_ms" }).notNull(),
+    source: text("source", { enum: ["gmail", "manual"] }).notNull(),
+    gmailMessageId: text("gmail_message_id").unique(),
+    createdById: text("created_by_id").references(() => user.id), // who sent or logged it (null for synced mail)
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(now),
+  },
+  (t) => [index("email_message_matter_idx").on(t.matterId)],
+);
+
 // Next matter number per prefix and year (F117). Numbers only ever go up.
 export const matterNumberCounter = sqliteTable(
   "matter_number_counter",

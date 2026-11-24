@@ -738,7 +738,7 @@
       "Open a seeded matter's Activity tab",
       "See mixed item types in reverse chronological order with icons"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F052",
