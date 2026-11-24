@@ -220,6 +220,7 @@ async function seed() {
             : suggested ? { solDate: suggested, solStatus: "suggested" as const } : {};
         })()),
         hourlyRateCents: m.caseType === "family" ? 32500 : null, // family = hourly $325; PI = contingency
+        feeType: m.caseType === "family" ? ("hourly" as const) : ("contingency" as const), // F127
       }).run();
 
       m.clients.forEach((c, i) => {

@@ -72,6 +72,12 @@ export const leadFormSchema = z.object({
 });
 export type LeadFormValues = z.input<typeof leadFormSchema>;
 
+const percentField = (label: string) => z
+  .string()
+  .trim()
+  .refine((v) => v === "" || (/^\d{1,2}(\.\d)?%?$/.test(v) && Number(v.replace("%", "")) > 0 && Number(v.replace("%", "")) <= 60), `${label}: enter a percentage from 1 to 60, like 33.`)
+  .transform((v) => (v === "" ? null : Number(v.replace("%", ""))));
+
 export const matterEditSchema = z.object({
   matterName: name("Matter name", 200),
   incidentDate: optionalDate,
@@ -88,6 +94,15 @@ export const matterEditSchema = z.object({
     .trim()
     .refine((v) => v === "" || /^\$?\d{1,5}(\.\d{1,2})?$/.test(v), "Enter an hourly rate like 325 or 325.50.")
     .transform((v) => (v === "" ? null : Math.round(Number(v.replace("$", "")) * 100))),
+  // Fee arrangement (F127). Which of these are required depends on feeType (checked in the action).
+  feeType: z.enum(["", "contingency", "hourly", "flat", "flat_hourly"], "Choose a fee type."),
+  contingencyPct: percentField("Contingency %"),
+  contingencySuitPct: percentField("Higher % if suit is filed"),
+  flatFee: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^\$?\d{1,3}(,?\d{3})*(\.\d{1,2})?$/.test(v), "Enter a flat fee like 4500 or 4,500.")
+    .transform((v) => (v === "" ? null : Math.round(Number(v.replace(/[$,]/g, "")) * 100))),
 });
 export type MatterEditValues = z.input<typeof matterEditSchema>;
 

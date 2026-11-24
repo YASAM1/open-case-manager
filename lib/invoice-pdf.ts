@@ -1,5 +1,6 @@
 import path from "node:path";
 import PDFDocument from "pdfkit";
+import { describeFee } from "@/lib/fees";
 import { formatMoney } from "@/lib/format";
 import type { InvoiceView } from "@/lib/invoices";
 
@@ -45,7 +46,7 @@ export function renderInvoicePdf(v: InvoiceView): Promise<Buffer> {
   doc.font("medium").fontSize(11).fillColor(INK).text(client.name, L, y + 14);
   doc.font("regular").fontSize(9.5).fillColor(MUTED).text(client.email ?? "", L, y + 30);
   doc.font("medium").fontSize(11).fillColor(INK).text(m.name, L + W / 2, y + 14, { width: W / 2 });
-  doc.font("regular").fontSize(9.5).fillColor(MUTED).text(`${m.number} · Hourly`, L + W / 2, y + 30);
+  doc.font("regular").fontSize(9.5).fillColor(MUTED).text(`${m.number} · ${describeFee(m)}`, L + W / 2, y + 30, { width: W / 2 });
   y += 64;
 
   // Line items.

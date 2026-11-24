@@ -95,13 +95,32 @@ export async function updateMatter(
   const me = await requireUser(); // signed-in staff member (any role)
   // Paralegals can't change billing rates (F021). The form hides the field; a forged one is refused.
   const canSetRate = me.role === "admin" || me.role === "attorney";
-  if (!canSetRate && formData.has("hourlyRate")) forbidden();
+  const FEE_KEYS = ["hourlyRate", "feeType", "contingencyPct", "contingencySuitPct", "flatFee"] as const;
+  if (!canSetRate && FEE_KEYS.some((k) => formData.has(k))) forbidden();
   const raw = Object.fromEntries(
-    ["matterName", "stage", "attorneyId", "paralegalId", "referralSource", "referredBy", "description", "hourlyRate", "incidentDate", "governmentDefendant"].map((k) => [k, String(formData.get(k) ?? "")]),
+    ["matterName", "stage", "attorneyId", "paralegalId", "referralSource", "referredBy", "description", "incidentDate", "governmentDefendant", ...FEE_KEYS].map((k) => [k, String(formData.get(k) ?? "")]),
   ) as Record<keyof MatterEditValues, string>;
   const parsed = matterEditSchema.safeParse(raw);
   if (!parsed.success) return { errors: fieldErrors<MatterEditValues>(parsed.error), values: raw, attempt: Date.now() };
   const v = parsed.data;
+
+  // F127: the fee type decides which amounts are required; the others are cleared.
+  let fee: Partial<typeof schema.matter.$inferInsert> = {};
+  if (canSetRate) {
+    const err = (field: keyof MatterEditValues, msg: string) => ({ errors: { [field]: msg }, values: raw, attempt: Date.now() }) as FormState<MatterEditValues>;
+    const t = v.feeType || null;
+    if ((t === "contingency") && v.contingencyPct == null) return err("contingencyPct", "Enter the contingency percentage.");
+    if (t === "contingency" && v.contingencySuitPct != null && v.contingencySuitPct < v.contingencyPct!) return err("contingencySuitPct", "The suit-filed percentage can't be lower than the base percentage.");
+    if ((t === "hourly" || t === "flat_hourly") && v.hourlyRate == null) return err("hourlyRate", "Enter the hourly rate.");
+    if ((t === "flat" || t === "flat_hourly") && v.flatFee == null) return err("flatFee", "Enter the flat fee.");
+    fee = {
+      feeType: t,
+      contingencyPct: t === "contingency" ? v.contingencyPct : null,
+      contingencySuitPct: t === "contingency" ? v.contingencySuitPct : null,
+      flatFeeCents: t === "flat" || t === "flat_hourly" ? v.flatFee : null,
+      hourlyRateCents: t === "hourly" || t === "flat_hourly" ? v.hourlyRate : null,
+    };
+  }
 
   if (!isStaff(v.attorneyId, ["attorney", "admin"])) return { errors: { attorneyId: "Choose the responsible attorney." }, values: raw, attempt: Date.now() };
   if (v.paralegalId && !isStaff(v.paralegalId, ["paralegal"])) return { errors: { paralegalId: "Choose a paralegal from the list." }, values: raw, attempt: Date.now() };
@@ -121,7 +140,7 @@ export async function updateMatter(
   const next = {
     name: v.matterName, stage: v.stage, attorneyId: v.attorneyId, paralegalId: v.paralegalId || null,
     referralSource: v.referralSource || null, referredBy: v.referredBy || null, description: v.description || null,
-    ...(canSetRate ? { hourlyRateCents: v.hourlyRate } : {}),
+    ...fee,
     incidentDate: v.incidentDate || null,
     governmentDefendant: v.governmentDefendant,
     // F125: a new incident date or defendant type re-suggests the SOL date, which then needs confirming again.
@@ -133,7 +152,7 @@ export async function updateMatter(
   };
   const changed = changedFields(before, next, {
     name: "name", stage: "stage", attorneyId: "attorney", paralegalId: "paralegal", referralSource: "referral source", referredBy: "referred by", description: "summary",
-    hourlyRateCents: "hourly rate", incidentDate: "incident date", governmentDefendant: "government defendant",
+    hourlyRateCents: "hourly rate", feeType: "fee type", contingencyPct: "contingency %", contingencySuitPct: "suit-filed %", flatFeeCents: "flat fee", incidentDate: "incident date", governmentDefendant: "government defendant",
     solDate: "SOL date re-suggested", solStatus: "SOL date re-suggested", solConfirmedById: "SOL date re-suggested", solConfirmedAt: "SOL date re-suggested",
   }).filter((f, i, all) => all.indexOf(f) === i).map((f) => (f === "stage" ? `stage ${before.stage} → ${v.stage}` : f));
 

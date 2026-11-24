@@ -882,7 +882,7 @@
       "Each matter's Billing tab shows the arrangement in words",
       "Moving the PI matter to Litigation shows the higher % as the current rate"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F062",

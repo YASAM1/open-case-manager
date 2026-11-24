@@ -1,6 +1,6 @@
 // Database schema (Drizzle ORM, SQLite at data/app.db).
 import { sql } from "drizzle-orm";
-import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, real, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const now = sql`(unixepoch() * 1000)`;
 const timestamps = {
@@ -55,6 +55,11 @@ export const matter = sqliteTable(
     solConfirmedById: text("sol_confirmed_by_id"),
     solConfirmedAt: integer("sol_confirmed_at", { mode: "timestamp_ms" }),
     hourlyRateCents: integer("hourly_rate_cents"), // billing rate; admins + attorneys only (F021)
+    // Fee arrangement (F127). Percentages are whole or decimal percents (33 = 33%); money in cents.
+    feeType: text("fee_type", { enum: ["contingency", "hourly", "flat", "flat_hourly"] }),
+    contingencyPct: real("contingency_pct"),
+    contingencySuitPct: real("contingency_suit_pct"), // optional higher % once suit is filed (Litigation)
+    flatFeeCents: integer("flat_fee_cents"),
     // Recorded when the matter moves to Closed (F123).
     outcome: text("outcome", { enum: ["settled", "verdict", "judgment", "dismissed", "withdrawn"] }),
     outcomeAmountCents: integer("outcome_amount_cents"),

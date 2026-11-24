@@ -38,6 +38,7 @@ import AiReadout from "@/components/AiReadout";
 import TimerButton from "@/components/TimerButton";
 import Metric from "@/components/Metric";
 import { billingSummary } from "@/lib/billing";
+import { FEE_TYPES, SUIT_STAGE, billsHourly } from "@/lib/fees";
 import PrepareInvoiceButton from "@/components/PrepareInvoiceButton";
 import { InvoiceStatusPill } from "@/components/StatusPill";
 import AddTimeDialog from "@/components/AddTimeDialog";
@@ -161,8 +162,14 @@ export default async function MatterPage({
           return (
             <section aria-label="Billing" className="flex flex-col gap-3">
               <section aria-label="Billing totals" className="flex border-y border-line">
-                <Metric first grow={1.2} label="Fee type" value={<span className="font-sans text-[24px] tracking-[-0.02em]">{b.feeType}</span>} sub={b.feeType === "Contingency" ? "Paid from the recovery" : b.feeType === "Hourly" ? "Billed by the tenth of an hour" : "Set it on Edit matter"} />
-                <Metric label="Hourly rate" value={canSeeRate ? (b.rateCents != null ? formatMoney(b.rateCents) : "—") : "—"} sub={canSeeRate ? (b.rateCents != null ? "per hour" : "No hourly rate") : "Visible to attorneys and admins"} />
+                <Metric first grow={1.5} label="Fee arrangement" value={<span className="font-sans text-[20px] leading-7 tracking-[-0.01em]" data-fee-words>{canSeeRate ? b.feeWords : b.feeType ? FEE_TYPES[b.feeType] : "Not set"}</span>} sub={b.feeType ? "Change it on Edit matter" : "Set it on Edit matter"} />
+                {b.feeType === "contingency" ? (
+                  <Metric label="Current rate" value={b.contingency ? <span data-current-rate>{b.contingency.pct}%</span> : "—"} sub={!b.contingency ? "Percentage not set" : b.contingency.suit ? `Suit filed · matter is in ${SUIT_STAGE}` : b.contingencySuitPct != null ? `Before suit · ${b.contingencySuitPct}% once in ${SUIT_STAGE}` : "Of the recovery"} />
+                ) : b.feeType === "flat" ? (
+                  <Metric label="Flat fee" value={canSeeRate ? formatMoney(b.flatFeeCents) : "—"} sub={canSeeRate ? "For the whole matter" : "Visible to attorneys and admins"} />
+                ) : (
+                  <Metric label="Hourly rate" value={canSeeRate ? (b.rateCents != null ? formatMoney(b.rateCents) : "—") : "—"} sub={canSeeRate ? (b.rateCents != null ? (b.feeType === "flat_hourly" ? `per hour, plus ${formatMoney(b.flatFeeCents)} flat` : "per hour") : "No hourly rate") : "Visible to attorneys and admins"} />
+                )}
                 <Metric label="Unbilled time" value={`${hours(b.unbilledTenths)} h`} sub={canSeeRate ? (b.unbilledCents != null ? `${formatMoney(b.unbilledCents)} not yet invoiced` : "No rate to price it") : "Billable, not yet invoiced"} />
                 <Metric last label="Billed" value={canSeeRate ? formatMoney(b.billedCents) : "—"} sub={canSeeRate ? (b.billedCents ? `${formatMoney(b.paidCents)} paid · ${formatMoney(b.billedCents - b.paidCents)} outstanding` : "On sent invoices") : "Visible to attorneys and admins"} />
               </section>
@@ -171,7 +178,7 @@ export default async function MatterPage({
                   {b.draftTenths > 0 && <>{hours(b.draftTenths)} h on draft invoices{canSeeRate ? ` (${formatMoney(b.draftCents)})` : ""}. </>}
                   {b.nonBillableTenths > 0 && <>Plus {hours(b.nonBillableTenths)} h of non-billable time.</>}
                 </p>
-                {canSeeRate && !m.archivedAt && b.feeType === "Hourly" && <PrepareInvoiceButton matterId={m.id} disabled={b.unbilledTenths === 0} />}
+                {canSeeRate && !m.archivedAt && billsHourly(b.feeType) && b.rateCents != null && <PrepareInvoiceButton matterId={m.id} disabled={b.unbilledTenths === 0} />}
               </div>
               {canSeeRate && invoices.length > 0 && (
                 <section aria-label="Invoices">

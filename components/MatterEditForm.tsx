@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import type { FormState, MatterEditValues } from "@/lib/validation";
+import FeeFields from "./FeeFields";
 import IncidentFields from "./IncidentFields";
 import { Field, Input, Select, btnPrimary, btnSecondary, inputCls } from "./ui";
 
 type Option = { id: string; name: string };
+type FeeKey = "hourlyRate" | "feeType" | "contingencyPct" | "contingencySuitPct" | "flatFee"; // attorneys/admins only
 type Action = (prev: FormState<MatterEditValues>, fd: FormData) => Promise<FormState<MatterEditValues>>;
 
 export default function MatterEditForm({
@@ -16,7 +18,7 @@ export default function MatterEditForm({
   canSetRate: boolean;
   stages: readonly string[];
   action: Action;
-  initial: Record<Exclude<keyof MatterEditValues, "hourlyRate">, string> & { hourlyRate?: string };
+  initial: Record<Exclude<keyof MatterEditValues, FeeKey>, string> & Partial<Record<FeeKey, string>>;
   attorneys: Option[];
   paralegals: Option[];
   cancelHref: string;
@@ -79,9 +81,11 @@ export default function MatterEditForm({
       </div>
 
       {canSetRate && (
-        <Field label="Hourly rate" htmlFor="hourlyRate" error={e.hourlyRate} hint="Dollars per hour · leave blank for contingency matters">
-          <Input id="hourlyRate" name="hourlyRate" inputMode="decimal" defaultValue={v.hourlyRate} error={e.hourlyRate} autoComplete="off" />
-        </Field>
+        <FeeFields
+          key={state.attempt ?? 0}
+          initial={{ feeType: v.feeType ?? "", contingencyPct: v.contingencyPct ?? "", contingencySuitPct: v.contingencySuitPct ?? "", flatFee: v.flatFee ?? "", hourlyRate: v.hourlyRate ?? "" }}
+          errors={e}
+        />
       )}
 
       <Field label="Summary" htmlFor="description" error={e.description}>

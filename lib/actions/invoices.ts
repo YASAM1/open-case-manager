@@ -7,6 +7,7 @@ import { db, schema } from "@/db";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/current-user";
 import { z } from "zod";
+import { billsHourly } from "@/lib/fees";
 import { formatMoney } from "@/lib/format";
 import { sendGmail } from "@/lib/gmail/send";
 import { renderInvoicePdf } from "@/lib/invoice-pdf";
@@ -19,7 +20,7 @@ export async function prepareInvoice(matterId: string): Promise<InvoiceResult> {
   const me = await requireUser(["admin", "attorney"]);
   const m = db.select().from(schema.matter).where(eq(schema.matter.id, matterId)).get();
   if (!m || m.archivedAt) return { ok: false, error: "This matter is archived." };
-  if (m.hourlyRateCents == null) return { ok: false, error: "Set an hourly rate on the matter first (Edit matter)." };
+  if (!billsHourly(m.feeType) || m.hourlyRateCents == null) return { ok: false, error: "Invoices from time need an Hourly or Flat fee + hourly arrangement with a rate (Edit matter)." };
   const rate = m.hourlyRateCents;
 
   const invoiceId = db.transaction((tx) => {

@@ -49,7 +49,12 @@ export default async function EditMatterPage({ params }: { params: Promise<{ id:
             matterName: m.name, stage: m.stage, attorneyId: m.attorneyId, paralegalId: m.paralegalId ?? "",
             referralSource: m.referralSource ?? "", referredBy: m.referredBy ?? "", description: m.description ?? "",
             incidentDate: m.incidentDate ?? "", governmentDefendant: m.governmentDefendant ? "on" : "",
-            ...(canSetRate ? { hourlyRate: m.hourlyRateCents == null ? "" : String(m.hourlyRateCents / 100) } : {}),
+            ...(canSetRate ? {
+              hourlyRate: m.hourlyRateCents == null ? "" : String(m.hourlyRateCents / 100),
+              feeType: m.feeType ?? "", contingencyPct: m.contingencyPct == null ? "" : String(m.contingencyPct),
+              contingencySuitPct: m.contingencySuitPct == null ? "" : String(m.contingencySuitPct),
+              flatFee: m.flatFeeCents == null ? "" : String(m.flatFeeCents / 100),
+            } : {}),
           }}
         />
       </Content>

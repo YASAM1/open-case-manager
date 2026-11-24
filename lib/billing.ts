@@ -1,9 +1,14 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { currentContingency, describeFee, type FeeType } from "@/lib/fees";
 
 // Matter billing summary (F058, F059): unbilled time, time on draft invoices, and billed (sent or paid) invoices.
 export type BillingSummary = {
-  feeType: "Hourly" | "Contingency" | "Not set";
+  feeType: FeeType | null;
+  feeWords: string; // the arrangement in plain words (F127)
+  contingency: { pct: number; suit: boolean } | null; // the % that applies now
+  contingencySuitPct: number | null;
+  flatFeeCents: number | null;
   rateCents: number | null;
   unbilledTenths: number;
   unbilledCents: number | null; // null when there is no hourly rate
@@ -15,7 +20,7 @@ export type BillingSummary = {
 };
 
 export function billingSummary(matterId: string): BillingSummary | null {
-  const m = db.select({ caseType: schema.matter.caseType, rate: schema.matter.hourlyRateCents }).from(schema.matter).where(eq(schema.matter.id, matterId)).get();
+  const m = db.select().from(schema.matter).where(eq(schema.matter.id, matterId)).get();
   if (!m) return null;
   const entries = db.select({ tenths: schema.timeEntry.tenths, billable: schema.timeEntry.billable, endedAt: schema.timeEntry.endedAt, source: schema.timeEntry.source, invoiceId: schema.timeEntry.invoiceId })
     .from(schema.timeEntry).where(eq(schema.timeEntry.matterId, matterId)).all()
@@ -26,10 +31,14 @@ export function billingSummary(matterId: string): BillingSummary | null {
   const draftTenths = entries.filter((e) => e.invoiceId && draftIds.has(e.invoiceId)).reduce((n, e) => n + e.tenths, 0);
   const nonBillableTenths = entries.filter((e) => !e.billable).reduce((n, e) => n + e.tenths, 0);
   return {
-    feeType: m.rate != null ? "Hourly" : m.caseType === "pi" ? "Contingency" : "Not set",
-    rateCents: m.rate,
+    feeType: m.feeType,
+    feeWords: describeFee(m),
+    contingency: currentContingency(m),
+    contingencySuitPct: m.contingencySuitPct,
+    flatFeeCents: m.flatFeeCents,
+    rateCents: m.hourlyRateCents,
     unbilledTenths,
-    unbilledCents: m.rate != null ? Math.round((unbilledTenths * m.rate) / 10) : null,
+    unbilledCents: m.hourlyRateCents != null ? Math.round((unbilledTenths * m.hourlyRateCents) / 10) : null,
     billedCents: invoices.filter((i) => i.status !== "draft").reduce((n, i) => n + i.total, 0),
     paidCents: invoices.filter((i) => i.status === "paid").reduce((n, i) => n + i.total, 0),
     draftTenths,
