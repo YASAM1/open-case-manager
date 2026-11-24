@@ -1,4 +1,6 @@
+import { and, gte, lt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { aiCapCents } from "@/lib/settings";
 
 // AI usage log (F095). Every model call records one row with its cost, priced from the model the API actually
 // used (a server-side fallback can answer with a different model than the one requested).
@@ -36,3 +38,21 @@ export function logAiRun(r: AiRunInput): void {
 // Sum token usage across several responses (the Q&A tool loop makes more than one call).
 export const addUsage = (a: { input_tokens: number; output_tokens: number }, b: { input_tokens: number; output_tokens: number }) =>
   ({ input_tokens: a.input_tokens + b.input_tokens, output_tokens: a.output_tokens + b.output_tokens });
+
+// F097: the sidebar meter — firm AI spend this month vs the firm cap, percent used and days left in the month.
+export type AiMeter = { monthName: string; spentMicros: number; capCents: number; pct: number; daysLeft: number };
+export function aiMeter(now = new Date()): AiMeter {
+  const start = new Date(now.getFullYear(), now.getMonth(), 1);
+  const end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const row = db.select({ spent: sql<number>`coalesce(sum(${schema.aiRun.costMicros}), 0)` }).from(schema.aiRun)
+    .where(and(gte(schema.aiRun.createdAt, start), lt(schema.aiRun.createdAt, end))).get();
+  const spentMicros = Number(row?.spent ?? 0);
+  const capCents = aiCapCents();
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  return {
+    monthName: now.toLocaleDateString("en-US", { month: "long" }),
+    spentMicros, capCents,
+    pct: capCents ? (spentMicros / 1e4 / capCents) * 100 : 0, // micros -> cents is / 10,000
+    daysLeft: lastDay - now.getDate(),
+  };
+}

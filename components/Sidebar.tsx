@@ -1,5 +1,7 @@
 "use client";
 
+import type { AiMeter } from "@/lib/ai/usage";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -13,6 +15,31 @@ import {
 type Item = { href: string; label: string; icon: ReactNode; trailing?: ReactNode };
 
 export type SidebarUser = { initials: string; label: string; role: "admin" | "attorney" | "paralegal" };
+// F097: Paper sidebar footer "AI usage" card — firm AI spend this month vs the cap (from the AI usage log).
+const spendLabel = (micros: number) => {
+  const d = micros / 1e6;
+  return d.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: d < 100 ? 2 : 0, maximumFractionDigits: d < 100 ? 2 : 0 });
+};
+const capLabel = (cents: number) => (cents % 100_000 === 0 ? `$${cents / 100_000}k` : (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
+function AiUsageMeter({ ai }: { ai: AiMeter }) {
+  const pct = ai.pct > 0 && ai.pct < 1 ? "<1%" : `${Math.round(ai.pct)}%`;
+  const over = ai.pct >= 90;
+  return (
+    <div data-ai-meter className="flex flex-col gap-2 rounded-[10px] border border-line bg-card p-3" aria-label={`AI usage this month: ${spendLabel(ai.spentMicros)} of ${capLabel(ai.capCents)} cap`}>
+      <div className="flex items-center gap-2">
+        <span className="grow text-[12px] font-semibold leading-4 text-ink">AI usage · {ai.monthName}</span>
+        <span className="font-mono text-[11px] leading-[14px] text-muted">{spendLabel(ai.spentMicros)}</span>
+      </div>
+      <div className="flex h-1 shrink-0 rounded-full bg-line" aria-hidden>
+        <div className={`h-1 rounded-full ${over ? "bg-danger" : "bg-ink"}`} style={{ width: `${Math.min(100, ai.pct)}%` }} />
+      </div>
+      <span className={`text-[11px] leading-[14px] ${over ? "font-semibold text-danger" : "text-muted"}`}>
+        {pct} of {capLabel(ai.capCents)} cap · {ai.daysLeft} {ai.daysLeft === 1 ? "day" : "days"} left
+      </span>
+    </div>
+  );
+}
+
 export type SidebarCounts = { leads?: number; review?: number; myOverdue?: number };
 
 function NavItem({ item, active }: { item: Item; active: boolean }) {
@@ -51,7 +78,7 @@ function Group({ title, items, pathname }: { title?: string; items: Item[]; path
 const count = (n: number | undefined) =>
   n === undefined ? undefined : <span className="font-mono text-[11px] leading-[14px] text-muted">{n}</span>;
 
-export default function Sidebar({ user, counts }: { user: SidebarUser; counts: SidebarCounts }) {
+export default function Sidebar({ user, counts, ai }: { user: SidebarUser; counts: SidebarCounts; ai: AiMeter }) {
   const pathname = usePathname();
 
   const main: Item[] = [
@@ -107,6 +134,7 @@ export default function Sidebar({ user, counts }: { user: SidebarUser; counts: S
       <Group title="Firm" items={firm} pathname={pathname} />
 
       <div className="flex grow flex-col justify-end gap-3">
+        <AiUsageMeter ai={ai} />
         <UserMenu initials={user.initials} label={user.label} isAdmin={user.role === "admin"} />
       </div>
     </aside>

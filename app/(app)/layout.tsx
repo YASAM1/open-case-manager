@@ -1,4 +1,5 @@
 import Sidebar from "@/components/Sidebar";
+import { aiMeter } from "@/lib/ai/usage";
 import { requireUser, sidebarLabel } from "@/lib/current-user";
 import { getSidebarCounts } from "@/lib/sidebar-counts";
 
@@ -10,7 +11,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const counts = await getSidebarCounts(user.id);
   return (
     <div className="flex h-screen min-w-[1100px] py-2 pr-2">
-      <Sidebar user={{ initials: user.initials, label: sidebarLabel(user), role: user.role }} counts={counts} />
+      <Sidebar user={{ initials: user.initials, label: sidebarLabel(user), role: user.role }} counts={counts} ai={aiMeter()} />
       {children}
     </div>
   );

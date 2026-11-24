@@ -1321,7 +1321,7 @@
       "Open any page",
       "See the firm's AI spend this month vs the firm cap (e.g. $13,460 of $20,000), the percent used and the days left"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F108",
