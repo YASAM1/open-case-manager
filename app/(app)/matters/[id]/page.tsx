@@ -12,6 +12,7 @@ import { SectionTitle, btnSecondary } from "@/components/ui";
 import { CASE_TYPES, PERSON_ROLES } from "@/lib/domain";
 import { formatDate, formatDateTime, todayIso } from "@/lib/format";
 import { requireUser } from "@/lib/current-user";
+import { getMatterActivity } from "@/lib/activity";
 import { getMatterDetail, getMatterPeople, getMatterTasks, listPeopleOnFile, personName } from "@/lib/matters";
 
 export const dynamic = "force-dynamic";
@@ -36,8 +37,11 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export default async function MatterPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function MatterPage({
+  params, searchParams,
+}: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
+  const tab = (await searchParams).tab === "activity" ? "activity" : "overview";
   const me = await requireUser();
   const canSeeRate = me.role === "admin" || me.role === "attorney"; // paralegals never see rates (F021)
   const d = getMatterDetail(id);
@@ -82,6 +86,36 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
           </div>
         )}
 
+        {/* Paper v2 segmented tabs (Marketing): 1px #E7E6E3 border, 9px radius, 3px padding, #F3F3F1 selected. */}
+        <nav aria-label="Matter sections" className="flex self-start gap-[2px] rounded-[9px] border border-line bg-panel p-[3px]">
+          {(["overview", "activity"] as const).map((t) => (
+            <Link
+              key={t}
+              href={t === "overview" ? `/matters/${m.id}` : `/matters/${m.id}?tab=activity`}
+              aria-current={tab === t ? "page" : undefined}
+              className={`flex h-7 items-center rounded-[6px] px-3 text-[13px] leading-4 ${tab === t ? "bg-ground font-medium text-ink" : "text-muted hover:text-ink"}`}
+            >
+              {t === "overview" ? "Overview" : "Activity"}
+            </Link>
+          ))}
+        </nav>
+
+        {tab === "activity" ? (
+          <section aria-label="Activity">
+            <ol className="border-t border-line">
+              {getMatterActivity(m.id).map((a) => (
+                <li key={a.id} data-kind={a.kind} className="flex gap-4 border-b border-line-soft py-3">
+                  <span className="w-[170px] shrink-0 whitespace-nowrap font-mono text-[12px] leading-[18px] text-muted">{formatDateTime(a.at)}</span>
+                  <span className="mt-[6px] size-[7px] shrink-0 rounded-full" style={{ backgroundColor: a.kind === "automation" ? "#1E5B47" : "#C9C8C3" }} aria-hidden />
+                  <div className="flex min-w-0 flex-col gap-[2px]">
+                    <span className={`text-[14px] leading-[18px] ${a.kind === "automation" ? "font-medium text-ink" : "text-ink"}`}>{a.title}</span>
+                    {a.detail && <span className="text-[12px] leading-4 text-muted">{a.kind === "automation" ? `Trigger: ${a.detail}` : a.detail}</span>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : (
         <div className="flex items-start gap-12">
           <div className="flex min-w-0 grow flex-col gap-8">
             <section aria-label="Case">
@@ -217,6 +251,7 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
             </Card>
           </aside>
         </div>
+        )}
       </Content>
     </Panel>
   );

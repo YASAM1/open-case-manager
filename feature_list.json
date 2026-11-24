@@ -410,7 +410,7 @@
       "After a stage change, open the matter's Activity tab",
       "See 'Automation: Demand checklist created 4 tasks' with time and trigger"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F030",

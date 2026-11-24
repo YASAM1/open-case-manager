@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F029** (2026-11-23): Matter page gets v2 segmented tabs Overview | Activity; Activity merges the matter's audit entries and automation runs newest first ('Automation: <stage> checklist created N tasks' + time + trigger). Verified in Chrome on Washington after the Demand move.
 - **F028** (2026-11-23): Stage checklists in lib/automations.ts run on entering a stage (board drag, edit form, new matter) inside the stage-change transaction; tasks get due dates from today and owners from the matter team; automation_run row per run; matter page Tasks section. Verified in Chrome: Washington dragged into Demand -> 4 automation tasks (Gather medical bills +2d … Draft demand letter +7d).
 - **F027** (2026-11-23): Added task table (+ demo tasks, some overdue; seed updated). Board cards show client, matter name, attorney avatar and a red #C2410C overdue count. Verified in Chrome: all PI cards have the four items; Washington shows 2 overdue, Okonkwo 1, others none (matches DB).
 - **F026** (2026-11-23): dnd-kit drag between columns (pointer with 6px threshold + keyboard: Space, ←/→ one column, Space), optimistic move + moveMatterStage server action (stage validated, audited), rollback on error; stable DndContext id fixes hydration mismatch. Verified in Chrome: Washington Investigation → Treatment by keyboard drag, still there after refresh, matter page shows Treatment; stepped pointer drag also works.
