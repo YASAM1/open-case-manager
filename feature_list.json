@@ -1347,7 +1347,7 @@
       "See the donut, bars, budget ring, cost-per-case lines and fees-per-$1 bars, all matching the dashboard numbers",
       "Switch to the 'Spend & imports' tab and back"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F110",

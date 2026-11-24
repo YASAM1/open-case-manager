@@ -68,3 +68,18 @@ export async function importSpendCsv(text: string, fileName: string, skip: numbe
   revalidatePath("/dashboard");
   return { ok: true, imported: rows.length };
 }
+
+// F109: the firm's monthly ad budget (app_setting "marketing_budget_cents"). Admins and attorneys; audit-logged.
+export async function saveBudget(amount: string): Promise<SpendResult> {
+  const me = await requireUser(["admin", "attorney"]);
+  const cents = amountToCents(typeof amount === "string" ? amount : "");
+  if (cents === null || cents <= 0) return { ok: false, error: "Enter a monthly budget in dollars, like 30000." };
+  const before = db.select().from(schema.appSetting).where(eq(schema.appSetting.key, "marketing_budget_cents")).get();
+  db.transaction((tx) => {
+    if (before) tx.update(schema.appSetting).set({ value: String(cents), updatedById: me.id, updatedAt: new Date() }).where(eq(schema.appSetting.key, "marketing_budget_cents")).run();
+    else tx.insert(schema.appSetting).values({ key: "marketing_budget_cents", value: String(cents), updatedById: me.id }).run();
+    audit(tx, me, before ? "update" : "create", "ad_spend", "budget", `Set the monthly ad budget to ${formatMoney(cents)}${before ? ` (was ${formatMoney(Number(before.value))})` : ""}`);
+  });
+  revalidatePath("/marketing");
+  return { ok: true };
+}
