@@ -33,7 +33,7 @@
       "See a table with columns Client, Matter, Case type, Stage, Attorney",
       "Rows match the seed data"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F004",
