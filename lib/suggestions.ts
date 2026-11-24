@@ -24,11 +24,12 @@ export function candidateSuggestions(): Suggestion[] {
     const label = m.name.startsWith("In re Marriage of ") ? m.name.replace("In re Marriage of ", "") : short(m.name);
     // Entered Demand with no demand draft yet.
     if (m.caseType === "pi" && m.stage === "Demand") {
-      const draft = db.select({ id: schema.aiDraft.id }).from(schema.aiDraft)
-        .where(and(eq(schema.aiDraft.matterId, m.id), eq(schema.aiDraft.kind, "demand_outline"))).get();
+      const hasDraft = db.select({ s: schema.aiDraft.status }).from(schema.aiDraft)
+        .where(and(eq(schema.aiDraft.matterId, m.id), eq(schema.aiDraft.kind, "demand_outline"))).all()
+        .some((d) => d.s === "needs_review" || d.s === "approved" || d.s === "drafting");
       const moved = db.select({ at: schema.automationRun.createdAt }).from(schema.automationRun)
         .where(and(eq(schema.automationRun.matterId, m.id), eq(schema.automationRun.stage, "Demand"))).orderBy(desc(schema.automationRun.createdAt)).get();
-      if (!draft || !["needs_review", "approved"].includes(db.select({ s: schema.aiDraft.status }).from(schema.aiDraft).where(eq(schema.aiDraft.id, draft.id)).get()?.s ?? "")) {
+      if (!hasDraft) {
         const days = moved ? Math.max(0, Math.round((Date.now() - moved.at.getTime()) / 86_400_000)) : null;
         out.push({ id: `demand-${m.id}`, action: "demand_outline", matterId: m.id, tag: `${label} · Demand`, title: "Draft the demand letter outline",
           reason: `Moved to Demand ${days === null ? "recently" : days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}. No demand draft yet.`, tone: "warn", priority: 80 + (days !== null && days <= 3 ? 10 : 0) });
@@ -107,4 +108,9 @@ export async function getSuggestions(me: CurrentUser, refresh = false): Promise<
   }
   cache.set(me.id, set);
   return set;
+}
+
+// Forget a user's cached suggestions (after one runs, or a draft is approved).
+export function clearSuggestions(userId?: string) {
+  if (userId) cache.delete(userId); else cache.clear();
 }

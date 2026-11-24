@@ -1175,7 +1175,7 @@
       "Start two chats",
       "Both appear under Recent and reopen with their messages"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F085",

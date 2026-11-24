@@ -7,7 +7,7 @@ import type { CurrentUser } from "@/lib/current-user";
 import { listMatterDocuments } from "@/lib/documents";
 import { formatDate } from "@/lib/format";
 import { getMatterClients, personName } from "@/lib/matters";
-import type { Suggestion } from "@/lib/suggestions";
+import { clearSuggestions, type Suggestion } from "@/lib/suggestions";
 
 // Runs a suggested action inside a chat (F081). Every run records a visible work log (what it read, in order),
 // the sources it used, and — when the AI writes something — a draft that waits for a person's approval (F082).
@@ -130,6 +130,7 @@ export async function runSuggestion(me: CurrentUser, s: Suggestion): Promise<str
     reply = { text: "Something went wrong while running that. Nothing was changed.", steps: ["Stopped after an error"], sources: [] };
   }
   saveReply(chatId, reply, started);
+  clearSuggestions(); // case status changed; everyone's suggestions refresh
   return chatId;
 }
 

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ChatDraftCard from "@/components/ChatDraftCard";
 import ChatComposer from "@/components/ChatComposer";
+import ChatsButton from "@/components/ChatsButton";
+import { listChats } from "@/lib/chat/list";
 import { Panel } from "@/components/Panel";
 import { db, schema } from "@/db";
 import type { DraftContent } from "@/lib/ai/steps";
@@ -21,7 +23,10 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
   const [kind, ...rest] = c.title.split(" · ");
 
   return (
-    <Panel title={<>{kind}{rest.length > 0 && <span className="font-normal text-muted"> · {rest.join(" · ")}</span>}</>}>
+    <Panel
+      title={<>{kind}{rest.length > 0 && <span className="font-normal text-muted"> · {rest.join(" · ")}</span>}</>}
+      actions={<ChatsButton chats={listChats(me.id).map((x) => ({ id: x.id, title: x.title, when: x.updatedAt.toLocaleDateString("en-US", { month: "short", day: "numeric" }) }))} />}
+    >
       <div className="flex min-h-0 grow basis-0 flex-col items-center gap-[22px] overflow-y-auto px-14 pb-6 pt-8">
         {messages.map((msg) => {
           if (msg.role === "user") {

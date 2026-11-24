@@ -7,6 +7,7 @@ import { db, schema } from "@/db";
 import type { DraftContent } from "@/lib/ai/steps";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/current-user";
+import { clearSuggestions } from "@/lib/suggestions";
 import { sanitizeDoc } from "@/lib/demand-letter/doc";
 
 export type DraftResult = { ok: true } | { ok: false; error: string };
@@ -52,6 +53,7 @@ export async function approveDraft(draftId: string, edited: string | null): Prom
   });
   revalidatePath("/review");
   revalidatePath(`/matters/${d.matterId}`);
+  clearSuggestions();
   return { ok: true };
 }
 
