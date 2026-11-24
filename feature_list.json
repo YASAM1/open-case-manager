@@ -241,7 +241,7 @@
       "Save",
       "The matter detail page and conflict check include both clients"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F120",

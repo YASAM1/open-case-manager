@@ -24,7 +24,7 @@ export default async function ConflictsPage({ searchParams }: { searchParams: Pr
         <form role="search" action="/conflicts" className="flex max-w-[640px] gap-2">
           <label htmlFor="q" className="sr-only">Name to search</label>
           <input id="q" name="q" defaultValue={q} placeholder="Person or company name" className={inputCls} autoComplete="off" />
-          <button type="submit" className={btnPrimary}>Search</button>
+          <button type="submit" className={`${btnPrimary} shrink-0 whitespace-nowrap`}>Search</button>
         </form>
 
         {tooShort && <p role="status" className="text-[13px] text-muted">Type at least 2 characters.</p>}
