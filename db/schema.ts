@@ -1,2 +1,137 @@
-// Database schema (Drizzle ORM, SQLite). Tables are added feature by feature.
-export {};
+// Database schema (Drizzle ORM, SQLite at data/app.db).
+import { sql } from "drizzle-orm";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+
+const now = sql`(unixepoch() * 1000)`;
+const timestamps = {
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(now),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(now),
+};
+
+// Staff. Column names follow Better Auth's `user` table so M2 sign-in can reuse it.
+export const user = sqliteTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
+  image: text("image"),
+  role: text("role", { enum: ["admin", "attorney", "paralegal"] }).notNull(),
+  title: text("title").notNull(), // e.g. "Managing partner", "Associate · PI"
+  initials: text("initials").notNull(),
+  avatarColor: text("avatar_color").notNull().default("#6F6E69"), // colors from Paper v2
+  ...timestamps,
+});
+
+// People: clients and related people. One person can be on many matters (F017).
+export const contact = sqliteTable("contact", {
+  id: text("id").primaryKey(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull().default(""),
+  organization: text("organization"), // for companies, insurers, opposing firms
+  email: text("email"),
+  phone: text("phone"), // stored normalized: (555) 010-1234
+  ...timestamps,
+});
+
+export const matter = sqliteTable(
+  "matter",
+  {
+    id: text("id").primaryKey(),
+    number: text("number").notNull().unique(), // PI-26-035; never edited or reused (F117)
+    name: text("name").notNull(),
+    caseType: text("case_type", { enum: ["pi", "family"] }).notNull(),
+    stage: text("stage").notNull(),
+    attorneyId: text("attorney_id").notNull().references(() => user.id),
+    paralegalId: text("paralegal_id").references(() => user.id),
+    referralSource: text("referral_source"),
+    referredBy: text("referred_by"),
+    description: text("description"),
+    openedOn: text("opened_on").notNull(), // YYYY-MM-DD
+    incidentDate: text("incident_date"), // YYYY-MM-DD
+    archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
+    archivedById: text("archived_by_id").references(() => user.id),
+    ...timestamps,
+  },
+  (t) => [index("matter_archived_idx").on(t.archivedAt)],
+);
+
+// Clients on a matter: one primary, optionally an additional client (F119).
+export const matterClient = sqliteTable(
+  "matter_client",
+  {
+    matterId: text("matter_id").notNull().references(() => matter.id, { onDelete: "cascade" }),
+    contactId: text("contact_id").notNull().references(() => contact.id),
+    isPrimary: integer("is_primary", { mode: "boolean" }).notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.matterId, t.contactId] })],
+);
+
+// Related people with a role (F015–F017).
+export const matterPerson = sqliteTable(
+  "matter_person",
+  {
+    id: text("id").primaryKey(),
+    matterId: text("matter_id").notNull().references(() => matter.id, { onDelete: "cascade" }),
+    contactId: text("contact_id").notNull().references(() => contact.id),
+    role: text("role", {
+      enum: ["opposing_party", "opposing_counsel", "witness", "referring_attorney", "insurance_adjuster", "other"],
+    }).notNull(),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("matter_person_unique").on(t.matterId, t.contactId, t.role)],
+);
+
+export const keyDate = sqliteTable("key_date", {
+  id: text("id").primaryKey(),
+  matterId: text("matter_id").notNull().references(() => matter.id, { onDelete: "cascade" }),
+  label: text("label").notNull(),
+  date: text("date").notNull(), // YYYY-MM-DD
+  ...timestamps,
+});
+
+export const lead = sqliteTable(
+  "lead",
+  {
+    id: text("id").primaryKey(),
+    firstName: text("first_name").notNull(),
+    lastName: text("last_name").notNull().default(""),
+    email: text("email"),
+    phone: text("phone"),
+    caseType: text("case_type", { enum: ["pi", "family"] }).notNull(),
+    referralSource: text("referral_source"),
+    referredBy: text("referred_by"),
+    status: text("status", { enum: ["New", "Contacted", "Qualified", "Engaged", "Declined"] }).notNull().default("New"),
+    notes: text("notes"),
+    archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
+    archivedById: text("archived_by_id").references(() => user.id),
+    ...timestamps,
+  },
+  (t) => [index("lead_archived_idx").on(t.archivedAt)],
+);
+
+// Next matter number per prefix and year (F117). Numbers only ever go up.
+export const matterNumberCounter = sqliteTable(
+  "matter_number_counter",
+  {
+    prefix: text("prefix").notNull(),
+    year: integer("year").notNull(),
+    last: integer("last").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.prefix, t.year] })],
+);
+
+// Audit trail for create / update / delete / archive / restore / download / send.
+export const auditLog = sqliteTable(
+  "audit_log",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    at: integer("at", { mode: "timestamp_ms" }).notNull().default(now),
+    userId: text("user_id").references(() => user.id),
+    userName: text("user_name").notNull(),
+    action: text("action").notNull(), // create | update | archive | restore | delete | ...
+    entityType: text("entity_type").notNull(), // matter | lead | contact | matter_person
+    entityId: text("entity_id").notNull(),
+    summary: text("summary").notNull(),
+  },
+  (t) => [index("audit_entity_idx").on(t.entityType, t.entityId)],
+);

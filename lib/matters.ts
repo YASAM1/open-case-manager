@@ -1,0 +1,59 @@
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { db, schema } from "@/db";
+import type { CaseType } from "@/lib/domain";
+
+const { matter, matterClient, contact, user } = schema;
+
+export function personName(c: { firstName: string; lastName: string | null }) {
+  return [c.firstName, c.lastName].filter(Boolean).join(" ");
+}
+
+export type MatterRow = {
+  id: string;
+  number: string;
+  name: string;
+  caseType: CaseType;
+  stage: string;
+  openedOn: string;
+  referralSource: string | null;
+  client: string;
+  extraClients: number;
+  attorney: { name: string; initials: string; color: string };
+};
+
+// Open (not archived) matters for the Matters list.
+export function listOpenMatters(): MatterRow[] {
+  const rows = db
+    .select({
+      id: matter.id, number: matter.number, name: matter.name, caseType: matter.caseType, stage: matter.stage,
+      openedOn: matter.openedOn, referralSource: matter.referralSource,
+      attorneyName: user.name, attorneyInitials: user.initials, attorneyColor: user.avatarColor,
+    })
+    .from(matter)
+    .innerJoin(user, eq(user.id, matter.attorneyId))
+    .where(isNull(matter.archivedAt))
+    .orderBy(asc(matter.openedOn))
+    .all()
+    .reverse();
+
+  const ids = rows.map((r) => r.id);
+  const clients = ids.length
+    ? db
+        .select({ matterId: matterClient.matterId, isPrimary: matterClient.isPrimary, firstName: contact.firstName, lastName: contact.lastName })
+        .from(matterClient)
+        .innerJoin(contact, eq(contact.id, matterClient.contactId))
+        .where(and(inArray(matterClient.matterId, ids)))
+        .all()
+    : [];
+
+  return rows.map((r) => {
+    const mine = clients.filter((c) => c.matterId === r.id).sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
+    return {
+      id: r.id, number: r.number, name: r.name, caseType: r.caseType, stage: r.stage, openedOn: r.openedOn,
+      referralSource: r.referralSource,
+      client: mine[0] ? personName(mine[0]) : "—",
+      extraClients: Math.max(0, mine.length - 1),
+      attorney: { name: r.attorneyName, initials: r.attorneyInitials, color: r.attorneyColor },
+    };
+  });
+}

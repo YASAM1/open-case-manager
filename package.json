@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
+    "seed": "tsx scripts/seed.ts",
     "progress": "node scripts/progress.mjs"
   },
   "dependencies": {

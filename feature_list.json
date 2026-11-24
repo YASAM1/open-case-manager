@@ -21,7 +21,7 @@
       "Open the matters list",
       "See at least 8 matters and 4 leads with made-up names and no '(FICTIONAL)' text anywhere on screen"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F003",
