@@ -1254,7 +1254,7 @@
       "Open /marketing",
       "See both buttons labeled Coming soon; clicking shows an on-page note that the integration is not built"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F092",

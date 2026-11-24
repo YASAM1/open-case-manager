@@ -1,6 +1,7 @@
 import { and, gte, inArray, isNull, lt } from "drizzle-orm";
 import Link from "next/link";
 import AddSpendDialog from "@/components/AddSpendDialog";
+import AdConnections from "@/components/AdConnections";
 import CsvImport from "@/components/CsvImport";
 import { Panel } from "@/components/Panel";
 import SpendCell from "@/components/SpendCell";
@@ -47,6 +48,8 @@ export default async function MarketingPage() {
           {canEdit && <CsvImport />}
           {canEdit && <AddSpendDialog channels={referralLabels()} months={recentMonths(12).map((m) => ({ value: m, label: monthRange(m).label }))} defaultMonth={cur} />}
         </div>
+
+        <AdConnections />
 
         <section aria-label="Monthly ad spend" className="flex min-w-0 flex-col">
           <div className="flex items-baseline pb-3">
