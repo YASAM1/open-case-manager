@@ -66,6 +66,13 @@ export default function DraftCard({ d, footer }: { d: DraftRow; footer?: ReactNo
           )}
         </div>
 
+        {!footer && (d.status === "approved" || d.status === "rejected") && (
+          <footer className="flex items-center gap-2 border-t border-line px-4 py-3 text-[12px] leading-4 text-muted">
+            {d.status === "approved" ? "Approved" : "Rejected"} by {d.reviewerName ?? "someone"}
+            {d.reviewedAt ? ` · ${d.reviewedAt.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}
+            {d.reviewNote ? ` · “${d.reviewNote}”` : ""}
+          </footer>
+        )}
         {footer && <footer className="flex items-center gap-2 border-t border-line px-4 py-3">{footer}</footer>}
       </div>
     </article>

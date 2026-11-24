@@ -13,6 +13,8 @@ import { CASE_TYPES, PERSON_ROLES } from "@/lib/domain";
 import { formatDate, formatDateTime, todayIso } from "@/lib/format";
 import { requireUser } from "@/lib/current-user";
 import { getMatterActivity } from "@/lib/activity";
+import { listDrafts } from "@/lib/ai/drafts";
+import DraftCard from "@/components/DraftCard";
 import { getMatterDetail, getMatterPeople, getMatterTasks, listPeopleOnFile, personName } from "@/lib/matters";
 
 export const dynamic = "force-dynamic";
@@ -50,6 +52,7 @@ export default async function MatterPage({
   const today = todayIso();
   const people = getMatterPeople(m.id);
   const tasks = getMatterTasks(m.id);
+  const approvedDrafts = listDrafts(["approved"], m.id);
 
   return (
     <Panel
@@ -188,6 +191,13 @@ export default async function MatterPage({
                 </ul>
               )}
             </section>
+
+            {approvedDrafts.length > 0 && (
+              <section aria-label="AI drafts" className="flex flex-col gap-3">
+                <SectionTitle>AI drafts</SectionTitle>
+                {approvedDrafts.map((d) => <DraftCard key={d.id} d={{ ...d, inputsList: [] }} />)}
+              </section>
+            )}
 
             <section aria-label="People">
               <SectionTitle action={m.archivedAt ? undefined : <AddPersonDialog action={addMatterPerson.bind(null, m.id)} peopleOnFile={listPeopleOnFile()} />}>People</SectionTitle>

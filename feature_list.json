@@ -434,7 +434,7 @@
       "Edit it and click Approve",
       "The draft is attached to the matter and the audit log shows who approved it"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F032",
