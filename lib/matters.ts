@@ -170,3 +170,17 @@ export function findDuplicateMatter(clientName: string, opposingParty: string) {
 export function listBoardMatters(caseType: CaseType) {
   return listOpenMatters("matter", "asc").filter((m) => m.caseType === caseType);
 }
+
+// Open tasks on a matter, soonest due first (F028; completing tasks is M4).
+export function getMatterTasks(matterId: string) {
+  return db
+    .select({
+      id: schema.task.id, title: schema.task.title, dueDate: schema.task.dueDate, source: schema.task.source,
+      completedAt: schema.task.completedAt, ownerName: user.name, ownerInitials: user.initials, ownerColor: user.avatarColor,
+    })
+    .from(schema.task)
+    .leftJoin(user, eq(user.id, schema.task.ownerId))
+    .where(and(eq(schema.task.matterId, matterId), isNull(schema.task.completedAt)))
+    .all()
+    .sort((a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"));
+}

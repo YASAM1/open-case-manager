@@ -12,7 +12,7 @@ import { SectionTitle, btnSecondary } from "@/components/ui";
 import { CASE_TYPES, PERSON_ROLES } from "@/lib/domain";
 import { formatDate, formatDateTime, todayIso } from "@/lib/format";
 import { requireUser } from "@/lib/current-user";
-import { getMatterDetail, getMatterPeople, listPeopleOnFile, personName } from "@/lib/matters";
+import { getMatterDetail, getMatterPeople, getMatterTasks, listPeopleOnFile, personName } from "@/lib/matters";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +45,7 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
   const { matter: m, clients, attorney, paralegal, keyDates } = d;
   const today = todayIso();
   const people = getMatterPeople(m.id);
+  const tasks = getMatterTasks(m.id);
 
   return (
     <Panel
@@ -125,6 +126,35 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
                 </ul>
               )}
             </section>
+            <section aria-label="Tasks">
+              <SectionTitle>Tasks</SectionTitle>
+              {tasks.length === 0 ? (
+                <p className="border-t border-line pt-3 text-[13px] text-faint">No open tasks.</p>
+              ) : (
+                <ul className="border-t border-line">
+                  {tasks.map((t) => {
+                    const overdue = !!t.dueDate && t.dueDate < today;
+                    return (
+                      <li key={t.id} data-task={t.title} className="flex min-h-11 items-center gap-3 border-b border-line-soft py-2">
+                        <span className="size-[14px] shrink-0 rounded-full border-[1.5px] border-input" aria-hidden />
+                        <span className="min-w-0 grow text-[14px] leading-[18px] text-ink">{t.title}</span>
+                        {t.source === "automation" && (
+                          <span className="shrink-0 rounded-[5px] border border-line px-[6px] py-px text-[11px] leading-[14px] text-muted">Automation</span>
+                        )}
+                        <span className="flex w-[140px] shrink-0 items-center gap-2 text-[13px] text-body">
+                          {t.ownerInitials && <Avatar initials={t.ownerInitials} color={t.ownerColor ?? "#6F6E69"} />}
+                          <span className="truncate">{t.ownerName ?? "Unassigned"}</span>
+                        </span>
+                        <span className={`w-[170px] shrink-0 whitespace-nowrap text-right font-mono text-[12px] ${overdue ? "font-semibold text-danger" : "text-body"}`} data-due={t.dueDate ?? ""}>
+                          {t.dueDate ? formatDate(t.dueDate) : "No date"}{overdue ? " · overdue" : ""}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+
             <section aria-label="People">
               <SectionTitle action={m.archivedAt ? undefined : <AddPersonDialog action={addMatterPerson.bind(null, m.id)} peopleOnFile={listPeopleOnFile()} />}>People</SectionTitle>
               {people.length === 0 ? (

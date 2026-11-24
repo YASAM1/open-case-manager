@@ -6,6 +6,7 @@ import { forbidden } from "next/navigation";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { audit } from "@/lib/audit";
+import { runStageAutomation } from "@/lib/automations";
 import { requireUser } from "@/lib/current-user";
 import { STAGES } from "@/lib/domain";
 import { nextMatterNumber } from "@/lib/matter-number";
@@ -67,6 +68,8 @@ export async function createMatter(
       tx.insert(schema.matterPerson).values({ id: id(), matterId, contactId: oppId, role: "opposing_party" }).run();
     }
     audit(tx, me, "create", "matter", matterId, `Created matter ${number} · ${v.matterName}`);
+    runStageAutomation(tx, { id: matterId, caseType: v.caseType, attorneyId: v.attorneyId, paralegalId: null },
+      STAGES[v.caseType][0], `New matter opened in ${STAGES[v.caseType][0]} by ${me.name}`);
     if (dup && createAnyway) {
       audit(tx, me, "create_anyway", "matter", matterId,
         `Created ${number} despite possible duplicate ${dup.number} · ${dup.name} (same client and opposing party)`);
@@ -121,6 +124,9 @@ export async function updateMatter(
     db.transaction((tx) => {
       tx.update(schema.matter).set({ ...next, updatedAt: new Date() }).where(eq(schema.matter.id, matterId)).run();
       audit(tx, me, "update", "matter", matterId, `Edited ${before.number}: ${changed.join(", ")}`);
+      if (v.stage !== before.stage) {
+        runStageAutomation(tx, { ...before, ...next }, v.stage, `Stage changed to ${v.stage} on the edit form by ${me.name}`);
+      }
     });
   }
 
@@ -166,6 +172,7 @@ export async function moveMatterStage(matterId: string, stage: string): Promise<
   db.transaction((tx) => {
     tx.update(schema.matter).set({ stage, updatedAt: new Date() }).where(eq(schema.matter.id, matterId)).run();
     audit(tx, me, "update", "matter", matterId, `Moved ${m.number} on the board: stage ${m.stage} → ${stage}`);
+    runStageAutomation(tx, m, stage, `Moved to ${stage} on the board by ${me.name}`);
   });
   revalidatePath("/board");
   revalidatePath("/matters");

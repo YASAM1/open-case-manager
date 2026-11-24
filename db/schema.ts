@@ -127,6 +127,21 @@ export const task = sqliteTable(
   (t) => [index("task_matter_idx").on(t.matterId), index("task_due_idx").on(t.dueDate)],
 );
 
+// One row each time a stage automation runs (F028; shown in Activity by F029).
+export const automationRun = sqliteTable(
+  "automation_run",
+  {
+    id: text("id").primaryKey(),
+    matterId: text("matter_id").notNull().references(() => matter.id, { onDelete: "cascade" }),
+    stage: text("stage").notNull(),
+    name: text("name").notNull(), // e.g. "Demand checklist"
+    trigger: text("trigger").notNull(), // e.g. "Moved to Demand on the board by Masai B."
+    tasksCreated: integer("tasks_created").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(now),
+  },
+  (t) => [index("automation_run_matter_idx").on(t.matterId)],
+);
+
 // Next matter number per prefix and year (F117). Numbers only ever go up.
 export const matterNumberCounter = sqliteTable(
   "matter_number_counter",

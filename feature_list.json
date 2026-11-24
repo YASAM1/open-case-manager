@@ -399,7 +399,7 @@
       "Open the matter",
       "See new tasks such as 'Gather medical bills' with due dates relative to today"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F029",
