@@ -190,7 +190,7 @@
       "Open the Add person dialog",
       "The role dropdown lists all six roles"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F017",
