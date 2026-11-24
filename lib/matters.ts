@@ -61,3 +61,13 @@ export function listOpenMatters(): MatterRow[] {
 export function getMatter(matterId: string) {
   return db.select().from(matter).where(eq(matter.id, matterId)).get();
 }
+
+export function getMatterClients(matterId: string) {
+  return db
+    .select({ id: contact.id, firstName: contact.firstName, lastName: contact.lastName, email: contact.email, phone: contact.phone, isPrimary: matterClient.isPrimary })
+    .from(matterClient)
+    .innerJoin(contact, eq(contact.id, matterClient.contactId))
+    .where(eq(matterClient.matterId, matterId))
+    .all()
+    .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
+}

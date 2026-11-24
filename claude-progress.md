@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F007** (2026-11-23): Matter page header now shows the client(s). Verified in Chrome: "Zoë Ñúñez-Østergaard Abernathy-Whitfield" exact on list and detail; 48px row at 1440, wraps without overflow at 1100.
 - **F006** (2026-11-23): zod errors shown inline (role=alert, aria-invalid); form remounts with submitted values so selects are not cleared by React 19's post-action reset. Verified in Chrome: blank client -> "Client name is required.", other fields kept, 0 matters created.
 - **F005** (2026-11-23): Minimum win — matters live in SQLite. Verified in Chrome: created "Test Matter" (PI-26-042), reloaded /matters, still listed.
 - **F004** (2026-11-23): /matters/new form (client, matter name, case type, opposing party, attorney) with zod-validated server action, transactional insert, audit row, auto matter number; lands on a minimal matter page. Verified in Chrome: created FL-26-118 and checked rows in SQLite.

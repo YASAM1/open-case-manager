@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { CASE_TYPES } from "@/lib/domain";
-import { getMatter } from "@/lib/matters";
+import { getMatter, getMatterClients, personName } from "@/lib/matters";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +10,8 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const m = getMatter(id);
   if (!m) notFound();
+  const clients = getMatterClients(m.id);
+  const clientLine = clients.map(personName).join(" & ");
 
   return (
     <Panel
@@ -23,7 +25,7 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
       <Content>
         <div className="flex flex-col gap-2">
           <span className="font-mono text-[12px] leading-4 text-muted">{m.number}</span>
-          <PageHeader title={m.name} subtitle={`${CASE_TYPES[m.caseType]} · ${m.stage}`} />
+          <PageHeader title={m.name} subtitle={[clientLine, CASE_TYPES[m.caseType], m.stage].filter(Boolean).join(" · ")} />
         </div>
       </Content>
     </Panel>

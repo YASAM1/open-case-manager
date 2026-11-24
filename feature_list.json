@@ -84,7 +84,7 @@
       "Open the list and detail page",
       "The name displays correctly and the layout does not break"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F008",
