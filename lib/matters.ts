@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { CLOSED_STAGE, isStatuteDate } from "@/lib/domain";
 import type { CaseType } from "@/lib/domain";
 
 const { matter, matterClient, contact, user } = schema;
@@ -64,7 +65,10 @@ export function listOpenMatters(sort: SortKey = "opened", dir: SortDir = "desc")
     : [];
 
   const mapped = rows.map((r) => {
-    const next = dates.filter((d) => d.matterId === r.id && d.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
+    // A closed matter no longer tracks its statute of limitations (F123).
+    const next = dates
+      .filter((d) => d.matterId === r.id && d.date >= today && !(r.stage === CLOSED_STAGE && isStatuteDate(d.label)))
+      .sort((a, b) => a.date.localeCompare(b.date))[0];
     const mine = clients.filter((c) => c.matterId === r.id).sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
     return {
       id: r.id, number: r.number, name: r.name, caseType: r.caseType, stage: r.stage, openedOn: r.openedOn,

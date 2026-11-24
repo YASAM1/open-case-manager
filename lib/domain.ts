@@ -5,6 +5,12 @@ export type CaseType = keyof typeof CASE_TYPES;
 export const CASE_TYPE_KEYS = Object.keys(CASE_TYPES) as CaseType[];
 
 // Stages per case type (feature F024). M3 moves these into editable settings.
+// Closing a matter records how it ended (F123).
+export const CLOSED_STAGE = "Closed";
+export const OUTCOMES = { settled: "Settled", verdict: "Verdict", judgment: "Judgment", dismissed: "Dismissed", withdrawn: "Withdrawn" } as const;
+export type Outcome = keyof typeof OUTCOMES;
+export const isStatuteDate = (label: string) => /statute of limitations/i.test(label);
+
 export const STAGES: Record<CaseType, readonly string[]> = {
   pi: ["Intake", "Investigation", "Treatment", "Demand", "Negotiation", "Litigation", "Closed"],
   family: ["Consultation", "Retained", "Petition Filed", "Disclosures", "Mediation", "Hearing", "Judgment", "Closed"],

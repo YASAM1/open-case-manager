@@ -9,8 +9,8 @@ import PersonRowActions from "@/components/PersonRowActions";
 import { Avatar } from "@/components/Avatar";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { SectionTitle, btnSecondary } from "@/components/ui";
-import { CASE_TYPES, PERSON_ROLES } from "@/lib/domain";
-import { formatDate, formatDateTime, todayIso } from "@/lib/format";
+import { CASE_TYPES, CLOSED_STAGE, OUTCOMES, PERSON_ROLES, isStatuteDate } from "@/lib/domain";
+import { formatDate, formatDateTime, formatMoney, todayIso } from "@/lib/format";
 import { requireUser } from "@/lib/current-user";
 import { getMatterActivity } from "@/lib/activity";
 import { listDrafts } from "@/lib/ai/drafts";
@@ -124,6 +124,23 @@ export default async function MatterPage({
         ) : (
         <div className="flex items-start gap-12">
           <div className="flex min-w-0 grow flex-col gap-8">
+            {m.stage === CLOSED_STAGE && m.outcome && (
+              <section aria-label="Outcome" className="flex items-center gap-6 rounded-[12px] border border-line bg-card-soft px-[18px] py-4">
+                <div className="flex flex-col gap-1">
+                  <span className="text-[12px] leading-4 text-muted">Outcome</span>
+                  <span className="text-[16px] font-semibold leading-5 text-ink" data-outcome={m.outcome}>{OUTCOMES[m.outcome]}</span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[12px] leading-4 text-muted">Amount</span>
+                  <span className="font-mono text-[15px] leading-5 text-ink">{formatMoney(m.outcomeAmountCents)}</span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[12px] leading-4 text-muted">Closed</span>
+                  <span className="font-mono text-[13px] leading-5 text-ink">{formatDate(m.closedOn)}</span>
+                </div>
+              </section>
+            )}
+
             {/* F038: the next 3 open tasks by due date, with owners. */}
             <section aria-label="What needs to be done next" className="flex flex-col gap-2 rounded-[12px] border border-line bg-card-soft px-[18px] py-4">
               <div className="flex items-center gap-2">
@@ -190,11 +207,19 @@ export default async function MatterPage({
                 <ul className="border-t border-line">
                   {keyDates.map((k) => {
                     const past = k.date < today;
+                    const statute = isStatuteDate(k.label);
+                    const closed = m.stage === CLOSED_STAGE;
+                    const muted = past || (statute && closed);
+                    const daysLeft = Math.round((Date.parse(k.date) - Date.parse(today)) / 86_400_000);
                     return (
-                      <li key={k.id} className="flex h-11 items-center gap-4 border-b border-line-soft">
-                        <span className={`w-[120px] shrink-0 font-mono text-[13px] ${past ? "text-faint" : "text-ink"}`}>{formatDate(k.date)}</span>
-                        <span className={`grow text-[14px] leading-[18px] ${past ? "text-muted" : "text-ink"}`}>{k.label}</span>
-                        {past && <span className="text-[12px] text-faint">Past</span>}
+                      <li key={k.id} data-key-date={k.label} className="flex h-11 items-center gap-4 border-b border-line-soft">
+                        <span className={`w-[120px] shrink-0 font-mono text-[13px] ${muted ? "text-faint" : "text-ink"}`}>{formatDate(k.date)}</span>
+                        <span className={`grow text-[14px] leading-[18px] ${muted ? "text-muted" : "text-ink"}`}>{k.label}</span>
+                        {statute && closed ? (
+                          <span className="text-[12px] text-faint">No longer tracked · matter closed</span>
+                        ) : statute && !past ? (
+                          <span data-sol-warning className="text-[12px] font-medium text-warn">{daysLeft} days left</span>
+                        ) : past ? <span className="text-[12px] text-faint">Past</span> : null}
                       </li>
                     );
                   })}

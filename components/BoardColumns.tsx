@@ -6,7 +6,9 @@ import {
 } from "@dnd-kit/core";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
-import { moveMatterStage } from "@/lib/actions/matters";
+import { moveMatterStage, type ClosingInput } from "@/lib/actions/matters";
+import { CLOSED_STAGE } from "@/lib/domain";
+import CloseMatterDialog from "./CloseMatterDialog";
 import type { MatterRow } from "@/lib/matters";
 import { Avatar } from "./Avatar";
 
@@ -85,6 +87,7 @@ const columnKeys: KeyboardCoordinateGetter = (event, { currentCoordinates }) => 
 export default function BoardColumns({ stages, matters }: { stages: string[]; matters: MatterRow[] }) {
   const [items, setItems] = useState(matters);
   const [error, setError] = useState<string | null>(null);
+  const [closing, setClosing] = useState<MatterRow | null>(null); // card waiting for its outcome (F123)
   const [, start] = useTransition();
   useEffect(() => setItems(matters), [matters]);
 
@@ -98,11 +101,17 @@ export default function BoardColumns({ stages, matters }: { stages: string[]; ma
     const to = e.over ? String(e.over.id) : null;
     const card = items.find((m) => m.id === id);
     if (!card || !to || card.stage === to) return;
+    if (to === CLOSED_STAGE) return setClosing(card); // ask for the outcome first; the card stays put until saved
+    move(card, to);
+  }
+
+  function move(card: MatterRow, to: string, closingInput?: ClosingInput) {
+    const id = card.id;
     const before = items;
     setError(null);
     setItems((cur) => cur.map((m) => (m.id === id ? { ...m, stage: to } : m))); // optimistic
     start(async () => {
-      const res = await moveMatterStage(id, to);
+      const res = await moveMatterStage(id, to, closingInput);
       if (!res.ok) {
         setItems(before); // roll back
         setError(res.error);
@@ -110,8 +119,18 @@ export default function BoardColumns({ stages, matters }: { stages: string[]; ma
     });
   }
 
+  async function saveClosing(input: ClosingInput): Promise<string | null> {
+    if (!closing) return null;
+    const res = await moveMatterStage(closing.id, CLOSED_STAGE, input); // validate on the server before moving the card
+    if (!res.ok) return res.error;
+    setItems((cur) => cur.map((m) => (m.id === closing.id ? { ...m, stage: CLOSED_STAGE } : m)));
+    setClosing(null);
+    return null;
+  }
+
   return (
     <DndContext id="board-dnd" sensors={sensors} onDragEnd={onDragEnd}>
+      {closing && <CloseMatterDialog matterName={closing.name} onSave={saveClosing} onCancel={() => setClosing(null)} />}
       {error && <p role="alert" className="rounded-[8px] bg-danger-soft px-3 py-2 text-[13px] text-danger">{error}</p>}
       <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
         {stages.map((stage) => (

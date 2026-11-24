@@ -10,7 +10,9 @@ import { audit } from "@/lib/audit";
 import { queueAiStep, runAiDraft } from "@/lib/ai/steps";
 import { runStageAutomation } from "@/lib/automations";
 import { requireUser } from "@/lib/current-user";
-import { STAGES } from "@/lib/domain";
+import { CLOSED_STAGE, OUTCOMES, STAGES, type Outcome } from "@/lib/domain";
+import { formatMoney } from "@/lib/format";
+import { z } from "zod";
 import { checkGate, getCheck } from "@/lib/conflict-checks";
 import { insertMatter } from "@/lib/matter-create";
 import { isAllowedReferral } from "@/lib/referral-sources";
@@ -107,6 +109,9 @@ export async function updateMatter(
   if (!STAGES[before.caseType].includes(v.stage)) {
     return { errors: { stage: "Choose a stage from the list." }, values: raw, attempt: Date.now() };
   }
+  if (v.stage === CLOSED_STAGE && before.stage !== CLOSED_STAGE) {
+    return { errors: { stage: "Close a matter by dragging it to Closed on the board, so its outcome is recorded." }, values: raw, attempt: Date.now() };
+  }
   if (!isAllowedReferral(v.referralSource, before.referralSource)) {
     return { errors: { referralSource: "Choose a referral source from the list." }, values: raw, attempt: Date.now() };
   }
@@ -115,6 +120,8 @@ export async function updateMatter(
     name: v.matterName, stage: v.stage, attorneyId: v.attorneyId, paralegalId: v.paralegalId || null,
     referralSource: v.referralSource || null, referredBy: v.referredBy || null, description: v.description || null,
     ...(canSetRate ? { hourlyRateCents: v.hourlyRate } : {}),
+    // Reopening from the edit form clears the recorded outcome (F123).
+    ...(before.stage === CLOSED_STAGE && v.stage !== CLOSED_STAGE ? { outcome: null, outcomeAmountCents: null, closedOn: null } : {}),
   };
   const changed = changedFields(before, next, {
     name: "name", stage: "stage", attorneyId: "attorney", paralegalId: "paralegal", referralSource: "referral source", referredBy: "referred by", description: "summary",
@@ -164,16 +171,41 @@ export async function restoreMatter(matterId: string): Promise<void> {
 }
 
 // Kanban drag (F026): change a matter's stage. Returns an error message instead of throwing so the board can roll back.
-export async function moveMatterStage(matterId: string, stage: string): Promise<{ ok: true } | { ok: false; error: string }> {
+export type ClosingInput = { outcome: string; amount: string; closedOn: string };
+
+const closingSchema = z
+  .object({
+    outcome: z.enum(Object.keys(OUTCOMES) as [Outcome, ...Outcome[]], { message: "Choose an outcome." }),
+    amount: z.string().trim().refine((v) => v === "" || /^\$?[\d,]{1,12}(\.\d{1,2})?$/.test(v), "Enter an amount like 85,000 or 85000.50."),
+    closedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a closing date."),
+  })
+  .refine((v) => v.amount !== "" || v.outcome === "dismissed" || v.outcome === "withdrawn", { message: "Enter the amount (0 if none).", path: ["amount"] })
+  .refine((v) => v.closedOn <= new Date().toLocaleDateString("en-CA"), { message: "The closing date can't be in the future.", path: ["closedOn"] });
+
+export async function moveMatterStage(matterId: string, stage: string, closing?: ClosingInput): Promise<{ ok: true } | { ok: false; error: string }> {
   const me = await requireUser(); // any signed-in staff member can move cards
   const m = db.select().from(schema.matter).where(eq(schema.matter.id, matterId)).get();
   if (!m || m.archivedAt) return { ok: false, error: "This matter is no longer open." };
   if (!STAGES[m.caseType].includes(stage)) return { ok: false, error: "That stage doesn't belong to this case type." };
   if (m.stage === stage) return { ok: true };
 
+  // Closing requires an outcome (F123); moving out of Closed reopens and clears it.
+  let outcomeFields: Partial<typeof schema.matter.$inferInsert> = {};
+  let outcomeNote = "";
+  if (stage === CLOSED_STAGE) {
+    const p = closingSchema.safeParse(closing ?? {});
+    if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? "Record the outcome to close this matter." };
+    const cents = p.data.amount === "" ? null : Math.round(Number(p.data.amount.replace(/[$,]/g, "")) * 100);
+    outcomeFields = { outcome: p.data.outcome, outcomeAmountCents: cents, closedOn: p.data.closedOn };
+    outcomeNote = ` · outcome ${OUTCOMES[p.data.outcome]}${cents !== null ? ` ${formatMoney(cents)}` : ""}, closed ${p.data.closedOn}`;
+  } else if (m.stage === CLOSED_STAGE) {
+    outcomeFields = { outcome: null, outcomeAmountCents: null, closedOn: null };
+    outcomeNote = " · reopened, outcome cleared";
+  }
+
   const draftId = db.transaction((tx) => {
-    tx.update(schema.matter).set({ stage, updatedAt: new Date() }).where(eq(schema.matter.id, matterId)).run();
-    audit(tx, me, "update", "matter", matterId, `Moved ${m.number} on the board: stage ${m.stage} → ${stage}`);
+    tx.update(schema.matter).set({ stage, ...outcomeFields, updatedAt: new Date() }).where(eq(schema.matter.id, matterId)).run();
+    audit(tx, me, "update", "matter", matterId, `Moved ${m.number} on the board: stage ${m.stage} → ${stage}${outcomeNote}`);
     runStageAutomation(tx, m, stage, `Moved to ${stage} on the board by ${me.name}`);
     return queueAiStep(tx, m, stage); // AI step (F030), drafted after the response is sent
   });
