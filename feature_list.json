@@ -60,7 +60,7 @@
       "Go to /matters and refresh the page",
       "The matter is still in the list"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F006",

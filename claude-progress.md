@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F005** (2026-11-23): Minimum win — matters live in SQLite. Verified in Chrome: created "Test Matter" (PI-26-042), reloaded /matters, still listed.
 - **F004** (2026-11-23): /matters/new form (client, matter name, case type, opposing party, attorney) with zod-validated server action, transactional insert, audit row, auto matter number; lands on a minimal matter page. Verified in Chrome: created FL-26-118 and checked rows in SQLite.
 - **F003** (2026-11-23): Matters list columns Client, Matter, Case type, Stage, Attorney (built with F002). Verified in Chrome: headers exact and all 10 rows equal a direct database query.
 - **F002** (2026-11-23): M1 schema (users, contacts, matters + clients/people/key dates, leads, audit log, number counter) and `npm run seed` with 4 staff, 10 matters, 5 leads from the Paper v2 cast. First /matters table. Verified in Chrome: 10 rows, Leads count 5, no "fictional" text.
