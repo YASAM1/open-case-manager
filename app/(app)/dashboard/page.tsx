@@ -62,6 +62,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <Metric last label="Pipeline · est. fees" value={money(m.pipeline, true)} sub={`${m.openMatters} open matters`} />
         </section>
 
+        {/* Paper "Unit economics" (F108): lifetime value vs cost to sign, per matter type. */}
+        <section aria-label="Unit economics" className="-mt-8 flex border-b border-line">
+          {cbt.rows.map((r, i) => <UnitEconomics key={r.type} first={i === 0} title={r.type === "pi" ? "Personal Injury" : "Family Law"} value={r.avgFee} cpa={r.cpa} />)}
+        </section>
+
         {/* Paper "Row · Revenue + CPA" (F086). */}
         <div className="flex gap-12">
           <section aria-label="Revenue" className="flex min-w-0 basis-0 flex-col gap-1" style={{ flexGrow: 1.35 }}>
@@ -170,5 +175,43 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
       </Content>
     </Panel>
+  );
+}
+
+// F108: average case value (PI: settlement × contingency on closed cases; Family: billed per matter), cost to sign
+// (this month's CPA by type) and LTV:CAC = average case value ÷ CPA.
+function UnitEconomics({ title, value, cpa, first }: { title: string; value: number | null; cpa: number | null; first: boolean }) {
+  const ratio = value && cpa ? value / cpa : null;
+  const ratioLabel = ratio === null ? "—" : `${ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)}×`;
+  const cpaShare = value && cpa ? Math.max(1, Math.min(100, (cpa / (value + cpa)) * 100)) : 0;
+  return (
+    <div data-unit={title} className={`flex shrink grow basis-0 flex-col gap-[14px] pb-[22px] pt-5 ${first ? "pr-8" : "border-l border-line pl-8"}`}>
+      <div className="flex items-center gap-2">
+        <h2 className="text-[14px] font-semibold leading-[18px] text-ink">{title}</h2>
+        <span className="text-[12px] leading-4 text-faint">lifetime value vs cost to sign</span>
+      </div>
+      <div className="flex items-end gap-7">
+        <div className="flex flex-col gap-1">
+          <span className="text-[12px] leading-4 text-muted"><span className="text-primary" aria-hidden>■</span> Avg case value</span>
+          <span className="font-mono text-[30px] font-medium leading-[34px] tracking-[-0.04em] text-ink">{value === null ? "—" : money(value)}</span>
+        </div>
+        <div className="flex flex-col gap-1">
+          <span className="text-[12px] leading-4 text-muted"><span className="text-danger" aria-hidden>■</span> Cost to sign</span>
+          <span className="font-mono text-[30px] font-medium leading-[34px] tracking-[-0.04em] text-ink">{cpa === null ? "—" : money(cpa)}</span>
+        </div>
+        <div className="ml-auto flex shrink grow basis-0 flex-col items-end gap-1">
+          <span className="text-[12px] leading-4 text-muted">LTV : CAC</span>
+          <span className="font-mono text-[44px] font-medium leading-[46px] tracking-[-0.05em] text-primary">{ratioLabel}</span>
+        </div>
+      </div>
+      {ratio === null ? (
+        <p className="text-[12px] leading-4 text-faint">{value === null ? "No closed cases with a fee yet." : `No ad spend is tied to ${title} cases signed this month, so there's no cost to sign.`}</p>
+      ) : (
+        <div className="flex h-2 shrink-0 gap-[2px]" aria-hidden>
+          <span className="h-2 rounded-[2px] bg-danger" style={{ width: `${cpaShare}%` }} />
+          <span className="h-2 shrink grow basis-0 rounded-[2px] bg-primary" />
+        </div>
+      )}
+    </div>
   );
 }

@@ -1334,7 +1334,7 @@
       "Each shows average case value, cost to sign (CPA) and LTV:CAC = average case value ÷ CPA, calculated from the database",
       "Change the month and the numbers update"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F109",
