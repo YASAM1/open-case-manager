@@ -493,7 +493,7 @@
       "Sign in as the paralegal and try to convert",
       "Blocked until an attorney approves with a note"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F037",

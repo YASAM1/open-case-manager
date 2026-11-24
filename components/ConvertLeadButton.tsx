@@ -12,7 +12,7 @@ export default function ConvertLeadButton({ action, blockedReason }: { action: A
   return (
     <form action={formAction} className="flex flex-col gap-2">
       <div className="flex items-center gap-3">
-        <button type="submit" className={btnPrimary} disabled={!!blockedReason || pending} aria-describedby={blockedReason ? "convert-blocked" : undefined}>
+        <button type="submit" className={`${btnPrimary} shrink-0 whitespace-nowrap`} disabled={!!blockedReason || pending} aria-describedby={blockedReason ? "convert-blocked" : undefined}>
           {pending ? "Converting…" : "Convert to matter"}
         </button>
         {blockedReason && <span id="convert-blocked" role="status" className="text-[13px] leading-[19px] text-warn">{blockedReason}</span>}
