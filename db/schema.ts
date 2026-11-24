@@ -180,6 +180,8 @@ export const formSubmission = sqliteTable(
     id: text("id").primaryKey(),
     formId: text("form_id").notNull().references(() => intakeForm.id),
     leadId: text("lead_id").references(() => lead.id, { onDelete: "set null" }),
+    matterId: text("matter_id").references(() => matter.id, { onDelete: "set null" }), // F067: submitted for a matter
+    requestId: text("request_id"), // F067+: which form request it answered
     answers: text("answers").notNull(), // JSON [{fieldId, label, type, value}]
     files: text("files").notNull().default("[]"), // JSON [{fieldId, name, stored, size, type}]
     ipHash: text("ip_hash"), // salted hash for rate limiting (F071); never the raw IP
@@ -191,6 +193,28 @@ export const formSubmission = sqliteTable(
     ...timestamps,
   },
   (t) => [index("form_submission_lead_idx").on(t.leadId), index("form_submission_ip_idx").on(t.ipHash, t.createdAt)],
+);
+
+// Form requests (F067-F070): one form sent to one lead or matter through its own unguessable link (/r/<token>).
+// Staff copy the link themselves: no email or SMS is ever sent. Status: sent → opened → started → completed.
+export const formRequest = sqliteTable(
+  "form_request",
+  {
+    id: text("id").primaryKey(),
+    formId: text("form_id").notNull().references(() => intakeForm.id),
+    token: text("token").notNull().unique(),
+    leadId: text("lead_id").references(() => lead.id, { onDelete: "cascade" }),
+    matterId: text("matter_id").references(() => matter.id, { onDelete: "cascade" }),
+    status: text("status", { enum: ["sent", "opened", "started", "completed"] }).notNull().default("sent"),
+    createdById: text("created_by_id").notNull().references(() => user.id),
+    openedAt: integer("opened_at", { mode: "timestamp_ms" }),
+    startedAt: integer("started_at", { mode: "timestamp_ms" }),
+    completedAt: integer("completed_at", { mode: "timestamp_ms" }),
+    draft: text("draft"), // JSON {fieldId: value} autosaved while the client types (F069)
+    submissionId: text("submission_id"),
+    ...timestamps,
+  },
+  (t) => [index("form_request_lead_idx").on(t.leadId), index("form_request_matter_idx").on(t.matterId), index("form_request_status_idx").on(t.status)],
 );
 
 // Personal Injury demand and offer history (F124).

@@ -14,6 +14,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except the sign-in page, public form links (/f/<token>, F064), Better Auth's own endpoints and static files.
-  matcher: ["/((?!sign-in|f/|api/auth|_next/static|_next/image|favicon.ico).*)"],
+  // Everything except the sign-in page, public form links (/f/<token>, F064; request links /r/<token>, F067), Better Auth's own endpoints and static files.
+  matcher: ["/((?!sign-in|f/|r/|api/auth|_next/static|_next/image|favicon.ico).*)"],
 };

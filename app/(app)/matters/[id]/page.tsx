@@ -34,6 +34,10 @@ import TaskCheckbox from "@/components/TaskCheckbox";
 import TaskDue from "@/components/TaskDue";
 import NoteForm from "@/components/NoteForm";
 import ActivityIcon from "@/components/ActivityIcon";
+import RequestFormDialog from "@/components/RequestFormDialog";
+import { createMatterRequest } from "@/lib/actions/form-requests";
+import { matterRequests } from "@/lib/form-requests";
+import { listForms } from "@/lib/forms";
 import AiReadout from "@/components/AiReadout";
 import TimerButton from "@/components/TimerButton";
 import Metric from "@/components/Metric";
@@ -98,6 +102,7 @@ export default async function MatterPage({
   const solConfirmer = m.solConfirmedById ? db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, m.solConfirmedById)).get()?.name : null;
   const neg = m.caseType === "pi" ? getNegotiations(m.id) : null;
   const documents = listMatterDocuments(m.id);
+  const requests = matterRequests(m.id);
   const gmail = await readGmailToken();
   const timer = getRunningTimer(me.id);
 
@@ -451,6 +456,23 @@ export default async function MatterPage({
                     ))}
                   </ul>
                 </div>
+              )}
+            </section>
+
+            <section aria-label="Form requests">
+              <SectionTitle action={m.archivedAt ? undefined : <RequestFormDialog create={createMatterRequest.bind(null, m.id)} forms={listForms().map((f) => ({ id: f.id, title: f.title }))} />}>Form requests</SectionTitle>
+              {requests.length === 0 ? (
+                <p className="border-t border-line pt-3 text-[13px] text-faint">No form links yet. Request a form to collect answers from the client.</p>
+              ) : (
+                <ul className="border-t border-line">
+                  {requests.map(({ req, formTitle, by }) => (
+                    <li key={req.id} data-request={req.id} className="flex min-h-11 items-center gap-3 border-b border-line-soft py-2">
+                      <span className="min-w-0 grow truncate text-[14px] leading-[18px] text-ink">{formTitle}</span>
+                      <span className="shrink-0 text-[12px] text-muted">{req.submissionId ? "Answered" : "Waiting for answers"}</span>
+                      <span className="w-[220px] shrink-0 truncate text-right text-[12px] text-faint">Link by {by} · {formatDateTime(req.createdAt)}</span>
+                    </li>
+                  ))}
+                </ul>
               )}
             </section>
 

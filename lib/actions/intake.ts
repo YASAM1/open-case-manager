@@ -10,6 +10,7 @@ import { analyzeSubmission } from "@/lib/ai/untrusted";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { MAP_TARGETS, type FormField } from "@/lib/form-fields";
+import { getPublicRequest } from "@/lib/form-requests";
 import { getPublicForm } from "@/lib/forms";
 import { normalizePhone } from "@/lib/phone";
 import { isAllowedReferral } from "@/lib/referral-sources";
@@ -72,22 +73,27 @@ function check(f: FormField, raw: string, referral: boolean): { value: string } 
   }
 }
 
-// F066: public submission → validated answers → new lead (channel "web_form"). No email or SMS is sent.
-export async function submitIntake(token: string, _prev: IntakeState, fd: FormData): Promise<IntakeState> {
-  const form = getPublicForm(token);
-  if (!form) return { errors: { form: "This form is no longer available." }, attempt: Date.now() };
+type Answer = { fieldId: string; label: string; type: string; mapTo: string | null; value: string };
+type StoredFile = { fieldId: string; name: string; stored: string; size: number; type: string };
+type PublicForm = NonNullable<ReturnType<typeof getPublicForm>>;
+
+// Shared by every public form (F066 intake link, F067+ form requests): rate limits, honeypot, field checks,
+// file limits, then private file storage. Returns either a state to send straight back, or the clean answers.
+async function readSubmission(form: PublicForm, fd: FormData): Promise<
+  { done: IntakeState } | { answers: Answer[]; stored: StoredFile[]; submissionId: string; hash: string }
+> {
   const hash = await ipHash();
   if (tooManyTries(hash) || tooManySubmissions(hash)) {
     // Keep what they typed so nothing is lost when they try again.
     const kept = Object.fromEntries(form.fieldList.filter((f) => f.type !== "file").map((f) => [f.id, String(fd.get(f.id) ?? "").slice(0, 5000)]));
-    return { errors: { form: SLOW_DOWN }, values: kept, attempt: Date.now() };
+    return { done: { errors: { form: SLOW_DOWN }, values: kept, attempt: Date.now() } };
   }
   // Honeypot: people never see this field; bots that fill it get a normal-looking success and nothing is saved.
-  if (String(fd.get("company_website") ?? "") !== "") return { ok: true, attempt: Date.now() };
+  if (String(fd.get("company_website") ?? "") !== "") return { done: { ok: true, attempt: Date.now() } };
 
   const errors: Record<string, string> = {};
   const values: Record<string, string> = {};
-  const answers: { fieldId: string; label: string; type: string; mapTo: string | null; value: string }[] = [];
+  const answers: Answer[] = [];
   const uploads: { fieldId: string; file: File; ext: string }[] = [];
 
   for (const f of form.fieldList) {
@@ -109,14 +115,11 @@ export async function submitIntake(token: string, _prev: IntakeState, fd: FormDa
     else answers.push({ fieldId: f.id, label: f.label, type: f.type, mapTo: f.mapTo ?? null, value: r.value });
   }
   if (uploads.length > MAX_FILES) errors.form = `Attach up to ${MAX_FILES} files.`;
-  if (Object.keys(errors).length) return { errors, values, attempt: Date.now() };
+  if (Object.keys(errors).length) return { done: { errors, values, attempt: Date.now() } };
 
-  const mapped = (t: keyof typeof MAP_TARGETS) => answers.find((a) => a.mapTo === t)?.value || "";
-  const fullName = mapped("clientName") || "Web form submission";
   const submissionId = crypto.randomUUID();
-
   // Store files privately: uploads/intake/<submission>/<random>.<ext> (never served without auth).
-  const stored: { fieldId: string; name: string; stored: string; size: number; type: string }[] = [];
+  const stored: StoredFile[] = [];
   if (uploads.length) {
     const dir = path.join(process.cwd(), "uploads", "intake", submissionId);
     await mkdir(dir, { recursive: true });
@@ -126,6 +129,19 @@ export async function submitIntake(token: string, _prev: IntakeState, fd: FormDa
       stored.push({ fieldId: u.fieldId, name: u.file.name.slice(0, 120), stored: `intake/${submissionId}/${name}`, size: u.file.size, type: u.file.type });
     }
   }
+  return { answers, stored, submissionId, hash };
+}
+
+// F066: public submission → validated answers → new lead (channel "web_form"). No email or SMS is sent.
+export async function submitIntake(token: string, _prev: IntakeState, fd: FormData): Promise<IntakeState> {
+  const form = getPublicForm(token);
+  if (!form) return { errors: { form: "This form is no longer available." }, attempt: Date.now() };
+  const read = await readSubmission(form, fd);
+  if ("done" in read) return read.done;
+  const { answers, stored, submissionId, hash } = read;
+
+  const mapped = (t: keyof typeof MAP_TARGETS) => answers.find((a) => a.mapTo === t)?.value || "";
+  const fullName = mapped("clientName") || "Web form submission";
 
   // Facts that live on a matter (incident date, opposing party, …) and unmapped answers go into the notes, labelled.
   const labelOf = (t: keyof typeof MAP_TARGETS) => MAP_TARGETS[t].label;
@@ -154,5 +170,33 @@ export async function submitIntake(token: string, _prev: IntakeState, fd: FormDa
   // F116: after the response is sent, the AI summarizes the answers and flags any instructions aimed at it.
   after(() => analyzeSubmission(submissionId));
 
+  return { ok: true, attempt: Date.now() };
+}
+
+// F067: a client answers a form request. The answers are saved on the request's matter (no new lead).
+export async function submitRequest(token: string, _prev: IntakeState, fd: FormData): Promise<IntakeState> {
+  const found = getPublicRequest(token);
+  if (!found) return { errors: { form: "This link is no longer available." }, attempt: Date.now() };
+  const { request, form } = found;
+  if (request.submissionId) return { errors: { form: "These answers were already sent. Thank you." }, attempt: Date.now() };
+  const read = await readSubmission(form, fd);
+  if ("done" in read) return read.done;
+  const { answers, stored, submissionId, hash } = read;
+  const m = request.matterId ? db.select({ number: schema.matter.number }).from(schema.matter).where(eq(schema.matter.id, request.matterId)).get() : null;
+
+  db.transaction((tx) => {
+    tx.insert(schema.formSubmission).values({
+      id: submissionId, formId: form.id, matterId: request.matterId, leadId: request.leadId, requestId: request.id,
+      answers: JSON.stringify(answers), files: JSON.stringify(stored), ipHash: hash,
+    }).run();
+    tx.update(schema.formRequest).set({ submissionId, updatedAt: new Date() }).where(eq(schema.formRequest.id, request.id)).run();
+    if (request.matterId) {
+      tx.insert(schema.auditLog).values({
+        userId: null, userName: "Public form", action: "create", entityType: "form_request", entityId: request.id,
+        summary: `Client submitted “${form.title}” for ${m?.number ?? "matter"}${stored.length ? ` with ${stored.length} file(s)` : ""}`,
+      }).run();
+    }
+  });
+  after(() => analyzeSubmission(submissionId)); // F116: summarize + flag, display only
   return { ok: true, attempt: Date.now() };
 }

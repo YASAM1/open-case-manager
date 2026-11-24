@@ -2,7 +2,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { formatBytes } from "@/lib/document-rules";
 
-export type ActivityKind = "note" | "document" | "email" | "stage" | "automation" | "ai" | "audit";
+export type ActivityKind = "note" | "document" | "email" | "form" | "stage" | "automation" | "ai" | "audit";
 
 export type ActivityItem = {
   id: string;
@@ -53,7 +53,21 @@ export function getMatterActivity(matterId: string): ActivityItem[] {
   const emails = db.select().from(schema.emailMessage).where(eq(schema.emailMessage.matterId, matterId)).all();
   const preview = (s: string) => { const t = s.replace(/\s+/g, " ").trim(); return t.length > 140 ? `${t.slice(0, 140)}…` : t; };
 
+  const forms = db.select({ s: schema.formSubmission, title: schema.intakeForm.title })
+    .from(schema.formSubmission).innerJoin(schema.intakeForm, eq(schema.intakeForm.id, schema.formSubmission.formId))
+    .where(eq(schema.formSubmission.matterId, matterId)).all();
+
   return [
+    ...forms.map(({ s, title }): ActivityItem => {
+      const answers = (JSON.parse(s.answers) as { label: string; value: string }[]).filter((a) => a.value);
+      const files = JSON.parse(s.files) as unknown[];
+      return {
+        id: `form-${s.id}`, at: s.createdAt, kind: "form", title: `Form answers: ${title}`,
+        detail: `Submitted by the client through a form link${files.length ? ` · ${files.length} file(s) attached` : ""}`,
+        body: answers.map((a) => `${a.label}: ${a.value}`).join("\n"),
+        ...(s.aiAnalyzedAt || s.aiFlagged ? { ai: { summary: s.aiSummary, flagged: !!s.aiFlagged, note: s.aiFlagNote } } : {}),
+      };
+    }),
     ...notes.map((n): ActivityItem => ({ id: `note-${n.id}`, at: n.at, kind: "note", title: `Note by ${n.author}`, detail: null, body: n.body })),
     ...uploads.map((u): ActivityItem => ({
       id: `doc-${u.id}`, at: u.at, kind: "document",
