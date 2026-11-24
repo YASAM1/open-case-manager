@@ -29,3 +29,21 @@ export function listMatterDocuments(matterId: string): MatterDocument[] {
     }];
   });
 }
+
+// One document with its matter and every version, newest first (F049).
+export function getDocument(documentId: string) {
+  const doc = db.select().from(schema.document).where(eq(schema.document.id, documentId)).get();
+  if (!doc) return null;
+  const matter = db.select({ id: schema.matter.id, number: schema.matter.number, name: schema.matter.name, archivedAt: schema.matter.archivedAt })
+    .from(schema.matter).where(eq(schema.matter.id, doc.matterId)).get();
+  if (!matter) return null;
+  const versions = db
+    .select({ id: schema.documentVersion.id, version: schema.documentVersion.version, fileName: schema.documentVersion.fileName, sizeBytes: schema.documentVersion.sizeBytes, at: schema.documentVersion.createdAt, uploadedBy: schema.user.name })
+    .from(schema.documentVersion)
+    .innerJoin(schema.user, eq(schema.user.id, schema.documentVersion.uploadedById))
+    .where(eq(schema.documentVersion.documentId, documentId))
+    .orderBy(desc(schema.documentVersion.version))
+    .all()
+    .map((v) => ({ ...v, typeLabel: (() => { const e = extOf(v.fileName); return e ? DOCUMENT_TYPES[e].label : "File"; })() }));
+  return { doc, matter, versions };
+}

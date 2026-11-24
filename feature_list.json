@@ -715,7 +715,7 @@
       "See v2 as current and v1 in Version history with who uploaded each",
       "Download v1 and it is the original file"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F050",

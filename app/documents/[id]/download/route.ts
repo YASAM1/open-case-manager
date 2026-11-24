@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { db, schema } from "@/db";
 import { audit } from "@/lib/audit";
@@ -9,7 +9,7 @@ import { getCurrentUser } from "@/lib/current-user";
 export const runtime = "nodejs";
 const UPLOADS = path.join(process.cwd(), "uploads");
 
-// GET /documents/<documentId>/download — the document's current version (F048).
+// GET /documents/<documentId>/download[?v=<n>] — the current version, or version n (F048, F049).
 // Sign-in required (the proxy redirects first; this checks the real session too). Every download is audit-logged.
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const me = await getCurrentUser();
@@ -20,7 +20,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   }
   const { id } = await params;
   const doc = db.select().from(schema.document).where(eq(schema.document.id, id)).get();
-  const v = doc && db.select().from(schema.documentVersion).where(eq(schema.documentVersion.documentId, doc.id)).orderBy(desc(schema.documentVersion.version)).get();
+  // ?v=<n> downloads a specific earlier version (F049); otherwise the current (latest) version.
+  const wanted = Number(req.nextUrl.searchParams.get("v"));
+  const v = doc && (Number.isInteger(wanted) && wanted > 0
+    ? db.select().from(schema.documentVersion).where(and(eq(schema.documentVersion.documentId, doc.id), eq(schema.documentVersion.version, wanted))).get()
+    : db.select().from(schema.documentVersion).where(eq(schema.documentVersion.documentId, doc.id)).orderBy(desc(schema.documentVersion.version)).get());
   if (!doc || !v) return NextResponse.json({ error: "Document not found." }, { status: 404 });
 
   // Never read outside uploads/, whatever the database says.

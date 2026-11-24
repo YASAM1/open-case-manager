@@ -10,7 +10,7 @@ type Action = (prev: UploadState, fd: FormData) => Promise<UploadState>;
 
 // F047: on-page dialog to upload a document to a matter. The browser checks type and size first so a
 // too-big file never leaves the computer; the server checks again (including the file's contents).
-export default function UploadDocumentDialog({ action }: { action: Action }) {
+export default function UploadDocumentDialog({ action, trigger = "+ Upload", title = "Upload document", triggerClassName = btnSecondary }: { action: Action; trigger?: string; title?: string; triggerClassName?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [state, formAction, pending] = useActionState<UploadState, FormData>(action, {});
   const [picked, setPicked] = useState<{ name: string; size: number } | null>(null);
@@ -21,7 +21,7 @@ export default function UploadDocumentDialog({ action }: { action: Action }) {
 
   return (
     <>
-      <button type="button" className={btnSecondary} onClick={() => { setLocalError(null); setPicked(null); ref.current?.showModal(); }}>+ Upload</button>
+      <button type="button" className={triggerClassName} onClick={() => { setLocalError(null); setPicked(null); ref.current?.showModal(); }}>{trigger}</button>
       <dialog ref={ref} aria-labelledby="upload-title" className={dialogCls}>
         <form
           key={state.attempt ?? 0}
@@ -30,7 +30,7 @@ export default function UploadDocumentDialog({ action }: { action: Action }) {
           onSubmit={(e) => { if (localError || !picked) { e.preventDefault(); if (!picked) setLocalError("Choose a file to upload."); } }}
           className="flex flex-col gap-4 p-[18px]"
         >
-          <h2 id="upload-title" className="text-[14px] font-semibold leading-[18px]">Upload document</h2>
+          <h2 id="upload-title" className="text-[14px] font-semibold leading-[18px]">{title}</h2>
           <label className="flex cursor-pointer flex-col items-center gap-1 rounded-[10px] border border-dashed border-input bg-card-soft px-4 py-6 text-center hover:border-primary">
             <span className="text-[13px] font-medium leading-4 text-ink">{picked ? picked.name : "Choose a file"}</span>
             <span className="text-[12px] leading-4 text-muted">{picked ? formatBytes(picked.size) : "PDF, Word (.docx), PNG or JPG · up to 10 MB"}</span>
