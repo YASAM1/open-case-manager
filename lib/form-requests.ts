@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { FormField } from "@/lib/form-fields";
 
@@ -33,4 +33,10 @@ export function leadRequests(leadId: string) {
     .innerJoin(schema.user, eq(schema.user.id, schema.formRequest.createdById))
     .where(eq(schema.formRequest.leadId, leadId))
     .orderBy(desc(schema.formRequest.createdAt)).all();
+}
+
+// F069: the first visit marks a request Opened (signed-in staff previews don't count).
+export function markOpened(requestId: string) {
+  db.update(schema.formRequest).set({ status: "opened", openedAt: new Date(), updatedAt: new Date() })
+    .where(and(eq(schema.formRequest.id, requestId), eq(schema.formRequest.status, "sent"))).run();
 }

@@ -977,7 +977,7 @@
       "The status becomes Opened",
       "Type into one field and wait 3 seconds, and it becomes Started (answers autosave)"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F070",

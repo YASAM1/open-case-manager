@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PublicIntakeForm from "@/components/PublicIntakeForm";
 import { submitRequest } from "@/lib/actions/intake";
-import { getPublicRequest } from "@/lib/form-requests";
+import { saveRequestDraft } from "@/lib/actions/request-drafts";
+import { getCurrentUser } from "@/lib/current-user";
+import { getPublicRequest, markOpened } from "@/lib/form-requests";
 import { referralLabels } from "@/lib/referral-sources";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +16,9 @@ export default async function RequestFormPage({ params }: { params: Promise<{ to
   const found = getPublicRequest(token);
   if (!found) notFound();
   const { form, request } = found;
+  // F069: a client's first visit marks the request Opened; a signed-in staff member previewing it doesn't.
+  if (request.status === "sent" && !request.submissionId && !(await getCurrentUser())) markOpened(request.id);
+  const draft = request.draft ? (JSON.parse(request.draft) as Record<string, string>) : undefined;
   return (
     <main className="min-h-screen bg-ground px-4 py-10 sm:py-14">
       <div className="mx-auto flex w-full max-w-[640px] flex-col gap-4">
@@ -35,7 +40,7 @@ export default async function RequestFormPage({ params }: { params: Promise<{ to
               <p className="text-[14px] leading-[21px] text-body">Thank you. If something changed, reply to the firm directly.</p>
             </div>
           ) : (
-            <PublicIntakeForm action={submitRequest.bind(null, token)} fields={form.fieldList} referralOptions={referralLabels()} />
+            <PublicIntakeForm action={submitRequest.bind(null, token)} fields={form.fieldList} referralOptions={referralLabels()} autosave={saveRequestDraft.bind(null, token)} initialValues={draft} />
           )}
         </div>
       </div>
