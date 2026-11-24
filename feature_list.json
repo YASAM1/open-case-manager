@@ -1050,7 +1050,7 @@
       "Add a checklist item",
       "The next matter entering that stage gets the new task"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F075",

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import type { ChecklistItem, KeyDateItem } from "@/lib/checklists";
 import { btnPrimary, btnSecondary, inputCls } from "./ui";
 
@@ -12,7 +12,8 @@ const small = `${inputCls.replace("w-full", "")} h-8 bg-panel text-[13px]`;
 const iconBtn = "flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border border-line bg-panel text-[13px] text-body hover:bg-ground disabled:opacity-40";
 
 // F073/F074: edit a list of tasks (title, due in N days, owner) and, for matter templates, key dates.
-export default function ChecklistEditor({ action, tasks: initialTasks, keyDates: initialKeyDates, cancelHref, taskHint, readOnly }: {
+export default function ChecklistEditor({ action, tasks: initialTasks, keyDates: initialKeyDates, cancelHref, taskHint, readOnly, savedMessage = "Saved." }: {
+  savedMessage?: string;
   action: Action;
   tasks: ChecklistItem[];
   keyDates?: KeyDateItem[]; // matter templates only
@@ -28,11 +29,12 @@ export default function ChecklistEditor({ action, tasks: initialTasks, keyDates:
   const setDate = (i: number, patch: Partial<KeyDateItem>) => setDates((ds) => ds.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
   return (
-    <form action={formAction} className="flex max-w-[860px] flex-col gap-6">
+    // Submitted by hand (not <form action>) so React doesn't reset the controlled rows after saving.
+    <form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => formAction(fd)); }} className="flex max-w-[860px] flex-col gap-6">
       <input type="hidden" name="tasks" value={JSON.stringify(tasks)} />
       {initialKeyDates && <input type="hidden" name="keyDates" value={JSON.stringify(dates)} />}
       {state.error && <p role="alert" className="rounded-[8px] bg-danger-soft px-3 py-2 text-[13px] text-danger">{state.error}</p>}
-      {state.ok && <p role="status" className="rounded-[8px] bg-primary-soft px-3 py-2 text-[13px] text-primary">Saved. New matters use this from now on.</p>}
+      {state.ok && <p role="status" className="rounded-[8px] bg-primary-soft px-3 py-2 text-[13px] text-primary">{savedMessage}</p>}
 
       <fieldset className="flex flex-col gap-2" disabled={readOnly}>
         <legend className="pb-2 text-[13px] font-semibold text-ink">Tasks</legend>

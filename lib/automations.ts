@@ -1,3 +1,4 @@
+import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { CaseType } from "@/lib/domain";
 
@@ -5,7 +6,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Item = { title: string; dueInDays: number; owner: "attorney" | "paralegal" };
 
 // Stage checklists (F028). Entering a stage creates these tasks with due dates counted from today.
-// M8 (F074) makes these editable without code.
+// These are the starting defaults; the database copy (Settings → Workflows, F074) is what actually runs.
 export const STAGE_CHECKLISTS: Record<CaseType, Record<string, Item[]>> = {
   pi: {
     Intake: [
@@ -54,7 +55,7 @@ export function runStageAutomation(
   stage: string,
   trigger: string,
 ) {
-  const items = STAGE_CHECKLISTS[m.caseType][stage] ?? [];
+  const items = getStageChecklist(m.caseType, stage).items;
   if (items.length === 0) return null;
   const runId = crypto.randomUUID();
   const name = `${stage} checklist`;
@@ -67,4 +68,16 @@ export function runStageAutomation(
     }).run();
   }
   return { runId, name, tasksCreated: items.length };
+}
+
+// The checklist that runs for a stage: the database copy, seeded from the defaults the first time (F074).
+export function getStageChecklist(caseType: CaseType, stage: string) {
+  const where = and(eq(schema.stageChecklist.caseType, caseType), eq(schema.stageChecklist.stage, stage));
+  let row = db.select().from(schema.stageChecklist).where(where).get();
+  if (!row) {
+    db.insert(schema.stageChecklist).values({ caseType, stage, items: JSON.stringify(STAGE_CHECKLISTS[caseType][stage] ?? []) }).onConflictDoNothing().run();
+    row = db.select().from(schema.stageChecklist).where(where).get()!;
+  }
+  const by = row.updatedById ? db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, row.updatedById)).get()?.name ?? null : null;
+  return { items: JSON.parse(row.items) as Item[], updatedAt: row.updatedAt, updatedBy: by };
 }

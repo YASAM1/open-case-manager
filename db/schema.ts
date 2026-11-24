@@ -435,6 +435,19 @@ export const matterTemplate = sqliteTable("matter_template", {
   ...timestamps,
 });
 
+// Stage checklists (F074): tasks created when a matter enters a stage. Editable in Settings → Workflows.
+export const stageChecklist = sqliteTable(
+  "stage_checklist",
+  {
+    caseType: text("case_type", { enum: ["pi", "family"] }).notNull(),
+    stage: text("stage").notNull(),
+    items: text("items").notNull(), // JSON [{title, dueInDays, owner}]
+    updatedById: text("updated_by_id").references(() => user.id),
+    ...timestamps,
+  },
+  (t) => [primaryKey({ columns: [t.caseType, t.stage] })],
+);
+
 // Next matter number per prefix and year (F117). Numbers only ever go up.
 export const matterNumberCounter = sqliteTable(
   "matter_number_counter",

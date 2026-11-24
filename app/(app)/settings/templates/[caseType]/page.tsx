@@ -24,6 +24,7 @@ export default async function EditTemplatePage({ params }: { params: Promise<{ c
           action={saveTemplate.bind(null, t)}
           tasks={tpl.tasks}
           keyDates={tpl.keyDates}
+          savedMessage="Saved. New matters use this from now on."
           cancelHref="/settings/templates"
           taskHint="Created when the matter opens, due the given number of days later. Attorney tasks go to the responsible attorney; paralegal tasks go to the matter's paralegal (or the attorney until one is assigned)."
           readOnly={me.role === "paralegal"}
