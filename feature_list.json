@@ -131,7 +131,7 @@
       "Fill name, email, phone, case type and source",
       "Save and see the lead in /leads after a refresh"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F012",

@@ -40,3 +40,12 @@ export function splitName(full: string) {
   const i = t.indexOf(" ");
   return i === -1 ? { firstName: t, lastName: "" } : { firstName: t.slice(0, i), lastName: t.slice(i + 1) };
 }
+
+export const leadFormSchema = z.object({
+  name: name("Name"),
+  email: z.union([z.literal(""), z.string().trim().max(254).email("Enter an email like name@example.com.")]),
+  phone: z.string().trim().max(40, "Phone must be 40 characters or fewer."),
+  caseType: z.enum(CASE_TYPE_KEYS as ["pi", "family"], { message: "Choose Family Law or Personal Injury." }),
+  referralSource: z.union([z.literal(""), z.enum(REFERRAL_SOURCES, { message: "Choose a source from the list." })]),
+});
+export type LeadFormValues = z.input<typeof leadFormSchema>;

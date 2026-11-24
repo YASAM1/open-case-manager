@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F011** (2026-11-23): /leads/new (name, email, phone, case type, source) with zod + audit; "+ New lead" button. Verified in Chrome: Hana Yoshida saved and still listed after reload. Note: after appending exports to a module, Turbopack served a stale copy until `next dev` was restarted.
 - **F010** (2026-11-23): /leads table (name, source, case type, status pill, contact) from the lead table only; seed gained an Engaged lead so all 5 statuses appear. Verified in Chrome: 6 leads, all statuses, no matters listed.
 - **F009** (2026-11-23): Matter page sections Case, Key dates, Client card, Team card (v2 card + row styles). Verified in Chrome: opened Okonkwo from the list; every section value equals the seed.
 - **F008** (2026-11-23): Chat's pick = Referral source (+ optional Referred by), from the shared list in lib/domain.ts; zod enum on the server. Verified in Chrome: created "Shaw custody" with Attorney referral; shown on detail and as a list column.

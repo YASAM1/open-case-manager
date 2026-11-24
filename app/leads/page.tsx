@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { Content, PageHeader, Panel } from "@/components/Panel";
+import { btnPrimary } from "@/components/ui";
 import { StatusPill } from "@/components/StatusPill";
 import { CASE_TYPES } from "@/lib/domain";
 import { listOpenLeads } from "@/lib/leads";
@@ -16,7 +18,11 @@ export default async function LeadsPage() {
   return (
     <Panel title="Leads">
       <Content>
-        <PageHeader title="Leads" subtitle={`${leads.length} prospects · ${fresh} new · not yet open matters`} />
+        <PageHeader
+          title="Leads"
+          subtitle={`${leads.length} prospects · ${fresh} new · not yet open matters`}
+          actions={<Link href="/leads/new" className={btnPrimary}>+ New lead</Link>}
+        />
         <table className="w-full border-collapse">
           <thead>
             <tr>
