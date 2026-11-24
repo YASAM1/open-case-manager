@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { inArray, isNull, and, eq } from "drizzle-orm";
+import { inArray, and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import type { CurrentUser } from "@/lib/current-user";
@@ -7,6 +7,7 @@ import { CASE_TYPES, LEAD_STATUSES, STAGES } from "@/lib/domain";
 import { listOpenMatters, personName, type MatterRow } from "@/lib/matters";
 import { referralLabels } from "@/lib/referral-sources";
 import { daysUntil } from "@/lib/sol";
+import { visibleLeads, visibleMatters } from "@/lib/visibility";
 
 // Natural-language search (F077). Claude only turns the words into a filter chosen from fixed values; it never
 // sees client data. The app applies the filter to the same records the list pages show, and writes the
@@ -120,14 +121,15 @@ export function explain(f: NlFilter): string {
 const daysAgo = (iso: string, today: string) => -daysUntil(iso, today);
 
 // Apply to the records the user can see on the list pages (open matters / open leads). F078.
-export function applyMatters(f: NlFilter, _me: CurrentUser): MatterRow[] {
+export function applyMatters(f: NlFilter, me: CurrentUser): MatterRow[] {
   const today = new Date().toLocaleDateString("en-CA");
   const rows = listOpenMatters("opened", "desc");
   const facts = new Map(db.select({ id: schema.matter.id, incidentDate: schema.matter.incidentDate, solDate: schema.matter.solDate })
-    .from(schema.matter).where(isNull(schema.matter.archivedAt)).all().map((m) => [m.id, m]));
+    .from(schema.matter).where(visibleMatters(me)).all().map((m) => [m.id, m]));
   const name = f.nameContains?.toLowerCase();
   return rows.filter((r) => {
     const x = facts.get(r.id);
+    if (!x) return false; // not visible to this user
     if (f.caseType && r.caseType !== f.caseType) return false;
     if (f.stages.length && !f.stages.includes(r.stage)) return false;
     if (f.overdueTasks && r.overdueTasks === 0) return false;
@@ -141,11 +143,10 @@ export function applyMatters(f: NlFilter, _me: CurrentUser): MatterRow[] {
   });
 }
 
-export function applyLeads(f: NlFilter, _me: CurrentUser) {
+export function applyLeads(f: NlFilter, me: CurrentUser) {
   const name = f.nameContains?.toLowerCase();
   return db.select().from(schema.lead)
-    .where(and(isNull(schema.lead.archivedAt), ...(f.caseType ? [eq(schema.lead.caseType, f.caseType)] : [])))
+    .where(and(visibleLeads(me), ...(f.caseType ? [eq(schema.lead.caseType, f.caseType)] : [])))
     .all()
-    .filter((l) => !l.convertedMatterId)
     .filter((l) => (!f.leadStatus || l.status === f.leadStatus) && (!f.referralSource || l.referralSource === f.referralSource) && (!name || personName(l).toLowerCase().includes(name)));
 }

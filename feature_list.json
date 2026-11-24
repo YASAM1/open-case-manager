@@ -1094,7 +1094,7 @@
       "Sign in as the paralegal and search",
       "Results respect the same permissions as the list pages"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F129",
