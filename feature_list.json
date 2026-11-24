@@ -1107,7 +1107,7 @@
       "Type part of a phone number and the matching client appears",
       "Results only include records the user is allowed to see"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F079",

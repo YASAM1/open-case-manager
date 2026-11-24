@@ -69,7 +69,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                 <li key={h.id} className="border-b border-line-soft py-2">
                   <Link href={h.href} className="text-[14px] text-ink hover:underline">{h.title}</Link>
                   <p className="text-[12px] text-muted">{h.sub}</p>
-                  {h.snippet && <p className="text-[12px] text-body">“{h.snippet}”</p>}
+                  {h.snippet && <p data-snippet className="text-[12px] text-body">{h.snippet}</p>}
                 </li>
               ))}
             </ul>

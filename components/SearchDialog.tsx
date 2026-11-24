@@ -65,7 +65,7 @@ export default function SearchDialog() {
         </form>
         <div id="search-results" className="max-h-[60vh] overflow-y-auto">
           {!res ? (
-            <p className="px-4 py-5 text-[13px] text-muted">Type a name, or a question like “PI matters in Demand with overdue tasks”, then press Enter.</p>
+            <p className="px-4 py-5 text-[13px] text-muted">Type a name, phone number, email or words from a note — or a question like “PI matters in Demand with overdue tasks”, then press Enter.</p>
           ) : total === 0 ? (
             <p className="px-4 py-5 text-[13px] text-muted">{loading ? "Searching…" : `No matches for “${q.trim()}”.`}</p>
           ) : (
@@ -78,7 +78,7 @@ export default function SearchDialog() {
                       <Link href={h.href} onClick={(e) => { e.preventDefault(); go(h); }} data-search-hit={h.type} className="flex flex-col gap-[2px] px-4 py-2 hover:bg-ground focus:bg-ground focus:outline-none">
                         <span className="text-[14px] leading-[18px] text-ink">{h.title}</span>
                         <span className="text-[12px] leading-4 text-muted">{h.sub}</span>
-                        {h.snippet && <span className="text-[12px] leading-4 text-body">“{h.snippet}”</span>}
+                        {h.snippet && <span data-snippet className="text-[12px] leading-4 text-body">{h.snippet}</span>}
                       </Link>
                     </li>
                   ))}
