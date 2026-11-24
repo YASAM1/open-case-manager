@@ -143,7 +143,7 @@
       "Change the matter name and attorney, then Save",
       "Refresh and the new values show on the list and detail page"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F013",

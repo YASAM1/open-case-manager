@@ -36,7 +36,9 @@ export default async function LeadsPage() {
           <tbody>
             {leads.map((l) => (
               <tr key={l.id}>
-                <td className={`${td} font-medium`}>{personName(l)}</td>
+                <td className={`${td} font-medium`}>
+                  <Link href={`/leads/${l.id}/edit`} className="hover:underline">{personName(l)}</Link>
+                </td>
                 <td className={`${td} text-body`}>{l.referralSource ?? <span className="text-faint">—</span>}</td>
                 <td className={`${td} text-body`}>{CASE_TYPES[l.caseType]}</td>
                 <td className={td}><StatusPill status={l.status} /></td>

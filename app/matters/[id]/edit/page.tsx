@@ -1,0 +1,49 @@
+import { inArray } from "drizzle-orm";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import MatterEditForm from "@/components/MatterEditForm";
+import { Content, PageHeader, Panel } from "@/components/Panel";
+import { db, schema } from "@/db";
+import { updateMatter } from "@/app/matters/actions";
+import { CASE_TYPES } from "@/lib/domain";
+import { getMatter } from "@/lib/matters";
+
+export const dynamic = "force-dynamic";
+
+export default async function EditMatterPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const m = getMatter(id);
+  if (!m || m.archivedAt) notFound();
+
+  const staff = (roles: ("admin" | "attorney" | "paralegal")[]) =>
+    db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.role, roles)).orderBy(schema.user.name).all();
+
+  return (
+    <Panel
+      title={
+        <>
+          <Link href="/matters" className="font-normal text-muted hover:text-ink">Matters</Link>
+          <span className="font-normal text-muted">  /  </span>
+          <Link href={`/matters/${m.id}`} className="font-normal text-muted hover:text-ink">{m.name}</Link>
+          <span className="font-normal text-muted">  /  </span>Edit
+        </>
+      }
+    >
+      <Content>
+        <PageHeader title="Edit matter" subtitle={`${m.number} · changes are saved to the audit log`} />
+        <MatterEditForm
+          action={updateMatter.bind(null, m.id)}
+          number={m.number}
+          caseTypeLabel={CASE_TYPES[m.caseType]}
+          cancelHref={`/matters/${m.id}`}
+          attorneys={staff(["attorney", "admin"])}
+          paralegals={staff(["paralegal"])}
+          initial={{
+            matterName: m.name, attorneyId: m.attorneyId, paralegalId: m.paralegalId ?? "",
+            referralSource: m.referralSource ?? "", referredBy: m.referredBy ?? "", description: m.description ?? "",
+          }}
+        />
+      </Content>
+    </Panel>
+  );
+}

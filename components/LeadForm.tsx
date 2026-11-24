@@ -3,14 +3,18 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { createLead } from "@/app/leads/actions";
-import { CASE_TYPES, CASE_TYPE_KEYS, REFERRAL_SOURCES } from "@/lib/domain";
-import type { FormState, LeadFormValues } from "@/lib/validation";
-import { Field, Input, Select, btnPrimary, btnSecondary } from "./ui";
+import { CASE_TYPES, CASE_TYPE_KEYS, LEAD_STATUSES, REFERRAL_SOURCES } from "@/lib/domain";
+import type { FormState, LeadEditValues } from "@/lib/validation";
+import { Field, Input, Select, btnPrimary, btnSecondary, inputCls } from "./ui";
 
-export default function LeadForm() {
-  const [state, action, pending] = useActionState<FormState<LeadFormValues>, FormData>(createLead, {});
+type Action = (prev: FormState<LeadEditValues>, fd: FormData) => Promise<FormState<LeadEditValues>>;
+
+// Without `initial` this is the create form; with it, the edit form (adds status and notes).
+export default function LeadForm({ action: editAction, initial }: { action?: Action; initial?: Record<keyof LeadEditValues, string> } = {}) {
+  const editing = !!initial;
+  const [state, action, pending] = useActionState<FormState<LeadEditValues>, FormData>(editAction ?? (createLead as Action), {});
   const e = state.errors ?? {};
-  const v = state.values ?? {};
+  const v: Partial<Record<keyof LeadEditValues, string>> = { ...(initial ?? {}), ...(state.values ?? {}) };
 
   return (
     <form key={state.attempt ?? 0} action={action} noValidate className="flex max-w-[640px] flex-col gap-5">
@@ -52,8 +56,21 @@ export default function LeadForm() {
         </Select>
       </Field>
 
+      {editing && (
+        <>
+          <Field label="Status" htmlFor="status" error={e.status}>
+            <Select id="status" name="status" defaultValue={v.status} error={e.status}>
+              {LEAD_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+            </Select>
+          </Field>
+          <Field label="Notes" htmlFor="notes" error={e.notes}>
+            <textarea id="notes" name="notes" defaultValue={v.notes} rows={3} className={`${inputCls} h-auto py-2`} />
+          </Field>
+        </>
+      )}
+
       <div className="flex items-center gap-2 pt-2">
-        <button type="submit" className={btnPrimary} disabled={pending}>{pending ? "Saving…" : "Save"}</button>
+        <button type="submit" className={btnPrimary} disabled={pending}>{pending ? "Saving…" : editing ? "Save changes" : "Save"}</button>
         <Link href="/leads" className={btnSecondary}>Cancel</Link>
       </div>
     </form>

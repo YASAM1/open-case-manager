@@ -49,3 +49,26 @@ export const leadFormSchema = z.object({
   referralSource: z.union([z.literal(""), z.enum(REFERRAL_SOURCES, { message: "Choose a source from the list." })]),
 });
 export type LeadFormValues = z.input<typeof leadFormSchema>;
+
+export const matterEditSchema = z.object({
+  matterName: name("Matter name", 200),
+  attorneyId: z.string().trim().min(1, "Choose the responsible attorney."),
+  paralegalId: z.string().trim(),
+  referralSource: z.union([z.literal(""), z.enum(REFERRAL_SOURCES, { message: "Choose a referral source from the list." })]),
+  referredBy: z.string().trim().max(160, "Referred by must be 160 characters or fewer."),
+  description: z.string().trim().max(2000, "Summary must be 2,000 characters or fewer."),
+});
+export type MatterEditValues = z.input<typeof matterEditSchema>;
+
+export const leadEditSchema = leadFormSchema.extend({
+  status: z.enum(["New", "Contacted", "Qualified", "Engaged", "Declined"], { message: "Choose a status." }),
+  notes: z.string().trim().max(2000, "Notes must be 2,000 characters or fewer."),
+});
+export type LeadEditValues = z.input<typeof leadEditSchema>;
+
+// Lists which fields changed, for the audit summary: "name, attorney".
+export function changedFields<T extends Record<string, unknown>>(before: T, after: Partial<T>, labels: Partial<Record<keyof T, string>>) {
+  return (Object.keys(after) as (keyof T)[])
+    .filter((k) => (before[k] ?? null) !== (after[k] ?? null))
+    .map((k) => labels[k] ?? String(k));
+}

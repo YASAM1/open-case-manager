@@ -8,7 +8,10 @@ import { audit } from "@/lib/audit";
 import { getCurrentUser } from "@/lib/current-user";
 import { STAGES } from "@/lib/domain";
 import { nextMatterNumber } from "@/lib/matter-number";
-import { fieldErrors, matterFormSchema, splitName, type FormState, type MatterFormValues } from "@/lib/validation";
+import {
+  changedFields, fieldErrors, matterEditSchema, matterFormSchema, splitName,
+  type FormState, type MatterEditValues, type MatterFormValues,
+} from "@/lib/validation";
 
 const id = () => crypto.randomUUID();
 const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, local time
@@ -55,5 +58,49 @@ export async function createMatter(
   });
 
   revalidatePath("/matters");
+  redirect(`/matters/${matterId}`);
+}
+
+function isStaff(userId: string, roles: ("admin" | "attorney" | "paralegal")[]) {
+  return !!db.select({ id: schema.user.id }).from(schema.user)
+    .where(and(eq(schema.user.id, userId), inArray(schema.user.role, roles))).get();
+}
+
+export async function updateMatter(
+  matterId: string,
+  _prev: FormState<MatterEditValues>,
+  formData: FormData,
+): Promise<FormState<MatterEditValues>> {
+  const me = await getCurrentUser(); // M2 replaces this with the signed-in session + role check
+  const raw = Object.fromEntries(
+    ["matterName", "attorneyId", "paralegalId", "referralSource", "referredBy", "description"].map((k) => [k, String(formData.get(k) ?? "")]),
+  ) as Record<keyof MatterEditValues, string>;
+  const parsed = matterEditSchema.safeParse(raw);
+  if (!parsed.success) return { errors: fieldErrors<MatterEditValues>(parsed.error), values: raw, attempt: Date.now() };
+  const v = parsed.data;
+
+  if (!isStaff(v.attorneyId, ["attorney", "admin"])) return { errors: { attorneyId: "Choose the responsible attorney." }, values: raw, attempt: Date.now() };
+  if (v.paralegalId && !isStaff(v.paralegalId, ["paralegal"])) return { errors: { paralegalId: "Choose a paralegal from the list." }, values: raw, attempt: Date.now() };
+
+  const before = db.select().from(schema.matter).where(eq(schema.matter.id, matterId)).get();
+  if (!before) return { errors: { form: "This matter no longer exists." } };
+
+  const next = {
+    name: v.matterName, attorneyId: v.attorneyId, paralegalId: v.paralegalId || null,
+    referralSource: v.referralSource || null, referredBy: v.referredBy || null, description: v.description || null,
+  };
+  const changed = changedFields(before, next, {
+    name: "name", attorneyId: "attorney", paralegalId: "paralegal", referralSource: "referral source", referredBy: "referred by", description: "summary",
+  });
+
+  if (changed.length) {
+    db.transaction((tx) => {
+      tx.update(schema.matter).set({ ...next, updatedAt: new Date() }).where(eq(schema.matter.id, matterId)).run();
+      audit(tx, me, "update", "matter", matterId, `Edited ${before.number}: ${changed.join(", ")}`);
+    });
+  }
+
+  revalidatePath("/matters");
+  revalidatePath(`/matters/${matterId}`);
   redirect(`/matters/${matterId}`);
 }

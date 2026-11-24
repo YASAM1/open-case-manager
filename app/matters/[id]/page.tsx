@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Content, PageHeader, Panel } from "@/components/Panel";
-import { SectionTitle } from "@/components/ui";
+import { SectionTitle, btnSecondary } from "@/components/ui";
 import { CASE_TYPES } from "@/lib/domain";
 import { formatDate, todayIso } from "@/lib/format";
 import { getMatterDetail, personName } from "@/lib/matters";
@@ -52,6 +52,7 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
           <PageHeader
             title={m.name}
             subtitle={[clients.map(personName).join(" & "), CASE_TYPES[m.caseType], m.stage].filter(Boolean).join(" · ")}
+            actions={<Link href={`/matters/${m.id}/edit`} className={btnSecondary}>Edit</Link>}
           />
         </div>
 
