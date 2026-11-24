@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { Content, PageHeader, Panel } from "@/components/Panel";
+import { btnPrimary } from "@/components/ui";
 import { CASE_TYPES } from "@/lib/domain";
 import { listOpenMatters } from "@/lib/matters";
 
@@ -20,6 +21,7 @@ export default async function MattersPage() {
         <PageHeader
           title="Matters"
           subtitle={`${rows.length} open · ${pi} Personal Injury · ${rows.length - pi} Family Law`}
+          actions={<Link href="/matters/new" className={btnPrimary}>+ New matter</Link>}
         />
         <table className="w-full border-collapse">
           <thead>

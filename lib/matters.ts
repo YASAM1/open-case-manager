@@ -57,3 +57,7 @@ export function listOpenMatters(): MatterRow[] {
     };
   });
 }
+
+export function getMatter(matterId: string) {
+  return db.select().from(matter).where(eq(matter.id, matterId)).get();
+}

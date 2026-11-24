@@ -1,0 +1,66 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState } from "react";
+import { createMatter } from "@/app/matters/actions";
+import { CASE_TYPES, CASE_TYPE_KEYS } from "@/lib/domain";
+import type { FormState, MatterFormValues } from "@/lib/validation";
+import { Field, Input, Select, btnPrimary, btnSecondary } from "./ui";
+
+export type AttorneyOption = { id: string; name: string };
+
+export default function MatterForm({ attorneys }: { attorneys: AttorneyOption[] }) {
+  const [state, action, pending] = useActionState<FormState<MatterFormValues>, FormData>(createMatter, {});
+  const e = state.errors ?? {};
+  const v = state.values ?? {};
+
+  return (
+    <form action={action} noValidate className="flex max-w-[640px] flex-col gap-5">
+      {e.form && <p role="alert" className="text-[12px] text-danger">{e.form}</p>}
+
+      <Field label="Client name" htmlFor="clientName" error={e.clientName}>
+        <Input id="clientName" name="clientName" defaultValue={v.clientName} error={e.clientName} autoComplete="off" />
+      </Field>
+
+      <Field label="Matter name" htmlFor="matterName" error={e.matterName} hint="For example: Rivera v. Coastline Freight">
+        <Input id="matterName" name="matterName" defaultValue={v.matterName} error={e.matterName} autoComplete="off" />
+      </Field>
+
+      <fieldset className="flex flex-col gap-[6px]">
+        <legend className="pb-[6px] text-[12px] font-medium leading-4 text-body">Case type</legend>
+        <div className="flex gap-2" role="radiogroup" aria-invalid={e.caseType ? true : undefined}>
+          {CASE_TYPE_KEYS.map((k) => (
+            <label
+              key={k}
+              className="flex h-9 grow cursor-pointer items-center gap-[10px] rounded-[8px] border border-input px-3 text-[14px] text-body has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:font-medium has-[:checked]:text-ink"
+            >
+              <input type="radio" name="caseType" value={k} defaultChecked={v.caseType === k} className="accent-primary" />
+              {CASE_TYPES[k]}
+            </label>
+          ))}
+        </div>
+        {e.caseType && <p role="alert" className="text-[12px] leading-4 text-danger">{e.caseType}</p>}
+      </fieldset>
+
+      <Field label="Opposing party" htmlFor="opposingParty" error={e.opposingParty} hint="Optional for now. Needed before the conflict check.">
+        <Input id="opposingParty" name="opposingParty" defaultValue={v.opposingParty} error={e.opposingParty} autoComplete="off" />
+      </Field>
+
+      <Field label="Attorney" htmlFor="attorneyId" error={e.attorneyId}>
+        <Select id="attorneyId" name="attorneyId" defaultValue={v.attorneyId ?? ""} error={e.attorneyId}>
+          <option value="" disabled>Choose an attorney</option>
+          {attorneys.map((a) => (
+            <option key={a.id} value={a.id}>{a.name}</option>
+          ))}
+        </Select>
+      </Field>
+
+      <div className="flex items-center gap-2 pt-2">
+        <button type="submit" className={btnPrimary} disabled={pending}>
+          {pending ? "Saving…" : "Save"}
+        </button>
+        <Link href="/matters" className={btnSecondary}>Cancel</Link>
+      </div>
+    </form>
+  );
+}

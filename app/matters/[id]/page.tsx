@@ -1,0 +1,31 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Content, PageHeader, Panel } from "@/components/Panel";
+import { CASE_TYPES } from "@/lib/domain";
+import { getMatter } from "@/lib/matters";
+
+export const dynamic = "force-dynamic";
+
+export default async function MatterPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const m = getMatter(id);
+  if (!m) notFound();
+
+  return (
+    <Panel
+      title={
+        <>
+          <Link href="/matters" className="font-normal text-muted hover:text-ink">Matters</Link>
+          <span className="font-normal text-muted">  /  </span>{m.name}
+        </>
+      }
+    >
+      <Content>
+        <div className="flex flex-col gap-2">
+          <span className="font-mono text-[12px] leading-4 text-muted">{m.number}</span>
+          <PageHeader title={m.name} subtitle={`${CASE_TYPES[m.caseType]} · ${m.stage}`} />
+        </div>
+      </Content>
+    </Panel>
+  );
+}

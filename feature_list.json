@@ -47,7 +47,7 @@
       "Click Save",
       "Land on the new matter's detail page"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F005",
