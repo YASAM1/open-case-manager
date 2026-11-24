@@ -965,7 +965,7 @@
       "Click Copy link",
       "The request shows status Sent with the time it was created"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F069",

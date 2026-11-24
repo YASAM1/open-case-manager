@@ -29,3 +29,15 @@ export function InvoiceStatusPill({ status }: { status: keyof typeof INVOICE_DOT
     </span>
   );
 }
+
+// Form request status (F068-F070): Sent → Opened → Started → Completed.
+const REQUEST_DOT = { sent: "#6F6E69", opened: "#4F6D8A", started: "#B7791F", completed: "#1E5B47" } as const;
+const REQUEST_LABEL = { sent: "Sent", opened: "Opened", started: "Started", completed: "Completed" } as const;
+export function RequestStatusPill({ status }: { status: keyof typeof REQUEST_DOT }) {
+  return (
+    <span data-request-status={status} className="inline-flex h-6 items-center gap-[6px] rounded-full border border-line px-[9px] text-[12px] leading-4 text-body">
+      <span className="size-[6px] rounded-full" style={{ backgroundColor: REQUEST_DOT[status] }} aria-hidden />
+      {REQUEST_LABEL[status]}
+    </span>
+  );
+}

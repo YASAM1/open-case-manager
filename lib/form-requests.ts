@@ -24,3 +24,13 @@ export function matterRequests(matterId: string) {
     .where(eq(schema.formRequest.matterId, matterId))
     .orderBy(desc(schema.formRequest.createdAt)).all();
 }
+
+// Requests for one lead (F068), newest first.
+export function leadRequests(leadId: string) {
+  return db.select({ req: schema.formRequest, formTitle: schema.intakeForm.title, by: schema.user.name })
+    .from(schema.formRequest)
+    .innerJoin(schema.intakeForm, eq(schema.intakeForm.id, schema.formRequest.formId))
+    .innerJoin(schema.user, eq(schema.user.id, schema.formRequest.createdById))
+    .where(eq(schema.formRequest.leadId, leadId))
+    .orderBy(desc(schema.formRequest.createdAt)).all();
+}

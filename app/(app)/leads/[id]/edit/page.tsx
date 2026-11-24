@@ -2,13 +2,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { updateLead } from "@/lib/actions/leads";
 import { ArchiveLeadButton } from "@/components/ArchiveButtons";
-import { btnPrimary } from "@/components/ui";
+import { SectionTitle, btnPrimary } from "@/components/ui";
 import LeadForm from "@/components/LeadForm";
 import { referralLabels } from "@/lib/referral-sources";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { getLead } from "@/lib/leads";
 import { leadSubmissions } from "@/lib/forms";
 import AiReadout from "@/components/AiReadout";
+import RequestFormDialog from "@/components/RequestFormDialog";
+import RequestList from "@/components/RequestList";
+import { createLeadRequest } from "@/lib/actions/form-requests";
+import { leadRequests } from "@/lib/form-requests";
+import { listForms } from "@/lib/forms";
 import { formatDateTime } from "@/lib/format";
 import { personName } from "@/lib/matters";
 
@@ -35,11 +40,16 @@ export default async function EditLeadPage({ params }: { params: Promise<{ id: s
           subtitle="Edit lead · changes are saved to the audit log"
           actions={
             <div className="flex gap-2">
+              {!l.archivedAt && <RequestFormDialog label="Request form" create={createLeadRequest.bind(null, l.id)} forms={listForms().map((f) => ({ id: f.id, title: f.title }))} />}
               <ArchiveLeadButton id={l.id} label={name} />
               {l.status === "Qualified" && !l.convertedMatterId && <Link href={`/leads/${l.id}/convert`} className={btnPrimary}>Convert to matter</Link>}
             </div>
           }
         />
+        <section aria-label="Form requests" className="max-w-[640px]">
+          <SectionTitle>Form requests</SectionTitle>
+          <RequestList rows={leadRequests(l.id)} empty="No form links yet. Use Request form to send this lead a form." />
+        </section>
         {leadSubmissions(l.id).map((sub) => (
           <section key={sub.id} aria-label="Web form answers" className="flex max-w-[640px] flex-col gap-3 rounded-[12px] border border-line bg-card-soft p-[18px]">
             <div className="flex items-baseline gap-2">
