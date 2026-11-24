@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["better-sqlite3"],
+  serverExternalPackages: ["better-sqlite3", "pdfkit"], // pdfkit reads its font metrics from disk
   poweredByHeader: false,
   devIndicators: false,
   experimental: {

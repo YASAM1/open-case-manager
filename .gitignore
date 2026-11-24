@@ -38,3 +38,6 @@ npm-debug.log*
 # ---- Local tooling ----
 .vercel/
 .claude/settings.local.json
+
+# Reference documents — never commit
+/reference/

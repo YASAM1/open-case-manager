@@ -42,6 +42,13 @@ export default function DraftCard({ d, footer }: { d: DraftRow; footer?: ReactNo
           <h2 className="min-w-0 grow truncate text-[13px] font-semibold leading-4 text-ink">
             {d.title} · <Link href={`/matters/${d.matterId}`} className="font-normal text-muted hover:text-ink hover:underline">{d.matterNumber} {d.matterName}</Link>
           </h2>
+          {d.kind === "demand_outline" && d.parsed && (
+            // Formatted letter downloads (PDF / Word), signed-in + audit-logged.
+            <span className="flex shrink-0 items-center gap-1" aria-label="Download letter">
+              <a href={`/api/drafts/${d.id}/letter?format=pdf`} className="inline-flex h-6 items-center rounded-[6px] border border-input bg-panel px-2 text-[12px] font-medium leading-4 text-ink hover:bg-ground">PDF</a>
+              <a href={`/api/drafts/${d.id}/letter?format=docx`} className="inline-flex h-6 items-center rounded-[6px] border border-input bg-panel px-2 text-[12px] font-medium leading-4 text-ink hover:bg-ground">Word</a>
+            </span>
+          )}
           <span className="shrink-0 rounded-full px-2 py-[2px] text-[11px] font-semibold leading-[14px]" style={{ backgroundColor: s.bg, color: s.fg }}>{s.label}</span>
         </header>
 
