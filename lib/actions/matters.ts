@@ -11,15 +11,13 @@ import { queueAiStep, runAiDraft } from "@/lib/ai/steps";
 import { runStageAutomation } from "@/lib/automations";
 import { requireUser } from "@/lib/current-user";
 import { STAGES } from "@/lib/domain";
-import { nextMatterNumber } from "@/lib/matter-number";
+import { checkGate, getCheck } from "@/lib/conflict-checks";
+import { insertMatter } from "@/lib/matter-create";
 import { findDuplicateMatter } from "@/lib/matters";
 import {
   changedFields, fieldErrors, matterEditSchema, matterFormSchema, splitName,
   type FormState, type MatterEditValues, type MatterFormValues,
 } from "@/lib/validation";
-
-const id = () => crypto.randomUUID();
-const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, local time
 
 export async function createMatter(
   _prev: FormState<MatterFormValues>,
@@ -46,36 +44,32 @@ export async function createMatter(
   const dup = findDuplicateMatter(v.clientName, v.opposingParty);
   if (dup && !createAnyway) return { duplicate: dup, values: raw, attempt: Date.now() };
 
-  const matterId = id();
-  db.transaction((tx) => {
-    const number = nextMatterNumber(tx, v.caseType);
-    tx.insert(schema.matter).values({
-      id: matterId, number, name: v.matterName, caseType: v.caseType, stage: STAGES[v.caseType][0],
-      attorneyId: v.attorneyId, openedOn: today(),
-      referralSource: v.referralSource || null, referredBy: v.referredBy || null,
-    }).run();
+  // No matter opens without a recorded conflict check that covers every name entered (F034).
+  const check = getCheck(String(formData.get("conflictCheckId") ?? ""));
+  if (!check || check.leadId) return { errors: { form: "Run a conflict check first." }, values: raw, attempt: Date.now() };
+  const gate = checkGate(check);
+  if (!gate.ok) return { errors: { form: gate.reason }, values: raw, attempt: Date.now() };
+  const searched = new Set(check.namesList.map((n) => n.toLowerCase()));
+  const missing = [v.clientName, v.additionalClientName, v.opposingParty].filter((n): n is string => !!n && !searched.has(n.trim().replace(/\s+/g, " ").toLowerCase()));
+  if (missing.length) {
+    return { errors: { form: `The conflict check didn't include ${missing.join(", ")}. Run a new check with every name.` }, values: raw, attempt: Date.now() };
+  }
 
-    const clientId = id();
-    tx.insert(schema.contact).values({ id: clientId, ...splitName(v.clientName), phone: v.clientPhone || null, email: v.clientEmail || null }).run();
-    tx.insert(schema.matterClient).values({ matterId, contactId: clientId, isPrimary: true }).run();
-    if (v.additionalClientName) {
-      const secondId = id();
-      tx.insert(schema.contact).values({ id: secondId, ...splitName(v.additionalClientName) }).run();
-      tx.insert(schema.matterClient).values({ matterId, contactId: secondId, isPrimary: false }).run();
-    }
-
-    if (v.opposingParty) {
-      const oppId = id();
-      tx.insert(schema.contact).values({ id: oppId, firstName: v.opposingParty, lastName: "" }).run();
-      tx.insert(schema.matterPerson).values({ id: id(), matterId, contactId: oppId, role: "opposing_party" }).run();
-    }
-    audit(tx, me, "create", "matter", matterId, `Created matter ${number} · ${v.matterName}`);
-    runStageAutomation(tx, { id: matterId, caseType: v.caseType, attorneyId: v.attorneyId, paralegalId: null },
-      STAGES[v.caseType][0], `New matter opened in ${STAGES[v.caseType][0]} by ${me.name}`);
+  const matterId = db.transaction((tx) => {
+    const { matterId, number, stage } = insertMatter(tx, me, {
+      name: v.matterName, caseType: v.caseType, attorneyId: v.attorneyId,
+      referralSource: v.referralSource, referredBy: v.referredBy,
+      client: { ...splitName(v.clientName), phone: v.clientPhone, email: v.clientEmail },
+      additionalClient: v.additionalClientName ? splitName(v.additionalClientName) : null,
+      opposingParty: v.opposingParty, conflictCheckId: check.id,
+      trigger: `New matter opened in ${STAGES[v.caseType][0]} by ${me.name}`,
+    });
+    audit(tx, me, "create", "matter", matterId, `Created matter ${number} · ${v.matterName} in ${stage} (conflict check ${check.decision === "cleared" ? "Cleared" : "approved"})`);
     if (dup && createAnyway) {
       audit(tx, me, "create_anyway", "matter", matterId,
         `Created ${number} despite possible duplicate ${dup.number} · ${dup.name} (same client and opposing party)`);
     }
+    return matterId;
   });
 
   revalidatePath("/matters");

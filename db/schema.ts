@@ -103,6 +103,7 @@ export const lead = sqliteTable(
     referredBy: text("referred_by"),
     status: text("status", { enum: ["New", "Contacted", "Qualified", "Engaged", "Declined"] }).notNull().default("New"),
     notes: text("notes"),
+    convertedMatterId: text("converted_matter_id"), // set when the lead becomes a matter (F037)
     archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
     archivedById: text("archived_by_id").references(() => user.id),
     ...timestamps,
@@ -140,6 +141,27 @@ export const automationRun = sqliteTable(
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(now),
   },
   (t) => [index("automation_run_matter_idx").on(t.matterId)],
+);
+
+// Recorded conflict checks (F034–F036). No matter opens without one.
+export const conflictCheck = sqliteTable(
+  "conflict_check",
+  {
+    id: text("id").primaryKey(),
+    leadId: text("lead_id").references(() => lead.id, { onDelete: "set null" }), // when run to convert a lead
+    matterId: text("matter_id").references(() => matter.id, { onDelete: "set null" }), // the matter it opened
+    names: text("names").notNull(), // JSON string[] — names searched
+    hitCount: integer("hit_count").notNull(),
+    hits: text("hits").notNull(), // JSON [{name, role, record}] — what was found at the time
+    decision: text("decision", { enum: ["cleared", "potential"] }).notNull(),
+    note: text("note"),
+    runById: text("run_by_id").notNull().references(() => user.id),
+    approvedById: text("approved_by_id").references(() => user.id),
+    approvedAt: integer("approved_at", { mode: "timestamp_ms" }),
+    approvalNote: text("approval_note"),
+    ...timestamps,
+  },
+  (t) => [index("conflict_check_lead_idx").on(t.leadId), index("conflict_check_matter_idx").on(t.matterId)],
 );
 
 // AI drafts from stage AI steps (F030). Always a draft until a human approves it (F031).

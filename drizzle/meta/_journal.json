@@ -43,6 +43,13 @@
       "when": 1795495277259,
       "tag": "0005_loving_wrecking_crew",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1795495943723,
+      "tag": "0006_cold_inhumans",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,9 @@ import {
   changedFields, fieldErrors, leadEditSchema, leadFormSchema, splitName,
   type FormState, type LeadEditValues, type LeadFormValues,
 } from "@/lib/validation";
+import { checkGate, latestLeadCheck } from "@/lib/conflict-checks";
+import { insertMatter } from "@/lib/matter-create";
+import { CASE_TYPES } from "@/lib/domain";
 
 const FIELDS = ["name", "email", "phone", "caseType", "referralSource"] as const;
 
@@ -86,4 +89,45 @@ export async function restoreLead(leadId: string): Promise<void> {
   });
   revalidatePath("/leads");
   revalidatePath("/archive");
+}
+
+export type ConvertState = { error?: string; attempt?: number };
+
+// F037: a Qualified lead becomes an open matter in one click. Blocked by the conflict-check gate (F034/F036).
+export async function convertLead(leadId: string, _prev: ConvertState, _fd: FormData): Promise<ConvertState> {
+  const me = await requireUser();
+  const l = db.select().from(schema.lead).where(eq(schema.lead.id, leadId)).get();
+  if (!l || l.archivedAt) return { error: "This lead no longer exists.", attempt: Date.now() };
+  if (l.convertedMatterId) return { error: "This lead was already converted.", attempt: Date.now() };
+  if (l.status !== "Qualified") return { error: "Only a Qualified lead can be converted.", attempt: Date.now() };
+
+  const check = latestLeadCheck(leadId);
+  const gate = checkGate(check);
+  if (!gate.ok || !check) return { error: gate.ok ? "Run a conflict check first" : gate.reason, attempt: Date.now() };
+
+  // Responsible attorney: the person converting if they're an attorney/admin, otherwise the first attorney.
+  const attorneyId = me.role === "paralegal"
+    ? db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.role, "attorney")).orderBy(schema.user.name).get()?.id
+    : me.id;
+  if (!attorneyId) return { error: "No attorney is set up to take this matter.", attempt: Date.now() };
+
+  const fullName = `${l.firstName} ${l.lastName}`.trim();
+  const matterName = `${fullName} · ${CASE_TYPES[l.caseType]}`;
+  const matterId = db.transaction((tx) => {
+    const { matterId, number, stage } = insertMatter(tx, me, {
+      name: matterName, caseType: l.caseType, attorneyId, description: l.notes,
+      referralSource: l.referralSource, referredBy: l.referredBy, // one shared referral field (F122)
+      client: { firstName: l.firstName, lastName: l.lastName, phone: l.phone, email: l.email },
+      conflictCheckId: check.id,
+      trigger: `Lead ${fullName} converted to a matter by ${me.name}`,
+    });
+    tx.update(schema.lead).set({ status: "Engaged", convertedMatterId: matterId, updatedAt: new Date() }).where(eq(schema.lead.id, leadId)).run();
+    audit(tx, me, "create", "matter", matterId, `Converted lead ${fullName} to matter ${number} · ${matterName} in ${stage}`);
+    audit(tx, me, "update", "lead", leadId, `Lead ${fullName} converted to ${number} · status Qualified → Engaged`);
+    return matterId;
+  });
+
+  revalidatePath("/leads");
+  revalidatePath("/matters");
+  redirect(`/matters/${matterId}`);
 }

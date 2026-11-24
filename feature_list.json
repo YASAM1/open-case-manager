@@ -469,7 +469,7 @@
       "See 'Run a conflict check first' and the Convert button stays disabled",
       "Run the check and the button enables"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F035",

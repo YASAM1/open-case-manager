@@ -9,15 +9,20 @@ import { Field, Input, Select, btnPrimary, btnSecondary } from "./ui";
 
 export type AttorneyOption = { id: string; name: string };
 
-export default function MatterForm({ attorneys }: { attorneys: AttorneyOption[] }) {
+export default function MatterForm({ attorneys, conflictCheckId, defaults }: {
+  attorneys: AttorneyOption[];
+  conflictCheckId: string; // the recorded check this matter opens under (F034)
+  defaults?: Partial<Record<keyof MatterFormValues, string>>;
+}) {
   const [state, action, pending] = useActionState<FormState<MatterFormValues>, FormData>(createMatter, {});
   const e = state.errors ?? {};
-  const v = state.values ?? {};
+  const v = state.values ?? defaults ?? {};
   const [secondClient, setSecondClient] = useState(false);
   const showSecond = secondClient || !!v.additionalClientName;
 
   return (
     <form key={state.attempt ?? 0} action={action} noValidate className="flex max-w-[640px] flex-col gap-5">
+      <input type="hidden" name="conflictCheckId" value={conflictCheckId} />
       {e.form && <p role="alert" className="text-[12px] text-danger">{e.form}</p>}
 
       <Field label="Client name" htmlFor="clientName" error={e.clientName}>

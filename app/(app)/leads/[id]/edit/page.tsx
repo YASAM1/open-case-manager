@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { updateLead } from "@/lib/actions/leads";
 import { ArchiveLeadButton } from "@/components/ArchiveButtons";
+import { btnPrimary } from "@/components/ui";
 import LeadForm from "@/components/LeadForm";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { getLead } from "@/lib/leads";
@@ -28,7 +29,12 @@ export default async function EditLeadPage({ params }: { params: Promise<{ id: s
         <PageHeader
           title={name}
           subtitle="Edit lead · changes are saved to the audit log"
-          actions={<ArchiveLeadButton id={l.id} label={name} />}
+          actions={
+            <div className="flex gap-2">
+              <ArchiveLeadButton id={l.id} label={name} />
+              {l.status === "Qualified" && !l.convertedMatterId && <Link href={`/leads/${l.id}/convert`} className={btnPrimary}>Convert to matter</Link>}
+            </div>
+          }
         />
         <LeadForm
           action={updateLead.bind(null, l.id)}

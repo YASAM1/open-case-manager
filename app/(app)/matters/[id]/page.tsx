@@ -14,6 +14,8 @@ import { formatDate, formatDateTime, todayIso } from "@/lib/format";
 import { requireUser } from "@/lib/current-user";
 import { getMatterActivity } from "@/lib/activity";
 import { listDrafts } from "@/lib/ai/drafts";
+import { matterConflictRecord } from "@/lib/conflict-checks";
+import ConflictRecord from "@/components/ConflictRecord";
 import DraftCard from "@/components/DraftCard";
 import { getMatterDetail, getMatterPeople, getMatterTasks, listPeopleOnFile, personName } from "@/lib/matters";
 
@@ -53,6 +55,7 @@ export default async function MatterPage({
   const people = getMatterPeople(m.id);
   const tasks = getMatterTasks(m.id);
   const approvedDrafts = listDrafts(["approved"], m.id);
+  const conflict = matterConflictRecord(m.id);
 
   return (
     <Panel
@@ -142,6 +145,11 @@ export default async function MatterPage({
                 )}
                 {m.description && <Row label="Summary"><span className="text-body">{m.description}</span></Row>}
               </dl>
+            </section>
+
+            <section aria-label="Conflict check">
+              <SectionTitle>Conflict check</SectionTitle>
+              {conflict ? <ConflictRecord c={conflict} /> : <p className="text-[13px] text-faint">No conflict check on file (opened before checks were recorded).</p>}
             </section>
 
             <section aria-label="Key dates">
