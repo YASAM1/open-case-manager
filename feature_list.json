@@ -1141,7 +1141,7 @@
       "Click 'Draft the demand letter outline'",
       "See 'Worked for N sec · N steps' listing the matter and documents it read"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F082",

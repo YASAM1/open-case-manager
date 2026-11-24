@@ -16,7 +16,7 @@ export const AI_STEPS: Partial<Record<CaseType, Record<string, { kind: string; t
 export type DraftContent = { sections: { heading: string; detail: string }[]; checks: string[] };
 
 // Matter facts the step reads, as labelled lines. These are DATA, never instructions.
-function gatherFacts(matterId: string) {
+export function gatherFacts(matterId: string) {
   const m = db.select().from(schema.matter).where(eq(schema.matter.id, matterId)).get();
   if (!m) return null;
   const clients = getMatterClients(matterId);

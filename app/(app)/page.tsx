@@ -2,6 +2,7 @@ import { Panel } from "@/components/Panel";
 import { PlusIcon, SendIcon } from "@/components/icons";
 import { requireUser } from "@/lib/current-user";
 import { getSuggestions } from "@/lib/suggestions";
+import SuggestionBubble from "@/components/SuggestionBubble";
 
 export const dynamic = "force-dynamic";
 
@@ -67,14 +68,7 @@ export default async function HomePage() {
             </p>
             <div className="flex gap-[10px]">
               {suggestions.items.map((s) => (
-                <div key={s.id} data-suggestion={s.action} className="flex grow basis-0 flex-col gap-2 rounded-[12px] border border-line bg-panel p-[14px]">
-                  <div className="flex items-center gap-[7px]">
-                    <span className="size-[6px] shrink-0 rounded-full" style={{ backgroundColor: s.tone === "warn" ? "#B7791F" : s.tone === "danger" ? "#C2410C" : "#6F6E69" }} aria-hidden />
-                    <span className="text-[11px] font-semibold uppercase leading-[14px] tracking-[0.04em] text-faint">{s.tag}</span>
-                  </div>
-                  <span className="text-[14px] font-medium leading-5 text-ink">{s.title}</span>
-                  <span className="text-[12px] leading-[17px] text-muted">{s.reason}</span>
-                </div>
+                <SuggestionBubble key={s.id} id={s.id} tag={s.tag} title={s.title} reason={s.reason} tone={s.tone} action={s.action} />
               ))}
             </div>
           </section>

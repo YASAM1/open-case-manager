@@ -448,6 +448,35 @@ export const stageChecklist = sqliteTable(
   (t) => [primaryKey({ columns: [t.caseType, t.stage] })],
 );
 
+// Home chat (F081-F084). Each user's chats; assistant messages carry a work log, sources and an optional AI draft.
+export const chat = sqliteTable(
+  "chat",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    matterId: text("matter_id").references(() => matter.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [index("chat_user_idx").on(t.userId, t.updatedAt)],
+);
+
+export const chatMessage = sqliteTable(
+  "chat_message",
+  {
+    id: text("id").primaryKey(),
+    chatId: text("chat_id").notNull().references(() => chat.id, { onDelete: "cascade" }),
+    role: text("role", { enum: ["user", "assistant"] }).notNull(),
+    text: text("text").notNull(),
+    log: text("log"), // JSON {durationMs, steps: string[]} — the visible work log
+    sources: text("sources"), // JSON [{label, href}]
+    draftId: text("draft_id").references(() => aiDraft.id, { onDelete: "set null" }),
+    nextActions: text("next_actions"), // JSON string[]
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(now),
+  },
+  (t) => [index("chat_message_chat_idx").on(t.chatId, t.createdAt)],
+);
+
 // Next matter number per prefix and year (F117). Numbers only ever go up.
 export const matterNumberCounter = sqliteTable(
   "matter_number_counter",
