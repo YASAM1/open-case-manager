@@ -52,6 +52,7 @@ export async function approveDraft(draftId: string, edited: string | null): Prom
     audit(tx, me, "update", "matter", d.matterId, `Approved AI draft "${d.title}" for ${m?.number ?? "matter"}${edited !== null ? " (edited before approval)" : ""}`);
   });
   revalidatePath("/review");
+  revalidatePath("/agents-people", "layout"); // F114 drill-in and the firm view counts
   revalidatePath(`/matters/${d.matterId}`);
   clearSuggestions();
   return { ok: true };
@@ -76,6 +77,7 @@ export async function rejectDraft(draftId: string, note: string): Promise<DraftR
     audit(tx, me, "update", "matter", d.matterId, `Rejected AI draft "${d.title}" for ${m?.number ?? "matter"}: ${input.data.note}`);
   });
   revalidatePath("/review");
+  revalidatePath("/agents-people", "layout"); // F114 drill-in and the firm view counts
   revalidatePath(`/matters/${d.matterId}`);
   return { ok: true };
 }

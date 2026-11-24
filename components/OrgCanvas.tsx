@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BOARD_H, BOARD_W, CARD_H, CARD_W } from "@/lib/org-layout";
 
@@ -11,6 +12,7 @@ export type CanvasNode = {
   name: string; subtitle: string; status: "running" | "working" | "waiting" | "away"; activity: string;
   counts: { text: string; warn?: boolean }[];
   initials?: string; color?: string; icon?: "lead" | "intake" | "conflict" | "drafting" | "billing";
+  href?: string; // F114/F115: card opens a drill-in
 };
 
 const DOT: Record<CanvasNode["status"], string> = {
@@ -47,10 +49,13 @@ export default function OrgCanvas({ nodes, solid, dashed }: { nodes: CanvasNode[
               <path d={solid} fill="none" stroke="#CFCDC8" strokeWidth="1.5" />
               <path d={dashed} fill="none" stroke="#1E5B478C" strokeWidth="1.5" strokeDasharray="5 4" />
             </svg>
-            {nodes.map((n) => (
-              <div key={n.key} role="treeitem" aria-label={`${n.name}, ${n.status}`} data-org-card={n.key} data-org-kind={n.kind}
-                className={`absolute flex flex-col justify-between rounded-[10px] bg-panel ${n.lead ? "border-2 border-ink p-[11px] shadow-[0_6px_18px_#1A1A1914]" : "border border-line p-3"}`}
+            {nodes.map((n) => {
+              const Card = n.href ? Link : "div";
+              return (
+              <Card key={n.key} {...(n.href ? { href: n.href } : {}) as { href: string }} role="treeitem" aria-label={`${n.name}, ${n.status}`} data-org-card={n.key} data-org-kind={n.kind}
+                className={`absolute flex flex-col justify-between rounded-[10px] bg-panel ${n.href ? "cursor-pointer hover:shadow-[0_6px_18px_#1A1A1914]" : ""} ${n.lead ? "border-2 border-ink p-[11px] shadow-[0_6px_18px_#1A1A1914]" : "border border-line p-3"}`}
                 style={{ left: n.x, top: n.y, width: CARD_W, height: CARD_H }}>
+                {/* the whole card is the link when href is set */}
                 <div className="flex items-center gap-[10px]">
                   {n.kind === "person"
                     ? <span className="flex size-[30px] shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-panel" style={{ backgroundColor: n.color }}>{n.initials}</span>
@@ -67,8 +72,9 @@ export default function OrgCanvas({ nodes, solid, dashed }: { nodes: CanvasNode[
                 <div className="flex gap-3">
                   {n.counts.map((c) => <span key={c.text} className={`font-mono text-[11px] leading-[14px] ${c.warn ? "font-semibold text-warn" : "text-faint"}`}>{c.text}</span>)}
                 </div>
-              </div>
-            ))}
+              </Card>
+              );
+            })}
           </div>
         </div>
       </div>

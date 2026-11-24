@@ -1412,7 +1412,7 @@
       "Click a run and see each step with time, which agent did it, cost, and the draft",
       "Approve & save; the run leaves the waiting list and the audit log records who approved it"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F115",

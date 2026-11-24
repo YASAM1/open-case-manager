@@ -46,7 +46,7 @@ export default async function AgentsPeoplePage() {
     counts: [{ text: plural(p.tasksDone, "task") }, { text: `${p.hours.toFixed(1)}h` }, ...(p.reports ? [{ text: plural(p.reports, "report") }] : [])],
   });
   const agentNode = (a: AgentCard, x: number, y: number, lead = false): CanvasNode => ({
-    key: a.id, kind: "agent", x, y, lead, name: a.name, subtitle: a.subtitle, status: a.status, activity: a.activity,
+    key: a.id, kind: "agent", x, y, lead, href: "/agents-people/case-manager", name: a.name, subtitle: a.subtitle, status: a.status, activity: a.activity,
     icon: a.id === "case-manager" ? "lead" : a.id === "conflict" ? "conflict" : (a.id as CanvasNode["icon"]),
     counts: [{ text: plural(a.runs, "run") }, { text: `${a.toReview} to review`, warn: a.toReview > 0 }],
   });
