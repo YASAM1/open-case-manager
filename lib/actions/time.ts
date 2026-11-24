@@ -61,3 +61,35 @@ export async function setTimeDescription(entryId: string, text: string): Promise
   revalidatePath(`/matters/${e.matterId}`);
   return { ok: true };
 }
+
+export type ManualTimeState = { ok?: boolean; errors?: Partial<Record<"date" | "hours" | "description" | "form", string>>; values?: Record<string, string>; attempt?: number };
+
+const manualSchema = z.object({
+  date: z.iso.date("Enter the date.").refine((d) => d <= new Date().toLocaleDateString("en-CA"), "The date can't be in the future."),
+  hours: z.string().trim().regex(/^\d{1,2}(\.\d)?$/, "Enter hours in tenths, like 1.5.").transform(Number)
+    .refine((h) => h >= 0.1 && h <= 24, "Enter between 0.1 and 24 hours."),
+  description: z.string().trim().min(1, "Describe the work.").max(500, "Keep the description under 500 characters."),
+});
+
+// F057: add time by hand (date, hours, description, billable). Audit-logged.
+export async function addManualTime(matterId: string, _prev: ManualTimeState, fd: FormData): Promise<ManualTimeState> {
+  const me = await requireUser();
+  const values = { date: String(fd.get("date") ?? ""), hours: String(fd.get("hours") ?? ""), description: String(fd.get("description") ?? ""), billable: fd.get("billable") ? "on" : "" };
+  const parsed = manualSchema.safeParse(values);
+  if (!parsed.success) {
+    const errors: ManualTimeState["errors"] = {};
+    for (const i of parsed.error.issues) { const k = i.path[0] as "date" | "hours" | "description"; errors[k] ??= i.message; }
+    return { errors, values, attempt: Date.now() };
+  }
+  const m = db.select({ number: schema.matter.number, archivedAt: schema.matter.archivedAt }).from(schema.matter).where(eq(schema.matter.id, matterId)).get();
+  if (!m || m.archivedAt) return { errors: { form: "Time can't be recorded on an archived matter." }, values, attempt: Date.now() };
+  const tenths = Math.round(parsed.data.hours * 10);
+  const billable = values.billable === "on";
+  const id = crypto.randomUUID();
+  db.transaction((tx) => {
+    tx.insert(schema.timeEntry).values({ id, matterId, userId: me.id, date: parsed.data.date, tenths, description: parsed.data.description, billable, source: "manual" }).run();
+    audit(tx, me, "create", "time_entry", id, `Added ${hours(tenths)} h ${billable ? "billable" : "non-billable"} on ${parsed.data.date} to ${m.number}: "${parsed.data.description}"`);
+  });
+  revalidatePath(`/matters/${matterId}`);
+  return { ok: true, attempt: Date.now() };
+}

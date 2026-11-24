@@ -822,7 +822,7 @@
       "Add 1.5 h 'Draft petition'",
       "It appears in the matter's Time tab"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F058",

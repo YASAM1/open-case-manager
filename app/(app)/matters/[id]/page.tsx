@@ -36,6 +36,8 @@ import NoteForm from "@/components/NoteForm";
 import ActivityIcon from "@/components/ActivityIcon";
 import AiReadout from "@/components/AiReadout";
 import TimerButton from "@/components/TimerButton";
+import AddTimeDialog from "@/components/AddTimeDialog";
+import { addManualTime } from "@/lib/actions/time";
 import TimeDescription from "@/components/TimeDescription";
 import { getRunningTimer, hours, listMatterTime } from "@/lib/time";
 import EmailClientDialog from "@/components/EmailClientDialog";
@@ -155,9 +157,9 @@ export default async function MatterPage({
           const billable = entries.filter((r) => r.e.billable).reduce((n, r) => n + r.e.tenths, 0);
           return (
             <section aria-label="Time" className="flex flex-col gap-3">
-              <SectionTitle>Time · {hours(total)} h{total !== billable ? ` (${hours(billable)} h billable)` : ""}</SectionTitle>
+              <SectionTitle action={m.archivedAt ? undefined : <AddTimeDialog action={addManualTime.bind(null, m.id)} />}>Time · {hours(total)} h{total !== billable ? ` (${hours(billable)} h billable)` : ""}</SectionTitle>
               {entries.length === 0 ? (
-                <p className="border-t border-line pt-3 text-[13px] text-faint">No time recorded yet. Use Start timer above.</p>
+                <p className="border-t border-line pt-3 text-[13px] text-faint">No time recorded yet. Use Start timer above or add time by hand.</p>
               ) : (
                 <ul className="border-t border-line">
                   {entries.map(({ e, who, initials, color }, i) => (
