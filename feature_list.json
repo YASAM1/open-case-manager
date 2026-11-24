@@ -1231,7 +1231,7 @@
       "Open /marketing and add $11,200 for Google Ads in November",
       "The dashboard ad spend and CPA update"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F090",
