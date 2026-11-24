@@ -1,4 +1,5 @@
 import DisconnectGmailButton from "@/components/DisconnectGmailButton";
+import GmailSyncButton from "@/components/GmailSyncButton";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { btnPrimary } from "@/components/ui";
 import { requireUser } from "@/lib/current-user";
@@ -44,6 +45,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
               ? <span data-gmail-status="connected"><span className="font-medium text-ink">Connected as {token.email}</span><span className="text-muted"> · by {token.connectedBy} on {formatDateTime(new Date(token.connectedAt))}</span></span>
               : <span data-gmail-status="disconnected" className="text-muted">Not connected{q.connected ? "" : " · emails can still be logged by hand on a matter"}</span>}
           </div>
+          {token && <div className="border-t border-line pt-3"><GmailSyncButton /></div>}
         </section>
       </Content>
     </Panel>

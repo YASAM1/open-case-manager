@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/current-user";
+import { syncDemoLabel } from "@/lib/gmail/sync";
 import { deleteGmailToken, readGmailToken } from "@/lib/gmail/token";
 
 // Disconnect Gmail (F052; F055 logs emails by hand while it's disconnected). Revokes the token at Google too.
@@ -17,4 +18,22 @@ export async function disconnectGmail(): Promise<void> {
   await deleteGmailToken();
   audit(db, me, "update", "integration", "gmail", `Disconnected Gmail (${t.email})`);
   revalidatePath("/settings/integrations");
+}
+
+export type SyncState = { message?: string; error?: string; attempt?: number };
+
+// F053: Sync — import messages under the demo label only. Admin only; audit-logged.
+export async function syncGmail(_prev: SyncState, _fd: FormData): Promise<SyncState> {
+  const me = await requireUser(["admin"]);
+  let r: Awaited<ReturnType<typeof syncDemoLabel>>;
+  try { r = await syncDemoLabel(); } catch { return { error: "Gmail couldn't be reached. Try again in a minute.", attempt: Date.now() }; }
+  if (!r.ok) return { error: r.error, attempt: Date.now() };
+  audit(db, me, "update", "integration", "gmail", `Synced Gmail label “${r.label}”: ${r.imported} imported (${r.matched} linked to matters, ${r.unmatched} not matched), ${r.skipped} already imported`);
+  revalidatePath("/matters", "layout");
+  return {
+    message: r.imported
+      ? `Imported ${r.imported} ${r.imported === 1 ? "email" : "emails"} from “${r.label}”: ${r.matched} linked to matters${r.unmatched ? `, ${r.unmatched} not matched to a client` : ""}.`
+      : `No new emails under “${r.label}”${r.skipped ? ` (${r.skipped} already imported)` : ""}.`,
+    attempt: Date.now(),
+  };
 }

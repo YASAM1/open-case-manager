@@ -762,7 +762,7 @@
       "Emails with the 'M&M Demo' label appear on the right matter timelines",
       "Messages outside the label are never fetched"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F054",
