@@ -20,7 +20,7 @@ export default function SuggestionBubble({ id, tag, title, reason, tone, action 
         <span className="text-[11px] font-semibold uppercase leading-[14px] tracking-[0.04em] text-faint">{tag}</span>
       </span>
       <span className="text-[14px] font-medium leading-5 text-ink">{title}</span>
-      <span className="text-[12px] leading-[17px] text-muted" aria-live="polite">{pending ? "Working… reading the file" : error ?? reason}</span>
+      <span className={`text-[12px] leading-[17px] ${error && !pending ? "font-medium text-danger" : "text-muted"}`} aria-live="polite">{pending ? "Working… reading the file" : error ?? reason}</span>
     </button>
   );
 }

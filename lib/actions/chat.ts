@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { answer } from "@/lib/chat/ask";
+import { checkAiBudget } from "@/lib/ai/usage";
 import { requireUser } from "@/lib/current-user";
 import { runSuggestion } from "@/lib/chat/run";
 import { candidateSuggestions, getSuggestions } from "@/lib/suggestions";
@@ -15,6 +16,8 @@ export async function runSuggestedAction(suggestionId: string): Promise<{ error:
   const set = await getSuggestions(me);
   const s = set.items.find((x) => x.id === suggestionId) ?? candidateSuggestions().find((x) => x.id === suggestionId);
   if (!s) return { error: "That suggestion is out of date. Refresh to see current ones." };
+  const budget = checkAiBudget(me); // F112
+  if (!budget.ok) return { error: budget.message };
   const chatId = await runSuggestion(me, s);
   redirect(`/chat/${chatId}`);
 }
@@ -26,6 +29,8 @@ export async function askQuestion(chatId: string | null, _prev: { error?: string
   const me = await requireUser();
   const text = askSchema(fd.get("text"));
   if (!text) return { error: "Type a question first." };
+  const budget = checkAiBudget(me); // F112: no chat, no run when AI is paused
+  if (!budget.ok) return { error: budget.message };
   let id = chatId;
   if (id) {
     const c = db.select().from(schema.chat).where(eq(schema.chat.id, id)).get();

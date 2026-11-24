@@ -20,10 +20,12 @@ const spendLabel = (micros: number) => {
   const d = micros / 1e6;
   return d.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: d < 100 ? 2 : 0, maximumFractionDigits: d < 100 ? 2 : 0 });
 };
-const capLabel = (cents: number) => (cents % 100_000 === 0 ? `$${cents / 100_000}k` : (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
-function AiUsageMeter({ ai }: { ai: AiMeter }) {
+const capLabel = (cents: number) => (cents >= 100_000 && cents % 100_000 === 0 ? `$${cents / 100_000}k`
+  : (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: cents < 10_000 ? 2 : 0, maximumFractionDigits: cents < 10_000 ? 2 : 0 }));
+function AiUsageMeter({ ai, isAdmin }: { ai: AiMeter; isAdmin: boolean }) {
   const pct = ai.pct > 0 && ai.pct < 1 ? "<1%" : `${Math.round(ai.pct)}%`;
-  const over = ai.pct >= 90;
+  const over = ai.pct >= 80;
+  const full = ai.pct >= 100;
   return (
     <div data-ai-meter className="flex flex-col gap-2 rounded-[10px] border border-line bg-card p-3" aria-label={`AI usage this month: ${spendLabel(ai.spentMicros)} of ${capLabel(ai.capCents)} cap`}>
       <div className="flex items-center gap-2">
@@ -36,6 +38,14 @@ function AiUsageMeter({ ai }: { ai: AiMeter }) {
       <span className={`text-[11px] leading-[14px] ${over ? "font-semibold text-danger" : "text-muted"}`}>
         {pct} of {capLabel(ai.capCents)} cap · {ai.daysLeft} {ai.daysLeft === 1 ? "day" : "days"} left
       </span>
+      {/* F112: admins are alerted from 80%; at 100% AI pauses for everyone except admins. */}
+      {over && isAdmin && (
+        <p role="alert" data-ai-alert className="rounded-[6px] bg-danger-soft px-2 py-[6px] text-[11px] leading-[14px] text-danger">
+          {full ? "Cap reached: AI is paused for everyone but admins." : "Over 80% of the AI cap."}{" "}
+          <Link href="/admin?tab=ai" className="font-semibold underline">Review AI spend</Link>
+        </p>
+      )}
+      {full && !isAdmin && <p data-ai-paused className="text-[11px] font-semibold leading-[14px] text-danger">AI paused: monthly limit reached</p>}
     </div>
   );
 }
@@ -134,7 +144,7 @@ export default function Sidebar({ user, counts, ai }: { user: SidebarUser; count
       <Group title="Firm" items={firm} pathname={pathname} />
 
       <div className="flex grow flex-col justify-end gap-3">
-        <AiUsageMeter ai={ai} />
+        <AiUsageMeter ai={ai} isAdmin={user.role === "admin"} />
         <UserMenu initials={user.initials} label={user.label} isAdmin={user.role === "admin"} />
       </div>
     </aside>

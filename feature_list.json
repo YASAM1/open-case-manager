@@ -1386,7 +1386,7 @@
       "Set it below current spend; as a paralegal, try an AI action and see a clear 'AI paused: monthly limit reached' message instead of a run",
       "As admin, raise the cap and confirm AI works again; each change is in the audit log"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F113",

@@ -23,9 +23,9 @@ export default function HomeAsk() {
       />
       <div className="flex items-center gap-2">
         <button type="button" aria-label="Attach" className="flex size-7 shrink-0 items-center justify-center rounded-[8px] border border-line"><PlusIcon /></button>
-        <button type="button" className="flex h-7 items-center rounded-[8px] border border-line px-[10px] text-[12px] leading-4 text-body">@ Matter</button>
+        <button type="button" className="flex h-7 shrink-0 items-center whitespace-nowrap rounded-[8px] border border-line px-[10px] text-[12px] leading-4 text-body">@ Matter</button>
         <div className="grow" />
-        <span className="text-[12px] leading-4 text-faint" aria-live="polite">
+        <span role={state.error && !pending ? "alert" : undefined} className={`text-[12px] leading-4 ${state.error && !pending ? "font-medium text-danger" : "text-faint"}`} aria-live="polite">
           {pending ? "Working… reading the records" : state.error ?? "Drafts need your approval · nothing is sent"}
         </span>
         <button type="submit" disabled={pending} aria-label="Send" className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-primary disabled:opacity-60"><SendIcon /></button>

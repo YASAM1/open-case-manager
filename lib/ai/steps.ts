@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { CASE_TYPES, PERSON_ROLES, type CaseType } from "@/lib/domain";
 import { getMatterClients, getMatterPeople, getMatterTasks, personName } from "@/lib/matters";
-import { logAiRun } from "@/lib/ai/usage";
+import { checkAiBudget, logAiRun } from "@/lib/ai/usage";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -92,6 +92,10 @@ export async function runAiDraft(draftId: string, byUserId: string | null = null
   if (!gathered) return;
   const finish = (values: Partial<typeof schema.aiDraft.$inferInsert>) =>
     db.update(schema.aiDraft).set({ inputs: JSON.stringify(gathered.inputs), updatedAt: new Date(), ...values }).where(eq(schema.aiDraft.id, draftId)).run();
+  // F112: respect spend limits (byUserId null = an automation).
+  const who = byUserId ? db.select({ id: schema.user.id, role: schema.user.role }).from(schema.user).where(eq(schema.user.id, byUserId)).get() ?? null : null;
+  const budget = checkAiBudget(who);
+  if (!budget.ok) return void finish({ status: "failed", error: budget.message });
 
   try {
     const client = new Anthropic();

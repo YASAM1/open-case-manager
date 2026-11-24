@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { eq, and, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { AI_MODEL } from "./steps";
-import { logAiRun } from "@/lib/ai/usage";
+import { checkAiBudget, logAiRun } from "@/lib/ai/usage";
 
 // F116: synced email and public form text is untrusted DATA. The AI only summarizes it and reports whether it
 // contains instructions aimed at an AI. The model has no tools, and its answer only fills display fields:
@@ -34,6 +34,7 @@ export type UntrustedReadout = { summary: string; flagged: boolean; note: string
 
 export async function readUntrusted(kind: "email" | "form", subject: string, text: string, matterId: string | null = null): Promise<UntrustedReadout | null> {
   const heuristic = PATTERNS.some((p) => p.test(`${subject}\n${text}`));
+  if (!checkAiBudget(null).ok) return heuristic ? { summary: "", flagged: true, note: null } : null; // F112: pattern check only
   try {
     const client = new Anthropic();
     const response = await client.beta.messages.create({

@@ -5,7 +5,7 @@ import type { CurrentUser } from "@/lib/current-user";
 import { listOpenMatters } from "@/lib/matters";
 import { daysUntil } from "@/lib/sol";
 import { SEARCH_MODEL } from "@/lib/nl-search";
-import { logAiRun } from "@/lib/ai/usage";
+import { checkAiBudget, logAiRun } from "@/lib/ai/usage";
 import { billsHourly } from "@/lib/fees";
 
 // Home suggestions (F080). Rules find candidate actions from real case status, each with a factual reason;
@@ -86,7 +86,7 @@ export async function getSuggestions(me: CurrentUser, refresh = false): Promise<
     return { items: picked, source: "rules", updatedAt: new Date() };
   };
   let set: SuggestionSet;
-  if (!process.env.ANTHROPIC_API_KEY || all.length <= 3) set = rules();
+  if (!process.env.ANTHROPIC_API_KEY || all.length <= 3 || !checkAiBudget(me).ok) set = rules(); // F112: paused -> rules only
   else {
     try {
       const pool = all.slice(0, 10);

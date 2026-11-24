@@ -1,6 +1,6 @@
-import { and, gte, lt, sql } from "drizzle-orm";
+import { and, eq, gte, lt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { aiCapCents } from "@/lib/settings";
+import { aiCapCents, automationLimitCents } from "@/lib/settings";
 
 // AI usage log (F095). Every model call records one row with its cost, priced from the model the API actually
 // used (a server-side fallback can answer with a different model than the one requested).
@@ -55,4 +55,25 @@ export function aiMeter(now = new Date()): AiMeter {
     pct: capCents ? (spentMicros / 1e4 / capCents) * 100 : 0, // micros -> cents is / 10,000
     daysLeft: lastDay - now.getDate(),
   };
+}
+
+// F112: spend limits. Admins are never paused. Everyone else (and automations) pause when the firm reaches 100% of
+// its cap, or when their own monthly limit is reached. Call before every AI request.
+export const AI_PAUSED = "AI paused: monthly limit reached";
+export type AiBudget = { ok: true } | { ok: false; message: string };
+export function checkAiBudget(who: { id: string; role: string } | null, now = new Date()): AiBudget {
+  if (who?.role === "admin") return { ok: true };
+  const start = new Date(now.getFullYear(), now.getMonth(), 1);
+  const end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const inMonth = and(gte(schema.aiRun.createdAt, start), lt(schema.aiRun.createdAt, end));
+  const sum = (where: ReturnType<typeof and>) =>
+    Number(db.select({ s: sql<number>`coalesce(sum(${schema.aiRun.costMicros}), 0)` }).from(schema.aiRun).where(where).get()?.s ?? 0) / 10_000; // cents
+  const cap = aiCapCents();
+  if (sum(inMonth) >= cap) return { ok: false, message: `${AI_PAUSED}. The firm has used its monthly AI cap; an admin can raise it in Admin → AI spend.` };
+  const limit = who ? db.select({ l: schema.user.aiLimitCents }).from(schema.user).where(eq(schema.user.id, who.id)).get()?.l ?? null : automationLimitCents();
+  const mine = who ? and(inMonth, eq(schema.aiRun.userId, who.id)) : and(inMonth, sql`${schema.aiRun.userId} is null`);
+  if (limit !== null && sum(mine) >= limit) {
+    return { ok: false, message: `${AI_PAUSED}. ${who ? "You've reached your personal monthly AI limit" : "Automations have reached their monthly AI limit"}; an admin can raise it in Admin → AI spend.` };
+  }
+  return { ok: true };
 }

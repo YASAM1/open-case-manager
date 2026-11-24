@@ -7,7 +7,8 @@ export default function MoneyEdit({ cents, label, save, prefix = "" }: { cents: 
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const shown = cents === null ? "no limit" : (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  const small = cents !== null && cents < 10_000; // under $100: show cents
+  const shown = cents === null ? "no limit" : (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: small ? 2 : 0, maximumFractionDigits: small ? 2 : 0 });
   if (!editing) {
     return (
       <button type="button" onClick={() => setEditing(true)} aria-label={`Edit ${label}`} data-money-edit={label}
