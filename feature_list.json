@@ -291,7 +291,7 @@
       "See the matters list",
       "Click Sign out and get returned to /sign-in"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F020",

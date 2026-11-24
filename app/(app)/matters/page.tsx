@@ -41,12 +41,12 @@ export default async function MattersPage({ searchParams }: { searchParams: Prom
             <tr>
               <th className={th}>Client</th>
               <SortHeader label="Matter" col="matter" {...h} />
-              <th className={`${th} w-[130px]`}>Case type</th>
-              <SortHeader label="Stage" col="stage" className="w-[120px]" {...h} />
-              <SortHeader label="Attorney" col="attorney" className="w-[170px]" {...h} />
-              <th className={`${th} w-[130px]`}>Referral source</th>
-              <SortHeader label="Opened" col="opened" firstDir="desc" className="w-[120px]" {...h} />
-              <SortHeader label="Next deadline" col="deadline" className="w-[170px]" {...h} />
+              <th className={`${th} w-[112px]`}>Case type</th>
+              <SortHeader label="Stage" col="stage" className="w-[108px]" {...h} />
+              <SortHeader label="Attorney" col="attorney" className="w-[150px]" {...h} />
+              <th className={`${th} w-[118px]`}>Referral source</th>
+              <SortHeader label="Opened" col="opened" firstDir="desc" className="w-[104px]" {...h} />
+              <SortHeader label="Next deadline" col="deadline" className="w-[136px]" {...h} />
             </tr>
           </thead>
           <tbody>
@@ -55,11 +55,11 @@ export default async function MattersPage({ searchParams }: { searchParams: Prom
                 <td className={td}>
                   {r.client}
                   {r.extraClients > 0 && <span className="text-muted"> +{r.extraClients}</span>}
-                  {r.clientPhone && <div className="font-mono text-[11px] leading-[14px] text-muted">{r.clientPhone}</div>}
+                  {r.clientPhone && <div className="whitespace-nowrap font-mono text-[11px] leading-[14px] text-muted">{r.clientPhone}</div>}
                 </td>
                 <td className={td}>
                   <Link href={`/matters/${r.id}`} className="font-medium hover:underline">{r.name}</Link>
-                  <div className="font-mono text-[11px] leading-[14px] text-muted">{r.number}</div>
+                  <div className="whitespace-nowrap font-mono text-[11px] leading-[14px] text-muted">{r.number}</div>
                 </td>
                 <td className={`${td} text-body`}>{CASE_TYPES[r.caseType]}</td>
                 <td className={`${td} text-body`}>{r.stage}</td>

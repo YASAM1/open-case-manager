@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F019** (2026-11-23): Sign-in form (server action -> Better Auth, generic error, same-site ?next only) and a sidebar account menu with Sign out. Verified in Chrome: admin@masaiandmasai.example -> /matters; Sign out -> /sign-in; /matters then redirects. Note: the NordPass extension overlays the sign-in form and blocks browser automation; matters-table width tweak in this commit is type-checked but not yet viewed.
 - **F018** (2026-11-23): Better Auth (email+password, sign-up off, telemetry off) with session/account/verification tables; proxy.ts redirects cookie-less requests to /sign-in?next=…, and the (app) layout re-checks the real session. Pages moved into app/(app); actions moved to lib/actions. Seed passwords come from SEED_USER_PASSWORD in .env. Verified: curl (no cookie / forged cookie) and Chrome -> /sign-in.
 - **F033** (2026-11-23, pulled forward from M3 at Masai's request): /conflicts searches clients (primary + additional), related people (name or organization) and leads, including archived records, and shows the role. Verified in Chrome: "Bao Tran", "pike", "Reyes", "Kowalski".
 - **F121** (2026-11-23): Server-side sorting via ?sort=&dir= on Matter, Stage, Attorney, Opened (newest first on first click), Next deadline (soonest first, blanks last); aria-sort on headers; Opened + Next deadline columns added. Verified in Chrome by clicking each header and checking row order.

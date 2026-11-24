@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import UserMenu from "./UserMenu";
 import {
-  AdminIcon, BillingIcon, BoardIcon, CalendarIcon, DashboardIcon, FormsIcon, GearIcon, HomeIcon,
+  AdminIcon, BillingIcon, BoardIcon, CalendarIcon, DashboardIcon, FormsIcon, HomeIcon,
   InboxIcon, LeadsIcon, MarketingIcon, MattersIcon, PencilIcon, ReviewIcon, SearchIcon, TasksIcon,
 } from "./icons";
 
@@ -97,13 +98,7 @@ export default function Sidebar({ user, counts }: { user: SidebarUser; counts: S
       <Group title="Firm" items={firm} pathname={pathname} />
 
       <div className="flex grow flex-col justify-end gap-3">
-        <div className="flex items-center gap-2 px-1">
-          <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary">
-            <span className="text-[10px] font-semibold leading-3 text-white">{user.initials}</span>
-          </div>
-          <span className="grow text-[13px] leading-4 text-body">{user.label}</span>
-          <GearIcon />
-        </div>
+        <UserMenu initials={user.initials} label={user.label} />
       </div>
     </aside>
   );
