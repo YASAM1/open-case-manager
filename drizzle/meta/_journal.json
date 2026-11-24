@@ -162,6 +162,13 @@
       "when": 1795551323112,
       "tag": "0022_wet_shatterstar",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1795551894524,
+      "tag": "0023_futuristic_vulture",
+      "breakpoints": true
     }
   ]
 }

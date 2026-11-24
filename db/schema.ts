@@ -333,6 +333,26 @@ export const emailMessage = sqliteTable(
   (t) => [index("email_message_matter_idx").on(t.matterId)],
 );
 
+// Time on a matter (F056 timer, F057 manual). Hours are stored in tenths (1 = 0.1 h). A running timer is a row
+// with source "timer", startedAt set and endedAt null (one per person).
+export const timeEntry = sqliteTable(
+  "time_entry",
+  {
+    id: text("id").primaryKey(),
+    matterId: text("matter_id").notNull().references(() => matter.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull().references(() => user.id),
+    date: text("date").notNull(), // YYYY-MM-DD
+    tenths: integer("tenths").notNull().default(0),
+    description: text("description").notNull().default(""),
+    billable: integer("billable", { mode: "boolean" }).notNull().default(true),
+    source: text("source", { enum: ["timer", "manual"] }).notNull(),
+    startedAt: integer("started_at", { mode: "timestamp_ms" }),
+    endedAt: integer("ended_at", { mode: "timestamp_ms" }),
+    ...timestamps,
+  },
+  (t) => [index("time_entry_matter_idx").on(t.matterId), index("time_entry_user_idx").on(t.userId)],
+);
+
 // Next matter number per prefix and year (F117). Numbers only ever go up.
 export const matterNumberCounter = sqliteTable(
   "matter_number_counter",

@@ -811,7 +811,7 @@
       "Click Start timer on a matter, wait 1 minute, then click Stop",
       "A time entry with 0.1 h and a description field appears"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F057",

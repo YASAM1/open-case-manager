@@ -35,6 +35,9 @@ import TaskDue from "@/components/TaskDue";
 import NoteForm from "@/components/NoteForm";
 import ActivityIcon from "@/components/ActivityIcon";
 import AiReadout from "@/components/AiReadout";
+import TimerButton from "@/components/TimerButton";
+import TimeDescription from "@/components/TimeDescription";
+import { getRunningTimer, hours, listMatterTime } from "@/lib/time";
 import EmailClientDialog from "@/components/EmailClientDialog";
 import LogEmailDialog from "@/components/LogEmailDialog";
 import { logEmail, sendMatterEmail } from "@/lib/actions/emails";
@@ -71,7 +74,8 @@ export default async function MatterPage({
   params, searchParams,
 }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
-  const tab = (await searchParams).tab === "activity" ? "activity" : "overview";
+  const rawTab = (await searchParams).tab;
+  const tab = rawTab === "activity" || rawTab === "time" ? rawTab : "overview";
   const me = await requireUser();
   const canSeeRate = me.role === "admin" || me.role === "attorney"; // paralegals never see rates (F021)
   const d = getMatterDetail(id);
@@ -88,6 +92,7 @@ export default async function MatterPage({
   const neg = m.caseType === "pi" ? getNegotiations(m.id) : null;
   const documents = listMatterDocuments(m.id);
   const gmail = await readGmailToken();
+  const timer = getRunningTimer(me.id);
 
   return (
     <Panel
@@ -112,6 +117,7 @@ export default async function MatterPage({
                 me.role === "admin" ? <DeleteMatterButton id={m.id} label={`${m.number} · ${m.name}`} /> : undefined
               ) : (
                 <div className="flex gap-2">
+                  <TimerButton matterId={m.id} running={timer && timer.matterId === m.id && timer.startedAt ? { id: timer.id, startedAt: timer.startedAt.getTime() } : null} />
                   <EmailClientDialog action={sendMatterEmail.bind(null, m.id)} defaultTo={clients[0]?.email ?? ""} connectedAs={gmail?.email ?? null} />
                   <LogEmailDialog action={logEmail.bind(null, m.id)} defaultOther={clients[0]?.email ?? ""} />
                   <Link href={`/matters/${m.id}/edit`} className={btnSecondary}>Edit</Link>
@@ -131,19 +137,46 @@ export default async function MatterPage({
 
         {/* Paper v2 segmented tabs (Marketing): 1px #E7E6E3 border, 9px radius, 3px padding, #F3F3F1 selected. */}
         <nav aria-label="Matter sections" className="flex self-start gap-[2px] rounded-[9px] border border-line bg-panel p-[3px]">
-          {(["overview", "activity"] as const).map((t) => (
+          {(["overview", "activity", "time"] as const).map((t) => (
             <Link
               key={t}
-              href={t === "overview" ? `/matters/${m.id}` : `/matters/${m.id}?tab=activity`}
+              href={t === "overview" ? `/matters/${m.id}` : `/matters/${m.id}?tab=${t}`}
               aria-current={tab === t ? "page" : undefined}
               className={`flex h-7 items-center rounded-[6px] px-3 text-[13px] leading-4 ${tab === t ? "bg-ground font-medium text-ink" : "text-muted hover:text-ink"}`}
             >
-              {t === "overview" ? "Overview" : "Activity"}
+              {t === "overview" ? "Overview" : t === "activity" ? "Activity" : "Time"}
             </Link>
           ))}
         </nav>
 
-        {tab === "activity" ? (
+        {tab === "time" ? (() => {
+          const entries = listMatterTime(m.id);
+          const total = entries.reduce((n, r) => n + r.e.tenths, 0);
+          const billable = entries.filter((r) => r.e.billable).reduce((n, r) => n + r.e.tenths, 0);
+          return (
+            <section aria-label="Time" className="flex flex-col gap-3">
+              <SectionTitle>Time · {hours(total)} h{total !== billable ? ` (${hours(billable)} h billable)` : ""}</SectionTitle>
+              {entries.length === 0 ? (
+                <p className="border-t border-line pt-3 text-[13px] text-faint">No time recorded yet. Use Start timer above.</p>
+              ) : (
+                <ul className="border-t border-line">
+                  {entries.map(({ e, who, initials, color }, i) => (
+                    <li key={e.id} data-time-entry={e.id} className="flex min-h-12 items-center gap-4 border-b border-line-soft py-2">
+                      <span className="w-[96px] shrink-0 font-mono text-[12px] text-muted">{formatDate(e.date)}</span>
+                      <span className="flex w-[150px] shrink-0 items-center gap-2 text-[13px] text-body"><Avatar initials={initials} color={color} /><span className="truncate">{who}</span></span>
+                      <span className="w-[56px] shrink-0 text-right font-mono text-[13px] text-ink" data-hours>{hours(e.tenths)} h</span>
+                      {e.userId === me.id && !m.archivedAt
+                        ? <TimeDescription entryId={e.id} initial={e.description} autoFocus={i === 0 && !e.description} />
+                        : <span className="min-w-0 grow truncate text-[14px] text-ink">{e.description || <span className="text-faint">No description</span>}</span>}
+                      <span className="w-[86px] shrink-0 text-right text-[12px] text-muted">{e.billable ? "Billable" : "Non-billable"}</span>
+                      <span className="w-[60px] shrink-0 rounded-[5px] border border-line py-px text-center text-[11px] leading-[14px] text-muted">{e.source === "timer" ? "Timer" : "Manual"}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          );
+        })() : tab === "activity" ? (
           <section aria-label="Activity" className="flex flex-col gap-4">
             {!m.archivedAt && <NoteForm action={addNote.bind(null, m.id)} />}
             <ol className="border-t border-line">
