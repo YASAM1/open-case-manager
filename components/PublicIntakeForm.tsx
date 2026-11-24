@@ -21,6 +21,11 @@ export default function PublicIntakeForm({ action, fields, referralOptions }: { 
   const errorCount = Object.keys(state.errors ?? {}).length;
   return (
     <form key={state.attempt ?? 0} action={formAction} noValidate>
+      {/* Honeypot (F071): hidden from people and screen readers; bots tend to fill it. */}
+      <div aria-hidden className="absolute left-[-10000px] top-auto h-px w-px overflow-hidden">
+        <label htmlFor="company_website">Company website</label>
+        <input id="company_website" name="company_website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+      </div>
       <div className="flex flex-col gap-4 px-6 py-7 sm:px-8">
         {errorCount > 0 && (
           <p role="alert" className="rounded-[8px] bg-danger-soft px-3 py-2 text-[13px] text-danger">

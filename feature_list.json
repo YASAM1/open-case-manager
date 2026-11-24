@@ -1001,7 +1001,7 @@
       "See an inline error",
       "Submit 6 times in a minute and get a polite 'try again shortly' message"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F072",

@@ -3,6 +3,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { and, count, eq, gt } from "drizzle-orm";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { db, schema } from "@/db";
@@ -31,6 +32,28 @@ async function ipHash() {
   return createHash("sha256").update(`${salt}:${ip}`).digest("hex").slice(0, 32);
 }
 
+// Rate limits (F071): 5 accepted submissions and 20 tries per minute per visitor (salted IP hash).
+const WINDOW_MS = 60_000;
+const MAX_SUBMISSIONS = 5;
+const MAX_TRIES = 20;
+const tries = new Map<string, number[]>();
+const SLOW_DOWN = "Thanks — we've received several submissions from you in the last minute. Please try again shortly.";
+
+function tooManyTries(hash: string) {
+  const now = Date.now();
+  const recent = (tries.get(hash) ?? []).filter((t) => now - t < WINDOW_MS);
+  recent.push(now);
+  tries.set(hash, recent);
+  return recent.length > MAX_TRIES;
+}
+
+function tooManySubmissions(hash: string) {
+  const since = new Date(Date.now() - WINDOW_MS);
+  const n = db.select({ n: count() }).from(schema.formSubmission)
+    .where(and(eq(schema.formSubmission.ipHash, hash), gt(schema.formSubmission.createdAt, since))).get()?.n ?? 0;
+  return n >= MAX_SUBMISSIONS;
+}
+
 function check(f: FormField, raw: string, referral: boolean): { value: string } | { error: string } {
   const v = raw.trim();
   if (!v) return f.required ? { error: `${f.label} is required.` } : { value: "" };
@@ -51,6 +74,14 @@ function check(f: FormField, raw: string, referral: boolean): { value: string } 
 export async function submitIntake(token: string, _prev: IntakeState, fd: FormData): Promise<IntakeState> {
   const form = getPublicForm(token);
   if (!form) return { errors: { form: "This form is no longer available." }, attempt: Date.now() };
+  const hash = await ipHash();
+  if (tooManyTries(hash) || tooManySubmissions(hash)) {
+    // Keep what they typed so nothing is lost when they try again.
+    const kept = Object.fromEntries(form.fieldList.filter((f) => f.type !== "file").map((f) => [f.id, String(fd.get(f.id) ?? "").slice(0, 5000)]));
+    return { errors: { form: SLOW_DOWN }, values: kept, attempt: Date.now() };
+  }
+  // Honeypot: people never see this field; bots that fill it get a normal-looking success and nothing is saved.
+  if (String(fd.get("company_website") ?? "") !== "") return { ok: true, attempt: Date.now() };
 
   const errors: Record<string, string> = {};
   const values: Record<string, string> = {};
@@ -103,7 +134,6 @@ export async function submitIntake(token: string, _prev: IntakeState, fd: FormDa
     ...(stored.length ? [`Files attached: ${stored.length}`] : []),
   ];
   const leadId = crypto.randomUUID();
-  const hash = await ipHash();
 
   db.transaction((tx) => {
     tx.insert(schema.lead).values({
