@@ -703,7 +703,7 @@
       "Get redirected to sign-in",
       "When signed in, the download is logged in the audit log"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F049",
