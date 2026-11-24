@@ -18,9 +18,10 @@ export function getRunningTimer(userId: string) {
 // Finished time entries on a matter, newest first (running timers are not listed).
 export function listMatterTime(matterId: string) {
   return db
-    .select({ e: schema.timeEntry, who: schema.user.name, initials: schema.user.initials, color: schema.user.avatarColor })
+    .select({ e: schema.timeEntry, who: schema.user.name, initials: schema.user.initials, color: schema.user.avatarColor, invoiceNumber: schema.invoice.number, invoiceStatus: schema.invoice.status })
     .from(schema.timeEntry)
     .innerJoin(schema.user, eq(schema.user.id, schema.timeEntry.userId))
+    .leftJoin(schema.invoice, eq(schema.invoice.id, schema.timeEntry.invoiceId))
     .where(eq(schema.timeEntry.matterId, matterId))
     .orderBy(desc(schema.timeEntry.date), desc(schema.timeEntry.createdAt))
     .all()

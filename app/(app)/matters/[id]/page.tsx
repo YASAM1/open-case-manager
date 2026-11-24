@@ -9,7 +9,7 @@ import SolBadge from "@/components/SolBadge";
 import SolConfirmForm from "@/components/SolConfirmForm";
 import { confirmSol } from "@/lib/actions/matters";
 import { solBadge, solRuleText } from "@/lib/sol";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import AddKeyDateDialog from "@/components/AddKeyDateDialog";
 import { db, schema } from "@/db";
 import { ArchiveMatterButton } from "@/components/ArchiveButtons";
@@ -38,6 +38,8 @@ import AiReadout from "@/components/AiReadout";
 import TimerButton from "@/components/TimerButton";
 import Metric from "@/components/Metric";
 import { billingSummary } from "@/lib/billing";
+import PrepareInvoiceButton from "@/components/PrepareInvoiceButton";
+import { InvoiceStatusPill } from "@/components/StatusPill";
 import AddTimeDialog from "@/components/AddTimeDialog";
 import { addManualTime } from "@/lib/actions/time";
 import TimeDescription from "@/components/TimeDescription";
@@ -155,6 +157,7 @@ export default async function MatterPage({
 
         {tab === "billing" ? (() => {
           const b = billingSummary(m.id)!;
+          const invoices = db.select().from(schema.invoice).where(eq(schema.invoice.matterId, m.id)).orderBy(desc(schema.invoice.createdAt)).all();
           return (
             <section aria-label="Billing" className="flex flex-col gap-3">
               <section aria-label="Billing totals" className="flex border-y border-line">
@@ -163,7 +166,28 @@ export default async function MatterPage({
                 <Metric label="Unbilled time" value={`${hours(b.unbilledTenths)} h`} sub={canSeeRate ? (b.unbilledCents != null ? `${formatMoney(b.unbilledCents)} not yet invoiced` : "No rate to price it") : "Billable, not yet invoiced"} />
                 <Metric last label="Billed" value={canSeeRate ? formatMoney(b.billedCents) : "—"} sub={canSeeRate ? "On invoices" : "Visible to attorneys and admins"} />
               </section>
-              {b.nonBillableTenths > 0 && <p className="text-[12px] leading-4 text-muted">Plus {hours(b.nonBillableTenths)} h of non-billable time.</p>}
+              <div className="flex items-center justify-between gap-4">
+                <p className="text-[12px] leading-4 text-muted">
+                  {b.draftTenths > 0 && <>{hours(b.draftTenths)} h on draft invoices{canSeeRate ? ` (${formatMoney(b.draftCents)})` : ""}. </>}
+                  {b.nonBillableTenths > 0 && <>Plus {hours(b.nonBillableTenths)} h of non-billable time.</>}
+                </p>
+                {canSeeRate && !m.archivedAt && b.feeType === "Hourly" && <PrepareInvoiceButton matterId={m.id} disabled={b.unbilledTenths === 0} />}
+              </div>
+              {canSeeRate && invoices.length > 0 && (
+                <section aria-label="Invoices">
+                  <SectionTitle>Invoices</SectionTitle>
+                  <ul className="border-t border-line">
+                    {invoices.map((inv) => (
+                      <li key={inv.id} className="flex min-h-11 items-center gap-4 border-b border-line-soft py-2 text-[14px]">
+                        <Link href={`/invoices/${inv.id}`} className="w-[130px] font-mono text-[13px] text-ink hover:underline">{inv.number}</Link>
+                        <InvoiceStatusPill status={inv.status} />
+                        <span className="grow text-[12px] text-muted">Issued {formatDate(inv.issuedOn)}</span>
+                        <span className="font-mono text-[13px] text-ink">{formatMoney(inv.totalCents)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
             </section>
           );
         })() : tab === "time" ? (() => {
@@ -177,14 +201,19 @@ export default async function MatterPage({
                 <p className="border-t border-line pt-3 text-[13px] text-faint">No time recorded yet. Use Start timer above or add time by hand.</p>
               ) : (
                 <ul className="border-t border-line">
-                  {entries.map(({ e, who, initials, color }, i) => (
+                  {entries.map(({ e, who, initials, color, invoiceNumber, invoiceStatus }, i) => (
                     <li key={e.id} data-time-entry={e.id} className="flex min-h-12 items-center gap-4 border-b border-line-soft py-2">
                       <span className="w-[96px] shrink-0 font-mono text-[12px] text-muted">{formatDate(e.date)}</span>
                       <span className="flex w-[150px] shrink-0 items-center gap-2 text-[13px] text-body"><Avatar initials={initials} color={color} /><span className="truncate">{who}</span></span>
                       <span className="w-[56px] shrink-0 text-right font-mono text-[13px] text-ink" data-hours>{hours(e.tenths)} h</span>
-                      {e.userId === me.id && !m.archivedAt
+                      {e.userId === me.id && !m.archivedAt && !e.invoiceId
                         ? <TimeDescription entryId={e.id} initial={e.description} autoFocus={i === 0 && !e.description} />
                         : <span className="min-w-0 grow truncate text-[14px] text-ink">{e.description || <span className="text-faint">No description</span>}</span>}
+                      {invoiceNumber && (
+                        <span data-on-invoice={invoiceStatus} className={`shrink-0 rounded-[5px] px-[6px] py-px text-[11px] font-medium leading-[14px] ${invoiceStatus === "draft" ? "bg-note text-[#9A5B00]" : "bg-primary-soft text-primary"}`}>
+                          {invoiceStatus === "draft" ? "On draft invoice" : invoiceStatus === "sent" ? "Billed" : "Paid"} · {invoiceNumber}
+                        </span>
+                      )}
                       <span className="w-[86px] shrink-0 text-right text-[12px] text-muted">{e.billable ? "Billable" : "Non-billable"}</span>
                       <span className="w-[60px] shrink-0 rounded-[5px] border border-line py-px text-center text-[11px] leading-[14px] text-muted">{e.source === "timer" ? "Timer" : "Manual"}</span>
                     </li>

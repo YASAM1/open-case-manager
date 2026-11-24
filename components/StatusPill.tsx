@@ -17,3 +17,15 @@ export function StatusPill({ status }: { status: LeadStatus }) {
     </span>
   );
 }
+
+// Invoice status (F059-F061), same pill style.
+const INVOICE_DOT = { draft: "#B7791F", sent: "#4F6D8A", paid: "#1E5B47" } as const;
+const INVOICE_LABEL = { draft: "Draft", sent: "Sent", paid: "Paid" } as const;
+export function InvoiceStatusPill({ status }: { status: keyof typeof INVOICE_DOT }) {
+  return (
+    <span data-invoice-status={status} className="inline-flex h-6 items-center gap-[6px] rounded-full border border-line px-[9px] text-[12px] leading-4 text-body">
+      <span className="size-[6px] rounded-full" style={{ backgroundColor: INVOICE_DOT[status] }} aria-hidden />
+      {INVOICE_LABEL[status]}
+    </span>
+  );
+}

@@ -333,6 +333,46 @@ export const emailMessage = sqliteTable(
   (t) => [index("email_message_matter_idx").on(t.matterId)],
 );
 
+// Invoices (F059-F061): a draft is prepared from unbilled time, sent by a person (F060), marked paid by hand (F061).
+export const invoice = sqliteTable(
+  "invoice",
+  {
+    id: text("id").primaryKey(),
+    number: text("number").notNull().unique(), // INV-2026-0001
+    matterId: text("matter_id").notNull().references(() => matter.id, { onDelete: "cascade" }),
+    status: text("status", { enum: ["draft", "sent", "paid"] }).notNull(),
+    issuedOn: text("issued_on").notNull(), // YYYY-MM-DD
+    dueOn: text("due_on").notNull(),
+    totalCents: integer("total_cents").notNull(),
+    createdById: text("created_by_id").notNull().references(() => user.id),
+    sentAt: integer("sent_at", { mode: "timestamp_ms" }),
+    sentTo: text("sent_to"),
+    sentById: text("sent_by_id").references(() => user.id),
+    paidAt: integer("paid_at", { mode: "timestamp_ms" }),
+    paidById: text("paid_by_id").references(() => user.id),
+    ...timestamps,
+  },
+  (t) => [index("invoice_matter_idx").on(t.matterId), index("invoice_status_idx").on(t.status)],
+);
+
+// Line items, copied from time entries when the invoice is prepared (later edits to time don't change the invoice).
+export const invoiceLine = sqliteTable(
+  "invoice_line",
+  {
+    id: text("id").primaryKey(),
+    invoiceId: text("invoice_id").notNull().references(() => invoice.id, { onDelete: "cascade" }),
+    timeEntryId: text("time_entry_id"),
+    date: text("date").notNull(),
+    timekeeper: text("timekeeper").notNull(),
+    description: text("description").notNull(),
+    tenths: integer("tenths").notNull(),
+    rateCents: integer("rate_cents").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    position: integer("position").notNull(),
+  },
+  (t) => [index("invoice_line_invoice_idx").on(t.invoiceId)],
+);
+
 // Time on a matter (F056 timer, F057 manual). Hours are stored in tenths (1 = 0.1 h). A running timer is a row
 // with source "timer", startedAt set and endedAt null (one per person).
 export const timeEntry = sqliteTable(
@@ -348,6 +388,7 @@ export const timeEntry = sqliteTable(
     source: text("source", { enum: ["timer", "manual"] }).notNull(),
     startedAt: integer("started_at", { mode: "timestamp_ms" }),
     endedAt: integer("ended_at", { mode: "timestamp_ms" }),
+    invoiceId: text("invoice_id").references(() => invoice.id, { onDelete: "set null" }), // on an invoice (F059)
     ...timestamps,
   },
   (t) => [index("time_entry_matter_idx").on(t.matterId), index("time_entry_user_idx").on(t.userId)],

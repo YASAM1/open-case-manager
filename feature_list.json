@@ -845,7 +845,7 @@
       "Preview a PDF with firm name, client, line items and total",
       "The entries are marked as on a draft invoice"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F060",
