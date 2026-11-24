@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { createMatter } from "@/app/matters/actions";
 import { CASE_TYPES, CASE_TYPE_KEYS, REFERRAL_SOURCES } from "@/lib/domain";
 import type { FormState, MatterFormValues } from "@/lib/validation";
@@ -13,6 +13,8 @@ export default function MatterForm({ attorneys }: { attorneys: AttorneyOption[] 
   const [state, action, pending] = useActionState<FormState<MatterFormValues>, FormData>(createMatter, {});
   const e = state.errors ?? {};
   const v = state.values ?? {};
+  const [secondClient, setSecondClient] = useState(false);
+  const showSecond = secondClient || !!v.additionalClientName;
 
   return (
     <form key={state.attempt ?? 0} action={action} noValidate className="flex max-w-[640px] flex-col gap-5">
@@ -21,6 +23,16 @@ export default function MatterForm({ attorneys }: { attorneys: AttorneyOption[] 
       <Field label="Client name" htmlFor="clientName" error={e.clientName}>
         <Input id="clientName" name="clientName" defaultValue={v.clientName} error={e.clientName} autoComplete="off" />
       </Field>
+
+      {showSecond ? (
+        <Field label="Additional client name" htmlFor="additionalClientName" error={e.additionalClientName} hint="For example, a spouse who is also a client">
+          <Input id="additionalClientName" name="additionalClientName" defaultValue={v.additionalClientName} error={e.additionalClientName} autoComplete="off" autoFocus={secondClient} />
+        </Field>
+      ) : (
+        <button type="button" onClick={() => setSecondClient(true)} className="-mt-2 self-start text-[12px] font-medium leading-4 text-primary hover:underline">
+          + Add another client
+        </button>
+      )}
 
       <Field label="Matter name" htmlFor="matterName" error={e.matterName} hint="For example: Rivera v. Coastline Freight">
         <Input id="matterName" name="matterName" defaultValue={v.matterName} error={e.matterName} autoComplete="off" />

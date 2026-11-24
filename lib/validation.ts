@@ -7,6 +7,7 @@ const name = (label: string, max = 160) =>
 
 export const matterFormSchema = z.object({
   clientName: name("Client name"),
+  additionalClientName: z.string().trim().max(160, "Additional client name must be 160 characters or fewer."), // F119
   matterName: name("Matter name", 200),
   caseType: z.enum(CASE_TYPE_KEYS as ["pi", "family"], { message: "Choose Family Law or Personal Injury." }),
   opposingParty: z.string().trim().max(160, "Opposing party must be 160 characters or fewer."),

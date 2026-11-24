@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F119** (2026-11-23) — NOT PASSING (blocked on M3): "+ Add another client" on /matters/new saves an additional client; detail page shows primary + additional (verified in Chrome on PI-26-045). Last step needs the conflict check (F033, M3) to include both clients; mark passing once F033 searches all matter_client rows.
 - **F118** (2026-11-23): Duplicate check (same client + opposing party on an open matter, case/space-insensitive) before insert; on-page warning with Open existing / Create anyway; override writes a create_anyway audit row. Verified in Chrome with Okonkwo and Tran.
 - **F117** (2026-11-23): Matter numbers from an only-increasing per-prefix/year counter (lib/matter-number.ts, built in F004); edit form shows the number disabled and the action never reads it. Verified in Chrome: PI-26-042, FL-26-118, PI-26-043 on list + detail; forged number on edit ignored.
 - **F017** (2026-11-23): "Someone already on file" mode links an existing contact; per-row Edit (shared contact + this role) and Remove (this matter only), all audited. Verified in Chrome: Dale Ortiz on Okonkwo + Rivera, phone edit showed on both, removal from Rivera left Okonkwo.
