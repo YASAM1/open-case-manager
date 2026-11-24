@@ -1118,7 +1118,7 @@
       "Open /",
       "See 'Good morning, <name>' and a prompt box that says drafts need approval and nothing is sent"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F080",
