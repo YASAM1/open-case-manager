@@ -6,6 +6,9 @@ import { btnSecondary } from "@/components/ui";
 import { requireUser } from "@/lib/current-user";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { getInvoice } from "@/lib/invoices";
+import SendInvoiceDialog from "@/components/SendInvoiceDialog";
+import { sendInvoice } from "@/lib/actions/invoices";
+import { readGmailToken } from "@/lib/gmail/token";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +20,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   if (!v) notFound();
   const { invoice: inv, matter: m, lines, client } = v;
   const hoursTotal = lines.reduce((n, l) => n + l.tenths, 0);
+  const gmail = await readGmailToken();
 
   return (
     <Panel
@@ -24,7 +28,21 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         <Link href="/invoices" className="font-normal text-muted hover:text-ink">Invoices</Link>
         <span className="font-normal text-muted">  /  </span>{inv.number}
       </>}
-      actions={<a href={`/invoices/${inv.id}/pdf?download=1`} className={btnSecondary}>Download PDF</a>}
+      actions={
+        <div className="flex gap-2">
+          <a href={`/invoices/${inv.id}/pdf?download=1`} className={btnSecondary}>Download PDF</a>
+          {inv.status === "draft" && (
+            <SendInvoiceDialog
+              action={sendInvoice.bind(null, inv.id)}
+              defaultTo={client.email ?? ""}
+              defaultSubject={`Invoice ${inv.number} from ${v.firm.name}`}
+              defaultBody={`Dear ${client.name},\n\nPlease find attached invoice ${inv.number} for ${m.name}, for ${formatMoney(inv.totalCents)}, due ${formatDate(inv.dueOn)}.\n\nThank you,\n${v.firm.name}`}
+              fileName={`${inv.number} ${m.number}.pdf`}
+              connectedAs={gmail?.email ?? null}
+            />
+          )}
+        </div>
+      }
     >
       <Content>
         <PageHeader

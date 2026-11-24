@@ -6,7 +6,11 @@ import { revalidatePath } from "next/cache";
 import { db, schema } from "@/db";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/current-user";
+import { z } from "zod";
 import { formatMoney } from "@/lib/format";
+import { sendGmail } from "@/lib/gmail/send";
+import { renderInvoicePdf } from "@/lib/invoice-pdf";
+import { getInvoice } from "@/lib/invoices";
 
 export type InvoiceResult = { ok: false; error: string };
 
@@ -51,4 +55,47 @@ export async function prepareInvoice(matterId: string): Promise<InvoiceResult> {
   if (!invoiceId) return { ok: false, error: "There's no unbilled billable time on this matter." };
   revalidatePath(`/matters/${matterId}`);
   redirect(`/invoices/${invoiceId}`);
+}
+
+export type SendInvoiceState = { ok?: boolean; errors?: Partial<Record<"to" | "subject" | "body" | "form", string>>; values?: Record<string, string>; attempt?: number };
+
+const sendSchema = z.object({
+  to: z.string().trim().min(1, "To is required.").max(254).refine((s) => !/[\r\n]/.test(s), "One line only.").pipe(z.email("Enter one valid email address.")),
+  subject: z.string().trim().min(1, "Subject is required.").max(200).refine((s) => !/[\r\n]/.test(s), "One line only."),
+  body: z.string().trim().min(1, "Write a short message.").max(10000),
+});
+
+// F060: email the invoice PDF through the connected Gmail and mark it Sent. Only when a person clicks Send.
+export async function sendInvoice(invoiceId: string, _prev: SendInvoiceState, fd: FormData): Promise<SendInvoiceState> {
+  const me = await requireUser(["admin", "attorney"]);
+  const values = { to: String(fd.get("to") ?? ""), subject: String(fd.get("subject") ?? ""), body: String(fd.get("body") ?? "") };
+  const parsed = sendSchema.safeParse(values);
+  if (!parsed.success) {
+    const errors: SendInvoiceState["errors"] = {};
+    for (const i of parsed.error.issues) { const k = i.path[0] as "to" | "subject" | "body"; errors[k] ??= i.message; }
+    return { errors, values, attempt: Date.now() };
+  }
+  const v = getInvoice(invoiceId);
+  if (!v) return { errors: { form: "This invoice no longer exists." }, values, attempt: Date.now() };
+  if (v.invoice.status !== "draft") return { errors: { form: "This invoice was already sent." }, values, attempt: Date.now() };
+
+  // Send it as a sent invoice (no DRAFT banner on the attached copy).
+  const pdf = await renderInvoicePdf({ ...v, invoice: { ...v.invoice, status: "sent" } });
+  const filename = `${v.invoice.number} ${v.matter.number}.pdf`;
+  const { to, subject, body } = parsed.data;
+  const sent = await sendGmail(to, subject, body, [{ filename, contentType: "application/pdf", data: pdf }]);
+  if (!sent.ok) return { errors: { form: sent.error }, values, attempt: Date.now() };
+
+  const now = new Date();
+  db.transaction((tx) => {
+    tx.update(schema.invoice).set({ status: "sent", sentAt: now, sentTo: to, sentById: me.id, updatedAt: now }).where(and(eq(schema.invoice.id, invoiceId), eq(schema.invoice.status, "draft"))).run();
+    tx.insert(schema.emailMessage).values({
+      id: crypto.randomUUID(), matterId: v.matter.id, direction: "outbound", fromAddress: sent.from, toAddress: to, subject,
+      body: `${body}\n\nAttachment: ${filename}`, sentAt: now, source: "gmail", gmailMessageId: sent.id, createdById: me.id,
+    }).run();
+    audit(tx, me, "send", "invoice", invoiceId, `Sent invoice ${v.invoice.number} (${formatMoney(v.invoice.totalCents)}) for ${v.matter.number} to ${to} via Gmail`);
+  });
+  revalidatePath(`/invoices/${invoiceId}`);
+  revalidatePath(`/matters/${v.matter.id}`);
+  return { ok: true, attempt: Date.now() };
 }
