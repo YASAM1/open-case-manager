@@ -78,14 +78,15 @@ export default function Sidebar({ user, counts }: { user: SidebarUser; counts: S
   const firm: Item[] = [
     { href: "/invoices", label: "Billing", icon: <BillingIcon /> }, // invoices (F061)
     { href: "/marketing", label: "Marketing", icon: <MarketingIcon /> },
-    {
+    // F092: the Admin panel is for admins only, so the nav item is hidden from everyone else.
+    ...(user.role === "admin" ? [{
       href: "/admin",
       label: "Admin",
       icon: <AdminIcon />,
       trailing: (
         <span className="rounded-[5px] border border-line px-[6px] py-px text-[11px] leading-[14px] text-muted">Admins</span>
       ),
-    },
+    }] : []),
   ];
 
   return (

@@ -1265,7 +1265,7 @@
       "Sign in as the paralegal and open /admin",
       "Get a 403 page; the Admin nav item is hidden"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F093",
