@@ -1,10 +1,11 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { formatBytes } from "@/lib/document-rules";
 
 export type ActivityItem = {
   id: string;
   at: Date;
-  kind: "automation" | "audit" | "note";
+  kind: "automation" | "audit" | "note" | "document";
   title: string;
   detail: string | null; // trigger or who
   body?: string; // full text (notes)
@@ -34,7 +35,20 @@ export function getMatterActivity(matterId: string): ActivityItem[] {
     .where(eq(schema.note.matterId, matterId))
     .all();
 
+  const uploads = db
+    .select({ id: schema.documentVersion.id, version: schema.documentVersion.version, fileName: schema.documentVersion.fileName, sizeBytes: schema.documentVersion.sizeBytes, at: schema.documentVersion.createdAt, by: schema.user.name })
+    .from(schema.documentVersion)
+    .innerJoin(schema.document, eq(schema.document.id, schema.documentVersion.documentId))
+    .innerJoin(schema.user, eq(schema.user.id, schema.documentVersion.uploadedById))
+    .where(eq(schema.document.matterId, matterId))
+    .all();
+
   return [
+    ...uploads.map((u): ActivityItem => ({
+      id: `doc-${u.id}`, at: u.at, kind: "document",
+      title: u.version === 1 ? `Uploaded document ${u.fileName}` : `Uploaded version ${u.version} of ${u.fileName}`,
+      detail: `${u.by} · ${formatBytes(u.sizeBytes)}`,
+    })),
     ...notes.map((n): ActivityItem => ({ id: `note-${n.id}`, at: n.at, kind: "note", title: `Note by ${n.author}`, detail: null, body: n.body })),
     ...runs.map((r): ActivityItem => ({
       id: `run-${r.id}`, at: r.createdAt, kind: "automation",

@@ -271,6 +271,36 @@ export const note = sqliteTable(
   (t) => [index("note_matter_idx").on(t.matterId)],
 );
 
+// Documents on a matter (F047). The file bytes live in uploads/documents/ (git-ignored, never served without
+// sign-in); each upload is a version row so later versions can be added without losing earlier ones.
+export const document = sqliteTable(
+  "document",
+  {
+    id: text("id").primaryKey(),
+    matterId: text("matter_id").notNull().references(() => matter.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    createdById: text("created_by_id").notNull().references(() => user.id),
+    ...timestamps,
+  },
+  (t) => [index("document_matter_idx").on(t.matterId)],
+);
+
+export const documentVersion = sqliteTable(
+  "document_version",
+  {
+    id: text("id").primaryKey(),
+    documentId: text("document_id").notNull().references(() => document.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    fileName: text("file_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    storedPath: text("stored_path").notNull(), // relative to uploads/
+    uploadedById: text("uploaded_by_id").notNull().references(() => user.id),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(now),
+  },
+  (t) => [index("document_version_doc_idx").on(t.documentId)],
+);
+
 // Next matter number per prefix and year (F117). Numbers only ever go up.
 export const matterNumberCounter = sqliteTable(
   "matter_number_counter",

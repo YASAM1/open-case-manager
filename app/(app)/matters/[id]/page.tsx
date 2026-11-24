@@ -33,6 +33,10 @@ import { getCompletedTasks, getMatterDetail, getMatterPeople, getMatterTasks, li
 import TaskCheckbox from "@/components/TaskCheckbox";
 import TaskDue from "@/components/TaskDue";
 import NoteForm from "@/components/NoteForm";
+import UploadDocumentDialog from "@/components/UploadDocumentDialog";
+import { uploadDocument } from "@/lib/actions/documents";
+import { listMatterDocuments } from "@/lib/documents";
+import { formatBytes } from "@/lib/document-rules";
 import { addNote } from "@/lib/actions/notes";
 
 export const dynamic = "force-dynamic";
@@ -76,6 +80,7 @@ export default async function MatterPage({
   const sol = solBadge(m, today);
   const solConfirmer = m.solConfirmedById ? db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, m.solConfirmedById)).get()?.name : null;
   const neg = m.caseType === "pi" ? getNegotiations(m.id) : null;
+  const documents = listMatterDocuments(m.id);
 
   return (
     <Panel
@@ -136,9 +141,9 @@ export default async function MatterPage({
               {getMatterActivity(m.id).map((a) => (
                 <li key={a.id} data-kind={a.kind} className="flex gap-4 border-b border-line-soft py-3">
                   <span className="w-[170px] shrink-0 whitespace-nowrap font-mono text-[12px] leading-[18px] text-muted">{formatDateTime(a.at)}</span>
-                  <span className="mt-[6px] size-[7px] shrink-0 rounded-full" style={{ backgroundColor: a.kind === "automation" ? "#1E5B47" : a.kind === "note" ? "#B7791F" : "#C9C8C3" }} aria-hidden />
+                  <span className="mt-[6px] size-[7px] shrink-0 rounded-full" style={{ backgroundColor: a.kind === "automation" ? "#1E5B47" : a.kind === "note" ? "#B7791F" : a.kind === "document" ? "#4F6D8A" : "#C9C8C3" }} aria-hidden />
                   <div className="flex min-w-0 flex-col gap-[2px]">
-                    <span className={`text-[14px] leading-[18px] ${a.kind === "automation" || a.kind === "note" ? "font-medium text-ink" : "text-ink"}`}>{a.title}</span>
+                    <span className={`text-[14px] leading-[18px] ${a.kind === "automation" || a.kind === "note" || a.kind === "document" ? "font-medium text-ink" : "text-ink"}`}>{a.title}</span>
                     {a.body && <p className="whitespace-pre-wrap text-[13px] leading-5 text-body">{a.body}</p>}
                     {a.detail && <span className="text-[12px] leading-4 text-muted">{a.kind === "automation" ? `Trigger: ${a.detail}` : a.detail}</span>}
                   </div>
@@ -350,6 +355,25 @@ export default async function MatterPage({
                     ))}
                   </ul>
                 </div>
+              )}
+            </section>
+
+            <section aria-label="Documents">
+              <SectionTitle action={m.archivedAt ? undefined : <UploadDocumentDialog action={uploadDocument.bind(null, m.id)} />}>Documents</SectionTitle>
+              {documents.length === 0 ? (
+                <p className="border-t border-line pt-3 text-[13px] text-faint">No documents yet.</p>
+              ) : (
+                <ul className="border-t border-line">
+                  {documents.map((doc) => (
+                    <li key={doc.id} data-document={doc.title} className="flex min-h-11 items-center gap-3 border-b border-line-soft py-2">
+                      <span className="w-[42px] shrink-0 rounded-[5px] border border-line py-px text-center font-mono text-[10.5px] leading-[14px] text-muted">{doc.current.typeLabel === "Word" ? "DOCX" : doc.current.typeLabel}</span>
+                      <span className="min-w-0 grow truncate text-[14px] leading-[18px] text-ink">{doc.title}</span>
+                      <span className="shrink-0 font-mono text-[12px] text-muted">v{doc.current.version}</span>
+                      <span className="w-[64px] shrink-0 text-right text-[12px] text-muted">{formatBytes(doc.current.sizeBytes)}</span>
+                      <span className="w-[200px] shrink-0 truncate text-right text-[12px] text-faint">{doc.current.uploadedBy} · {formatDate(doc.current.at.toLocaleDateString("en-CA"))}</span>
+                    </li>
+                  ))}
+                </ul>
               )}
             </section>
 

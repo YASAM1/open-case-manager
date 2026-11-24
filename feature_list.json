@@ -691,7 +691,7 @@
       "It appears in Documents and on the timeline",
       "A 20 MB file or an .exe is rejected with a clear message"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F048",
