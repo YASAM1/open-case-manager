@@ -629,7 +629,7 @@
       "See this month with tasks and key dates on the right days",
       "Click an item to open its matter"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F045",
