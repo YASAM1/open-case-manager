@@ -23,10 +23,10 @@ if (SEED_PASSWORD.length < 12) {
 const id = () => crypto.randomUUID();
 
 const staff = [
-  { id: "u_masai", name: "Masai Brown", email: "admin@masaiandmasai.example", role: "admin", title: "Managing partner", initials: "MB", avatarColor: "#1E5B47", billableTargetHours: 120 },
-  { id: "u_renee", name: "Renée Castillo", email: "renee.castillo@masaiandmasai.example", role: "attorney", title: "Associate · Family", initials: "RC", avatarColor: "#8A4B2E", billableTargetHours: 140 },
-  { id: "u_jordan", name: "Jordan Mensah", email: "jordan.mensah@masaiandmasai.example", role: "attorney", title: "Associate · PI", initials: "JM", avatarColor: "#3E5F7A", billableTargetHours: 140 },
-  { id: "u_dev", name: "Dev Patel", email: "dev.patel@masaiandmasai.example", role: "paralegal", title: "Paralegal", initials: "DP", avatarColor: "#6F6E69" },
+  { id: "u_masai", name: "Masai Brown", email: "admin@masaiandmasai.example", role: "admin", title: "Managing partner", initials: "MB", avatarColor: "#1E5B47", billableTargetHours: 120, aiLimitCents: 600_000 },
+  { id: "u_renee", name: "Renée Castillo", email: "renee.castillo@masaiandmasai.example", role: "attorney", title: "Associate · Family", initials: "RC", avatarColor: "#8A4B2E", billableTargetHours: 140, aiLimitCents: 500_000 },
+  { id: "u_jordan", name: "Jordan Mensah", email: "jordan.mensah@masaiandmasai.example", role: "attorney", title: "Associate · PI", initials: "JM", avatarColor: "#3E5F7A", billableTargetHours: 140, aiLimitCents: 500_000 },
+  { id: "u_dev", name: "Dev Patel", email: "dev.patel@masaiandmasai.example", role: "paralegal", title: "Paralegal", initials: "DP", avatarColor: "#6F6E69", aiLimitCents: 200_000 },
 ] as const;
 
 type Person = { first: string; last?: string; org?: string; email?: string; phone?: string };

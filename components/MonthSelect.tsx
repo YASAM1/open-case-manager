@@ -10,7 +10,7 @@ export default function MonthSelect({ value, options, path = "/dashboard" }: { v
       <span className="sr-only">Month</span>
       <select
         value={value}
-        onChange={(e) => router.push(`${path}?month=${e.target.value}`)}
+        onChange={(e) => router.push(`${path}${path.includes("?") ? "&" : "?"}month=${e.target.value}`)}
         className="appearance-none bg-transparent text-[12px] leading-4 text-body outline-none"
       >
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}

@@ -21,6 +21,7 @@ export const user = sqliteTable("user", {
   avatarColor: text("avatar_color").notNull().default("#6F6E69"), // colors from Paper v2
   billableTargetHours: integer("billable_target_hours"), // monthly target for attorneys (F093); admin-editable
   theme: text("theme", { enum: ["light", "dark"] }), // F096: remembered per user; null = light
+  aiLimitCents: integer("ai_limit_cents"), // F111: personal monthly AI limit (admin-editable); limits add up to the firm cap
   ...timestamps,
 });
 

@@ -1374,7 +1374,7 @@
       "See spend by feature and a daily spend chart",
       "Sign in as a paralegal and confirm the tab is not visible"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F112",
