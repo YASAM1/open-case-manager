@@ -36,6 +36,13 @@
       "when": 1795495019588,
       "tag": "0004_daily_hex",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1795495277259,
+      "tag": "0005_loving_wrecking_crew",
+      "breakpoints": true
     }
   ]
 }

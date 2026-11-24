@@ -142,6 +142,29 @@ export const automationRun = sqliteTable(
   (t) => [index("automation_run_matter_idx").on(t.matterId)],
 );
 
+// AI drafts from stage AI steps (F030). Always a draft until a human approves it (F031).
+export const aiDraft = sqliteTable(
+  "ai_draft",
+  {
+    id: text("id").primaryKey(),
+    matterId: text("matter_id").notNull().references(() => matter.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // e.g. "demand_outline"
+    title: text("title").notNull(), // e.g. "Draft demand letter outline"
+    status: text("status", { enum: ["drafting", "needs_review", "approved", "rejected", "skipped", "failed"] }).notNull(),
+    inputs: text("inputs").notNull(), // JSON string[] — what the step read
+    content: text("content"), // JSON {sections:[{heading,detail}], checks:[string]}
+    model: text("model"),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    error: text("error"),
+    reviewedById: text("reviewed_by_id").references(() => user.id),
+    reviewedAt: integer("reviewed_at", { mode: "timestamp_ms" }),
+    reviewNote: text("review_note"),
+    ...timestamps,
+  },
+  (t) => [index("ai_draft_status_idx").on(t.status), index("ai_draft_matter_idx").on(t.matterId)],
+);
+
 // Next matter number per prefix and year (F117). Numbers only ever go up.
 export const matterNumberCounter = sqliteTable(
   "matter_number_counter",

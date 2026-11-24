@@ -67,14 +67,22 @@ function Column({ stage, cards }: { stage: string; cards: MatterRow[] }) {
   );
 }
 
-// Keyboard dragging: ← / → move the picked-up card one whole column (column width + gap).
-const COLUMN_STEP = 244;
-const columnKeys: KeyboardCoordinateGetter = (event, { currentCoordinates }) => {
-  if (event.code === KeyboardCode.Right) return { ...currentCoordinates, x: currentCoordinates.x + COLUMN_STEP };
-  if (event.code === KeyboardCode.Left) return { ...currentCoordinates, x: currentCoordinates.x - COLUMN_STEP };
+// Keyboard dragging: ← / → move the picked-up card to the previous / next column (based on the column it is
+// currently over, using measured column positions, so it works at any width). ↑ / ↓ nudge within a column.
+const columnKeys: KeyboardCoordinateGetter = (event, { context, currentCoordinates }) => {
   if (event.code === KeyboardCode.Down) return { ...currentCoordinates, y: currentCoordinates.y + 60 };
   if (event.code === KeyboardCode.Up) return { ...currentCoordinates, y: currentCoordinates.y - 60 };
-  return undefined;
+  if (event.code !== KeyboardCode.Right && event.code !== KeyboardCode.Left) return undefined;
+  const cols = [...context.droppableRects.entries()].sort((a, b) => a[1].left - b[1].left);
+  // Column the card is over; right after pick-up dnd-kit may not know yet, so fall back to the
+  // column that contains the card's left edge.
+  const overId = context.over?.id;
+  let i = cols.findIndex(([id]) => id === overId);
+  if (i === -1) i = cols.findIndex(([, r]) => currentCoordinates.x >= r.left - 1 && currentCoordinates.x < r.right);
+  const j = event.code === KeyboardCode.Right ? i + 1 : i - 1;
+  if (i === -1 || j < 0 || j >= cols.length) return currentCoordinates;
+  const delta = cols[j][1].left - cols[i][1].left; // move by exactly one column's distance
+  return { x: currentCoordinates.x + delta, y: currentCoordinates.y };
 };
 
 // Kanban columns with drag-and-drop between stages (F025/F026).

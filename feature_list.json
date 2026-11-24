@@ -422,7 +422,7 @@
       "Open /review",
       "See 'Draft demand letter outline' marked Needs review, with the inputs it used"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F031",

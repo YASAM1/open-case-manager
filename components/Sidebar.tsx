@@ -12,7 +12,7 @@ import {
 type Item = { href: string; label: string; icon: ReactNode; trailing?: ReactNode };
 
 export type SidebarUser = { initials: string; label: string; role: "admin" | "attorney" | "paralegal" };
-export type SidebarCounts = { leads?: number };
+export type SidebarCounts = { leads?: number; review?: number };
 
 function NavItem({ item, active }: { item: Item; active: boolean }) {
   return (
@@ -58,7 +58,11 @@ export default function Sidebar({ user, counts }: { user: SidebarUser; counts: S
     { href: "/dashboard", label: "Dashboard", icon: <DashboardIcon /> },
     { href: "/inbox", label: "Inbox", icon: <InboxIcon /> },
     { href: "/tasks", label: "My tasks", icon: <TasksIcon /> },
-    { href: "/review", label: "AI review", icon: <ReviewIcon /> },
+    {
+      href: "/review", label: "AI review", icon: <ReviewIcon />,
+      // Paper v2: amber mono count for drafts waiting on a human.
+      trailing: counts.review ? <span className="font-mono text-[11px] font-semibold leading-[14px] text-warn">{counts.review}</span> : undefined,
+    },
   ];
   const practice: Item[] = [
     { href: "/board", label: "Board", icon: <BoardIcon /> },

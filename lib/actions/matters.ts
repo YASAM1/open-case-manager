@@ -2,10 +2,12 @@
 
 import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { forbidden } from "next/navigation";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { audit } from "@/lib/audit";
+import { queueAiStep, runAiDraft } from "@/lib/ai/steps";
 import { runStageAutomation } from "@/lib/automations";
 import { requireUser } from "@/lib/current-user";
 import { STAGES } from "@/lib/domain";
@@ -121,13 +123,14 @@ export async function updateMatter(
   }).map((f) => (f === "stage" ? `stage ${before.stage} → ${v.stage}` : f));
 
   if (changed.length) {
-    db.transaction((tx) => {
+    const draftId = db.transaction((tx) => {
       tx.update(schema.matter).set({ ...next, updatedAt: new Date() }).where(eq(schema.matter.id, matterId)).run();
       audit(tx, me, "update", "matter", matterId, `Edited ${before.number}: ${changed.join(", ")}`);
-      if (v.stage !== before.stage) {
-        runStageAutomation(tx, { ...before, ...next }, v.stage, `Stage changed to ${v.stage} on the edit form by ${me.name}`);
-      }
+      if (v.stage === before.stage) return null;
+      runStageAutomation(tx, { ...before, ...next }, v.stage, `Stage changed to ${v.stage} on the edit form by ${me.name}`);
+      return queueAiStep(tx, before, v.stage);
     });
+    if (draftId) after(() => runAiDraft(draftId));
   }
 
   revalidatePath("/matters");
@@ -169,11 +172,13 @@ export async function moveMatterStage(matterId: string, stage: string): Promise<
   if (!STAGES[m.caseType].includes(stage)) return { ok: false, error: "That stage doesn't belong to this case type." };
   if (m.stage === stage) return { ok: true };
 
-  db.transaction((tx) => {
+  const draftId = db.transaction((tx) => {
     tx.update(schema.matter).set({ stage, updatedAt: new Date() }).where(eq(schema.matter.id, matterId)).run();
     audit(tx, me, "update", "matter", matterId, `Moved ${m.number} on the board: stage ${m.stage} → ${stage}`);
     runStageAutomation(tx, m, stage, `Moved to ${stage} on the board by ${me.name}`);
+    return queueAiStep(tx, m, stage); // AI step (F030), drafted after the response is sent
   });
+  if (draftId) after(() => runAiDraft(draftId));
   revalidatePath("/board");
   revalidatePath("/matters");
   revalidatePath(`/matters/${matterId}`);
