@@ -94,3 +94,16 @@ export function getMatterPeople(matterId: string) {
     .orderBy(asc(schema.matterPerson.createdAt))
     .all();
 }
+
+// Everyone on file who can be linked to a matter, for the "Someone already on file" picker.
+export function listPeopleOnFile() {
+  return db
+    .select({ id: contact.id, firstName: contact.firstName, lastName: contact.lastName, organization: contact.organization })
+    .from(contact)
+    .orderBy(asc(contact.firstName), asc(contact.lastName))
+    .all()
+    .map((c) => {
+      const n = personName(c);
+      return { id: c.id, label: c.organization && c.organization !== n ? `${n} · ${c.organization}` : n };
+    });
+}

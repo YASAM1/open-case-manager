@@ -4,12 +4,13 @@ import type { ReactNode } from "react";
 import { addMatterPerson } from "@/app/people/actions";
 import AddPersonDialog from "@/components/AddPersonDialog";
 import { ArchiveMatterButton } from "@/components/ArchiveButtons";
+import PersonRowActions from "@/components/PersonRowActions";
 import { Avatar } from "@/components/Avatar";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { SectionTitle, btnSecondary } from "@/components/ui";
 import { CASE_TYPES, PERSON_ROLES } from "@/lib/domain";
 import { formatDate, formatDateTime, todayIso } from "@/lib/format";
-import { getMatterDetail, getMatterPeople, personName } from "@/lib/matters";
+import { getMatterDetail, getMatterPeople, listPeopleOnFile, personName } from "@/lib/matters";
 
 export const dynamic = "force-dynamic";
 
@@ -112,7 +113,7 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
               )}
             </section>
             <section aria-label="People">
-              <SectionTitle action={m.archivedAt ? undefined : <AddPersonDialog action={addMatterPerson.bind(null, m.id)} />}>People</SectionTitle>
+              <SectionTitle action={m.archivedAt ? undefined : <AddPersonDialog action={addMatterPerson.bind(null, m.id)} peopleOnFile={listPeopleOnFile()} />}>People</SectionTitle>
               {people.length === 0 ? (
                 <p className="border-t border-line pt-3 text-[13px] text-faint">No related people yet.</p>
               ) : (
@@ -131,6 +132,13 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
                         {p.phone && <span className="block font-mono text-[12px] text-muted">{p.phone}</span>}
                         {!p.email && !p.phone && <span className="text-faint">—</span>}
                       </span>
+                      {!m.archivedAt && (
+                        <PersonRowActions
+                          linkId={p.linkId}
+                          matterLabel={`${m.number} · ${m.name}`}
+                          person={{ name: personName(p), role: p.role, organization: p.organization ?? "", email: p.email ?? "", phone: p.phone ?? "" }}
+                        />
+                      )}
                     </li>
                   ))}
                 </ul>

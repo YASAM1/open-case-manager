@@ -202,7 +202,7 @@
       "Edit their phone number on one",
       "The change shows on both matters, and removing them from one leaves the other"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F117",

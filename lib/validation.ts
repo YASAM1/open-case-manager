@@ -81,3 +81,8 @@ export const personSchema = z.object({
   phone: z.string().trim().max(40, "Phone must be 40 characters or fewer."),
 });
 export type PersonValues = z.input<typeof personSchema>;
+
+export const personLinkSchema = z.object({
+  existingContactId: z.string().trim().min(1, "Choose a person."),
+  role: personSchema.shape.role,
+});

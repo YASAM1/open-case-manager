@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F017** (2026-11-23): "Someone already on file" mode links an existing contact; per-row Edit (shared contact + this role) and Remove (this matter only), all audited. Verified in Chrome: Dale Ortiz on Okonkwo + Rivera, phone edit showed on both, removal from Rivera left Okonkwo.
 - **F016** (2026-11-23): Role list comes from PERSON_ROLES (6 roles), enforced by a zod enum. Verified in Chrome: dialog dropdown lists exactly the six roles.
 - **F015** (2026-11-23): People section on the matter page + "Add person" on-page dialog (name, role, org, email, phone) -> contact + matter_person link + audit. Verified in Chrome: Jordan Pike / Opposing counsel on Okonkwo after reload.
 - **F014** (2026-11-23): /archive lists archived matters and leads with who/when and Restore (audit-logged; stage untouched). Reached from Archive buttons on Matters/Leads. Verified in Chrome: Lindqvist restored to the list in Retained.
