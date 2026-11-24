@@ -10,6 +10,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "seed": "tsx scripts/seed.ts",
+    "scan": "gitleaks git . --redact --no-banner",
     "progress": "node scripts/progress.mjs"
   },
   "dependencies": {
