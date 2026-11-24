@@ -45,6 +45,7 @@ export default function DraftCard({ d, footer }: { d: DraftRow; footer?: ReactNo
           {d.kind === "demand_outline" && d.parsed && (
             // Formatted letter downloads (PDF / Word), signed-in + audit-logged.
             <span className="flex shrink-0 items-center gap-1" aria-label="Download letter">
+              <Link href={`/review/${d.id}`} className="inline-flex h-6 items-center rounded-[6px] border border-input bg-panel px-2 text-[12px] font-medium leading-4 text-ink hover:bg-ground">Preview</Link>
               <a href={`/api/drafts/${d.id}/letter?format=pdf`} className="inline-flex h-6 items-center rounded-[6px] border border-input bg-panel px-2 text-[12px] font-medium leading-4 text-ink hover:bg-ground">PDF</a>
               <a href={`/api/drafts/${d.id}/letter?format=docx`} className="inline-flex h-6 items-center rounded-[6px] border border-input bg-panel px-2 text-[12px] font-medium leading-4 text-ink hover:bg-ground">Word</a>
             </span>
