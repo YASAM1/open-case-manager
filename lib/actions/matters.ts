@@ -154,3 +154,21 @@ export async function restoreMatter(matterId: string): Promise<void> {
   revalidatePath("/matters");
   revalidatePath("/archive");
 }
+
+// Kanban drag (F026): change a matter's stage. Returns an error message instead of throwing so the board can roll back.
+export async function moveMatterStage(matterId: string, stage: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const me = await requireUser(); // any signed-in staff member can move cards
+  const m = db.select().from(schema.matter).where(eq(schema.matter.id, matterId)).get();
+  if (!m || m.archivedAt) return { ok: false, error: "This matter is no longer open." };
+  if (!STAGES[m.caseType].includes(stage)) return { ok: false, error: "That stage doesn't belong to this case type." };
+  if (m.stage === stage) return { ok: true };
+
+  db.transaction((tx) => {
+    tx.update(schema.matter).set({ stage, updatedAt: new Date() }).where(eq(schema.matter.id, matterId)).run();
+    audit(tx, me, "update", "matter", matterId, `Moved ${m.number} on the board: stage ${m.stage} → ${stage}`);
+  });
+  revalidatePath("/board");
+  revalidatePath("/matters");
+  revalidatePath(`/matters/${matterId}`);
+  return { ok: true };
+}

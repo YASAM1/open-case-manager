@@ -375,7 +375,7 @@
       "Refresh the page",
       "The card is still in Treatment and the matter page shows the new stage"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F027",

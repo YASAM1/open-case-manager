@@ -14,6 +14,7 @@
     "progress": "node scripts/progress.mjs"
   },
   "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
     "better-auth": "^1.7.27",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
