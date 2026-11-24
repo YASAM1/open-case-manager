@@ -141,7 +141,7 @@ export const task = sqliteTable(
     dueDate: text("due_date"), // YYYY-MM-DD
     completedAt: integer("completed_at", { mode: "timestamp_ms" }),
     completedById: text("completed_by_id").references(() => user.id), // who ticked it (F040)
-    source: text("source", { enum: ["manual", "automation"] }).notNull().default("manual"),
+    source: text("source", { enum: ["manual", "automation", "template"] }).notNull().default("manual"), // template = matter template (F073)
     automationRunId: text("automation_run_id"),
     ...timestamps,
   },
@@ -425,6 +425,15 @@ export const timeEntry = sqliteTable(
   },
   (t) => [index("time_entry_matter_idx").on(t.matterId), index("time_entry_user_idx").on(t.userId)],
 );
+
+// Matter templates (F073): default tasks and key dates for every new matter of a case type. Editable in Settings.
+export const matterTemplate = sqliteTable("matter_template", {
+  caseType: text("case_type", { enum: ["pi", "family"] }).primaryKey(),
+  tasks: text("tasks").notNull(), // JSON [{title, dueInDays, owner: "attorney" | "paralegal"}]
+  keyDates: text("key_dates").notNull(), // JSON [{label, daysAfterOpening}]
+  updatedById: text("updated_by_id").references(() => user.id),
+  ...timestamps,
+});
 
 // Next matter number per prefix and year (F117). Numbers only ever go up.
 export const matterNumberCounter = sqliteTable(

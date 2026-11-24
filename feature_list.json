@@ -1038,7 +1038,7 @@
       "Edit the Family Law template",
       "New Family Law matters get those default tasks"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F074",

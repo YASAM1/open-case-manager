@@ -432,8 +432,8 @@ export default async function MatterPage({
                       <li key={t.id} data-task={t.title} className="flex min-h-11 items-center gap-3 border-b border-line-soft py-2">
                         <TaskCheckbox taskId={t.id} title={t.title} done={false} />
                         <span className="min-w-0 grow text-[14px] leading-[18px] text-ink">{t.title}</span>
-                        {t.source === "automation" && (
-                          <span className="shrink-0 rounded-[5px] border border-line px-[6px] py-px text-[11px] leading-[14px] text-muted">Automation</span>
+                        {(t.source === "automation" || t.source === "template") && (
+                          <span className="shrink-0 rounded-[5px] border border-line px-[6px] py-px text-[11px] leading-[14px] text-muted">{t.source === "template" ? "Template" : "Automation"}</span>
                         )}
                         <span className="flex w-[140px] shrink-0 items-center gap-2 text-[13px] text-body">
                           {t.ownerInitials && <Avatar initials={t.ownerInitials} color={t.ownerColor ?? "#6F6E69"} />}

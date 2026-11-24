@@ -204,6 +204,13 @@
       "when": 1795553882537,
       "tag": "0028_fancy_karma",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1795554288862,
+      "tag": "0029_strong_guardsmen",
+      "breakpoints": true
     }
   ]
 }

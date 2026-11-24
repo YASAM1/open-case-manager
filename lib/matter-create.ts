@@ -1,5 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { addDays } from "@/lib/checklists";
+import { getTemplate } from "@/lib/templates";
 import { runStageAutomation } from "@/lib/automations";
 import type { CurrentUser } from "@/lib/current-user";
 import { STAGES, type CaseType } from "@/lib/domain";
@@ -56,6 +58,12 @@ export function insertMatter(tx: Tx, me: CurrentUser, m: NewMatter) {
     tx.insert(schema.matterPerson).values({ id: id(), matterId, contactId: oppId, role: "opposing_party" }).run();
   }
   tx.update(schema.conflictCheck).set({ matterId, updatedAt: new Date() }).where(eq(schema.conflictCheck.id, m.conflictCheckId)).run();
+  // F073: the case type's matter template adds its default tasks and key dates.
+  const tpl = getTemplate(m.caseType);
+  for (const t of tpl.tasks) {
+    tx.insert(schema.task).values({ id: id(), matterId, title: t.title, ownerId: m.attorneyId, dueDate: addDays(t.dueInDays), source: "template" }).run();
+  }
+  for (const k of tpl.keyDates) tx.insert(schema.keyDate).values({ id: id(), matterId, label: k.label, date: addDays(k.daysAfterOpening) }).run();
   runStageAutomation(tx, { id: matterId, caseType: m.caseType, attorneyId: m.attorneyId, paralegalId: null }, stage, m.trigger);
   return { matterId, number, stage };
 }
