@@ -1209,7 +1209,7 @@
       "Open /dashboard",
       "See spend, leads, signed, cost per case and fees signed per channel, plus Leads → Contacted → Qualified → Signed"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F088",

@@ -95,3 +95,21 @@ export function revenueSeries(month: string, n = 6) {
   for (let i = 0; i < n; i++) { out.unshift({ month: m, ...revenue(m) }); m = prevMonth(m); }
   return out;
 }
+
+// F087: lead-channel rows with spend, cost per signed case and estimated fees signed.
+export function channelEconomics(month: string, base: { channel: string; leads: number; signed: number }[]) {
+  const sp = spend(month);
+  const avg = averageCaseValue();
+  const signed = signedMatters(month);
+  const rows = new Map(base.map((r) => [r.channel, { ...r, spend: 0, fees: 0 }]));
+  for (const [ch, cents] of sp.byChannel) {
+    if (!rows.has(ch)) rows.set(ch, { channel: ch, leads: 0, signed: 0, spend: 0, fees: 0 });
+    rows.get(ch)!.spend = cents;
+  }
+  for (const m of signed) {
+    const r = rows.get(m.referralSource || "Not recorded");
+    if (r) r.fees += avg[m.caseType] ?? 0;
+  }
+  return [...rows.values()].sort((a, b) =>
+    Number(a.channel === "Not recorded") - Number(b.channel === "Not recorded") || b.signed - a.signed || b.spend - a.spend || b.leads - a.leads || a.channel.localeCompare(b.channel));
+}

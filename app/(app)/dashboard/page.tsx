@@ -3,7 +3,7 @@ import MonthSelect from "@/components/MonthSelect";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { requireUser } from "@/lib/current-user";
 import { currentMonth, getDashboard, monthRange, recentMonths } from "@/lib/dashboard";
-import { costByType, firmMetrics, revenueSeries } from "@/lib/metrics";
+import { channelEconomics, costByType, firmMetrics, revenueSeries } from "@/lib/metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +42,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const m = firmMetrics(month); // F085
   const cbt = costByType(month); // F086
   const series = revenueSeries(month);
+  // F087: channels with spend, leads or signed matters; cost per case = spend ÷ signed; fees = signed × avg fee by type.
+  const channels = channelEconomics(month, d.channels);
   const maxRev = Math.max(1, ...series.flatMap((r) => [r.collected, r.billed]));
   const prevLabel = monthRange(m.prev).start.toLocaleDateString("en-US", { month: "short" });
   const maxFunnel = Math.max(1, d.funnel[0].n);
@@ -121,26 +123,26 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <span className="w-[84px] shrink-0 text-right">Cost / case</span>
               <span className="w-[90px] shrink-0 text-right">Fees signed</span>
             </div>
-            {d.channels.length === 0 && <p className="py-3 text-[13px] text-faint">No leads or new matters this month.</p>}
-            {d.channels.map((c) => (
+            {channels.length === 0 && <p className="py-3 text-[13px] text-faint">No leads or new matters this month.</p>}
+            {channels.map((c) => (
               <div key={c.channel} data-channel={c.channel} className="flex h-10 shrink-0 items-center border-b border-line-soft last:border-b-0">
                 <span className={`grow truncate text-[14px] leading-[18px] ${c.channel === "Not recorded" ? "text-muted" : "text-ink"}`}>{c.channel}</span>
-                <span className={`w-20 shrink-0 text-right text-faint ${mono}`}>—</span>
+                <span className={`w-20 shrink-0 text-right ${c.spend ? "text-body" : "text-faint"} ${mono}`} data-col="spend">{c.spend ? money(c.spend, true) : "—"}</span>
                 <span className={`w-16 shrink-0 text-right text-body ${mono}`} data-col="leads">{c.leads}</span>
                 <span className={`w-16 shrink-0 text-right text-body ${mono}`} data-col="signed">{c.signed}</span>
-                <span className={`w-[84px] shrink-0 text-right text-faint ${mono}`}>—</span>
-                <span className={`w-[90px] shrink-0 text-right text-faint ${mono}`}>—</span>
+                <span className={`w-[84px] shrink-0 text-right ${c.spend && c.signed ? "font-semibold text-ink" : "text-faint"} ${mono}`} data-col="cpc">{c.spend && c.signed ? money(Math.round(c.spend / c.signed)) : "—"}</span>
+                <span className={`w-[90px] shrink-0 text-right ${c.fees ? "text-body" : "text-faint"} ${mono}`} data-col="fees">{c.fees ? money(c.fees, true) : "—"}</span>
               </div>
             ))}
             <div className="flex h-10 shrink-0 items-center border-t border-line">
               <span className="grow text-[13px] font-semibold text-ink">Total</span>
-              <span className="w-20 shrink-0" />
+              <span className={`w-20 shrink-0 text-right font-semibold text-ink ${mono}`} data-total="spend">{money(m.adSpend, true)}</span>
               <span className={`w-16 shrink-0 text-right font-semibold text-ink ${mono}`}>{d.totals.leads}</span>
               <span className={`w-16 shrink-0 text-right font-semibold text-ink ${mono}`}>{d.totals.signed}</span>
-              <span className="w-[84px] shrink-0" />
-              <span className="w-[90px] shrink-0" />
+              <span className={`w-[84px] shrink-0 text-right font-semibold text-ink ${mono}`}>{m.costPerSigned === null ? "—" : money(m.costPerSigned)}</span>
+              <span className={`w-[90px] shrink-0 text-right font-semibold text-ink ${mono}`}>{money(channels.reduce((n, c) => n + c.fees, 0), true)}</span>
             </div>
-            <p className="pt-2 text-[12px] leading-4 text-faint">Leads created and matters opened this month, by referral source. Spend, cost per case and fees appear once ad spend and billing are tracked.</p>
+            <p className="pt-2 text-[12px] leading-4 text-faint">Leads created and matters opened this month, by referral source. Spend comes from Marketing; fees signed are estimated from each matter type’s average fee.</p>
           </section>
 
           <section aria-label="Lead funnel" className="flex min-w-0 basis-0 flex-col gap-3" style={{ flexGrow: 1 }}>
