@@ -30,6 +30,7 @@ export default async function MattersPage({ searchParams }: { searchParams: Prom
           subtitle={`${rows.length} open · ${pi} Personal Injury · ${rows.length - pi} Family Law`}
           actions={
             <div className="flex gap-2">
+              <Link href="/conflicts" className={btnSecondary}>Conflict check</Link>
               <Link href="/archive" className={btnSecondary}>Archive</Link>
               <Link href="/matters/new" className={btnPrimary}>+ New matter</Link>
             </div>

@@ -2,6 +2,7 @@
 
 Newest first. 1–3 lines per feature: what was built and how it was verified.
 
+- **F033** (2026-11-23, pulled forward from M3 at Masai's request): /conflicts searches clients (primary + additional), related people (name or organization) and leads, including archived records, and shows the role. Verified in Chrome: "Bao Tran", "pike", "Reyes", "Kowalski".
 - **F121** (2026-11-23): Server-side sorting via ?sort=&dir= on Matter, Stage, Attorney, Opened (newest first on first click), Next deadline (soonest first, blanks last); aria-sort on headers; Opened + Next deadline columns added. Verified in Chrome by clicking each header and checking row order.
 - **F120** (2026-11-23): lib/phone.ts normalizes to (555) 010-1234 via a shared zod phoneField (matters, leads, people); Add-a-matter gained Client phone/email; client phone shown in the Matters list. Verified in Chrome: 555.010.8890 and 5550104417 formatted on list + detail; 555-0104 rejected inline; lead phone "1 555 010 7731" saved formatted.
 - **F119** (2026-11-23) — NOT PASSING (blocked on M3): "+ Add another client" on /matters/new saves an additional client; detail page shows primary + additional (verified in Chrome on PI-26-045). Last step needs the conflict check (F033, M3) to include both clients; mark passing once F033 searches all matter_client rows.

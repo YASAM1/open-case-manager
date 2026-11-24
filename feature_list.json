@@ -457,7 +457,7 @@
       "Open /conflicts and search an opposing party's name",
       "See every matter or lead where that name appears, with the role it appears in"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F034",
