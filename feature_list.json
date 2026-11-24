@@ -481,7 +481,7 @@
       "Open the new matter",
       "See the conflict record, and the audit log shows the decision"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F036",
