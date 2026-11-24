@@ -750,7 +750,7 @@
       "Complete Google sign-in",
       "Return to the app showing 'Connected as admin@masaiandmasai.example'"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F053",
