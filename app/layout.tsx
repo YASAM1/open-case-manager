@@ -9,6 +9,9 @@ const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter" 
 const jetbrains = JetBrains_Mono({ subsets: ["latin", "latin-ext"], variable: "--font-jetbrains" });
 const sourceSerif = Source_Serif_4({ subsets: ["latin", "latin-ext"], variable: "--font-source-serif" });
 
+// The sidebar reads live counts and the current user from the database on every request.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Open Case Manager · Masai & Masai LLP",
   description: "Open-source case management for a small law firm (learning project).",
