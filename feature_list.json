@@ -1482,7 +1482,7 @@
       "See backups/<timestamp>/ with app.db and uploads/",
       "backups/ is git-ignored"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F103",

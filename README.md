@@ -89,6 +89,7 @@ Connect it from **Settings → Integrations** as an admin.
 | `./init.sh` | Install, migrate, seed on first run, start the dev server |
 | `npm run dev` | Start the dev server only |
 | `npm run seed` | Reset the database to the sample data (**erases** everything in `data/app.db`) |
+| `npm run backup` | Copy the database and `uploads/` into `backups/<timestamp>/` (git-ignored, **not** encrypted) |
 | `npm run db:generate` / `npm run db:migrate` | Create / apply database migrations (Drizzle) |
 | `npm run typecheck` | TypeScript check |
 | `npm run progress` | Scoreboard of `feature_list.json`: features passing, by milestone |
