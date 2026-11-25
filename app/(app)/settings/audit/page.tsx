@@ -11,7 +11,7 @@ const td = "min-h-12 border-b border-line-soft py-[10px] pr-4 align-top text-[13
 
 const ACTION_LABEL: Record<string, string> = {
   create: "Created", update: "Edited", archive: "Archived", restore: "Restored", delete: "Deleted",
-  download: "Downloaded", send: "Sent", create_anyway: "Override",
+  download: "Downloaded", send: "Sent", create_anyway: "Override", export: "Exported", import: "Imported",
 };
 
 // Audit log (F022): who did what, to which record, and when. Admins only.
@@ -22,7 +22,7 @@ export default async function AuditPage() {
   return (
     <Panel title="Audit log">
       <Content>
-        <PageHeader title="Audit log" subtitle={`Latest ${rows.length} changes · create, edit, archive, restore, delete, download and send`} />
+        <PageHeader title="Audit log" subtitle={`Latest ${rows.length} changes · create, edit, archive, restore, delete, download, send, export and import`} />
         <table className="w-full border-collapse">
           <thead>
             <tr>

@@ -1470,7 +1470,7 @@
       "Download a zip with CSV and JSON for matters, leads, people, tasks, time and invoices",
       "The audit log records the export, and a paralegal cannot see the button"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F102",

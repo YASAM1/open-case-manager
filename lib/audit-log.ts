@@ -32,6 +32,8 @@ export function listAuditLog(limit = 200) {
       record = link ? { label: "Matter people", href: `/matters/${link.matterId}` } : { label: "Removed link", href: null };
     } else if (r.entityType === "contact") {
       record = { label: "Contact", href: null };
+    } else if (r.entityType === "firm") {
+      record = { label: "All firm records", href: "/settings/data" };
     }
     return { ...r, record };
   });
