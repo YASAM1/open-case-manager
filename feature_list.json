@@ -1458,7 +1458,7 @@
       "Open SECURITY.md",
       "See 'Built in this repo' and 'Not built — required before real client data' sections"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F101",
