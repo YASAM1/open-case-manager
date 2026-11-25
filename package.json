@@ -12,6 +12,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "seed": "tsx scripts/seed.ts",
     "backup": "tsx scripts/backup.ts",
+    "restore": "tsx scripts/restore.ts",
     "scan": "gitleaks git . --redact --no-banner",
     "progress": "node scripts/progress.mjs"
   },

@@ -90,6 +90,7 @@ Connect it from **Settings → Integrations** as an admin.
 | `npm run dev` | Start the dev server only |
 | `npm run seed` | Reset the database to the sample data (**erases** everything in `data/app.db`) |
 | `npm run backup` | Copy the database and `uploads/` into `backups/<timestamp>/` (git-ignored, **not** encrypted) |
+| `npm run restore <timestamp>` | Put a backup back (stop the app first; your current data is moved aside, never deleted). Steps in [BACKUP.md](BACKUP.md) |
 | `npm run db:generate` / `npm run db:migrate` | Create / apply database migrations (Drizzle) |
 | `npm run typecheck` | TypeScript check |
 | `npm run progress` | Scoreboard of `feature_list.json`: features passing, by milestone |

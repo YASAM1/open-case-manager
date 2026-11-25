@@ -1494,7 +1494,7 @@
       "Run ./init.sh",
       "The app starts with the same matters, and BACKUP.md explains each step"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F104",

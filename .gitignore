@@ -15,6 +15,7 @@ data/
 *.sqlite
 *.sqlite3
 uploads/
+uploads.restoring/
 backups/
 exports/
 
