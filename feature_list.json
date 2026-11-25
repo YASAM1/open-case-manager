@@ -1447,7 +1447,7 @@
       "Open LICENSE",
       "It is the MIT license with the correct year and holder"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F100",
