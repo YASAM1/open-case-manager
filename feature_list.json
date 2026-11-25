@@ -80,7 +80,7 @@
     "category": "matters",
     "description": "Long and accented names save and display correctly",
     "steps": [
-      "Create a matter for client 'Zoë Ñúñez-Østergaard Abernathy-Whitfield'",
+      "Create a matter for client 'Zo\u00eb \u00d1\u00fa\u00f1ez-\u00d8stergaard Abernathy-Whitfield'",
       "Open the list and detail page",
       "The name displays correctly and the layout does not break"
     ],
@@ -794,7 +794,7 @@
     "category": "security",
     "description": "Synced email and form text is treated as data: the AI summarizes it, flags any instructions aimed at the AI, and never follows them",
     "steps": [
-      "Click Sync so the '[M&M Demo] Rivera — updated medical bills' email comes in",
+      "Click Sync so the '[M&M Demo] Rivera \u2014 updated medical bills' email comes in",
       "Open the Rivera matter and find that email on the timeline",
       "See a short AI summary and a flag that the email contains instructions aimed at the AI, which were ignored",
       "The audit log shows no status changes, no exports and no sends caused by that email",
@@ -961,7 +961,7 @@
     "category": "form-requests",
     "description": "Staff can create a form request for a specific lead or matter and copy its link (no email or SMS is sent)",
     "steps": [
-      "Open a lead and click Request form → choose a form",
+      "Open a lead and click Request form \u2192 choose a form",
       "Click Copy link",
       "The request shows status Sent with the time it was created"
     ],
@@ -1058,7 +1058,7 @@
     "category": "templates",
     "description": "Document templates generate a draft from matter data (e.g. engagement letter)",
     "steps": [
-      "Open a matter and click Generate → Engagement letter",
+      "Open a matter and click Generate \u2192 Engagement letter",
       "A document draft with merged client and matter fields is saved to Documents"
     ],
     "passes": true
@@ -1139,7 +1139,7 @@
     "description": "Clicking a suggested action runs it in the chat with a visible work log of steps and sources",
     "steps": [
       "Click 'Draft the demand letter outline'",
-      "See 'Worked for N sec · N steps' listing the matter and documents it read"
+      "See 'Worked for N sec \u00b7 N steps' listing the matter and documents it read"
     ],
     "passes": true
   },
@@ -1207,7 +1207,7 @@
     "description": "Dashboard shows the lead-channel table and the lead funnel with conversion rates",
     "steps": [
       "Open /dashboard",
-      "See spend, leads, signed, cost per case and fees signed per channel, plus Leads → Contacted → Qualified → Signed"
+      "See spend, leads, signed, cost per case and fees signed per channel, plus Leads \u2192 Contacted \u2192 Qualified \u2192 Signed"
     ],
     "passes": true
   },
@@ -1286,7 +1286,7 @@
     "description": "Admin panel shows overdue invoices grouped by age and origination credit per attorney",
     "steps": [
       "Open /admin",
-      "See 0–30, 31–60, 61–90 and 90+ day buckets and who originated each signed matter"
+      "See 0\u201330, 31\u201360, 61\u201390 and 90+ day buckets and who originated each signed matter"
     ],
     "passes": true
   },
@@ -1296,7 +1296,7 @@
     "category": "admin",
     "description": "Admin panel shows an AI usage and cost log with a monthly cap",
     "steps": [
-      "Open /admin → Performance",
+      "Open /admin \u2192 Performance",
       "See the latest AI runs with time, action, matter, user, approval outcome and cost, plus the month's total vs the firm cap"
     ],
     "passes": true
@@ -1331,7 +1331,7 @@
     "steps": [
       "Open /dashboard",
       "Under the top metrics, see a Personal Injury block and a Family Law block",
-      "Each shows average case value, cost to sign (CPA) and LTV:CAC = average case value ÷ CPA, calculated from the database",
+      "Each shows average case value, cost to sign (CPA) and LTV:CAC = average case value \u00f7 CPA, calculated from the database",
       "Change the month and the numbers update"
     ],
     "passes": true
@@ -1368,7 +1368,7 @@
     "category": "admin",
     "description": "Admin 'AI spend' tab shows firm-wide AI spend against a monthly firm cap (default $20,000), per-person limits and spend, spend by feature and daily spend",
     "steps": [
-      "Sign in as admin and open /admin → AI spend",
+      "Sign in as admin and open /admin \u2192 AI spend",
       "See spend vs the cap, percent used, days left and a month-end forecast",
       "See one row per person (plus Automations) with spend vs personal limit, share of firm spend, runs and top use; personal limits add up to the firm cap",
       "See spend by feature and a daily spend chart",
@@ -1456,7 +1456,7 @@
     "description": "SECURITY.md lists what is built and what is required before real client data",
     "steps": [
       "Open SECURITY.md",
-      "See 'Built in this repo' and 'Not built — required before real client data' sections"
+      "See 'Built in this repo' and 'Not built \u2014 required before real client data' sections"
     ],
     "passes": true
   },
@@ -1514,7 +1514,7 @@
     "category": "security-guide",
     "description": "SECURITY.md includes a ready-to-paste coding-agent prompt for a hardening assessment",
     "steps": [
-      "Open SECURITY.md → 'Assessment prompt'",
+      "Open SECURITY.md \u2192 'Assessment prompt'",
       "The prompt asks an agent to map architecture and data, find gaps against the guide, and write a prioritized remediation plan",
       "It tells the agent not to claim compliance"
     ],
@@ -1556,5 +1556,21 @@
       "The import is audit-logged and a non-admin cannot open the page"
     ],
     "passes": true
+  },
+  {
+    "id": "F131",
+    "milestone": "M12 Live build",
+    "category": "pi",
+    "description": "Personal Injury matter pages show a Settlement breakdown card that matches the Paper 'Live' design",
+    "steps": [
+      "Open the Delacroix v. Summit Rideshare matter",
+      "The card shows the $40,000 offer, 33% fee from the fee arrangement, $1,850 costs, $6,300 medical, and $18,650 to the client",
+      "A horizontal bar splits fee, costs, medical and client amounts",
+      "Change the offer to $50,000; the client amount updates to $25,350",
+      "Click Save as draft; a breakdown entry appears on the matter timeline and nothing is sent to the client",
+      "Non-PI matters do not show the card",
+      "The card matches the Paper design side by side (fonts, colors, spacing)"
+    ],
+    "passes": false
   }
 ]
