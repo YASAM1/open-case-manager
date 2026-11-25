@@ -216,6 +216,52 @@ This isn't legal advice. Check your own state bar's rules and opinions.
 
 ---
 
+## 6. Assessment prompt
+
+Paste this into Claude Code (or any coding agent) from the root of **your** copy of the repo. It reads and reports;
+it doesn't change anything. Review its findings yourself; an AI self-assessment is a starting point, not an audit.
+
+```text
+You are a security reviewer. Assess this repository, and how it is deployed, against SECURITY.md
+(section 3 "Not built" and section 5 "SOC 2 / HIPAA hardening guide").
+Do not change any files. Do not print any secret values (keys, tokens, passwords, cookies).
+
+1. Map the architecture and data.
+   Read SECURITY.md, BACKUP.md, CLAUDE.md, .gitignore, .env.example and the server code: routes and
+   server actions, auth and roles, the database schema, file upload and download, exports and backups,
+   and the Gmail and AI integrations. Then write:
+   - a component list (what runs where);
+   - a data inventory: each kind of data (client details, matter notes, documents, medical records,
+     emails, time and billing, audit log, sign-in data), where it is stored, and who can read it;
+   - every place data leaves the machine, compared with SECURITY.md section 4. Flag anything missing.
+2. Find gaps against the guide.
+   For every area in sections 5.1 to 5.7 and every row in 5.8 and 5.9, mark it Done, Partly done or
+   Not done, with evidence: the file and line, or the missing piece. Treat a claim in SECURITY.md as
+   unproven until you find it in the code.
+3. Check these specifically:
+   - Does every server route and server action check both the signed-in user and their role?
+     List any that don't.
+   - Is there any path that serves an uploaded file or an export without an auth check?
+   - Can any AI output be sent, saved as final, or acted on without a human approval step?
+   - Can text from an email or a public form make the AI take an action?
+   - Can the Gmail sync read anything outside GMAIL_DEMO_LABEL?
+   - Are any secrets, real-looking personal data, database files, uploads, backups or exports tracked
+     by git? (Run: git ls-files | grep -E '\.env|\.db|\.sqlite|uploads/|backups/|exports/')
+   - Run `gitleaks git . --redact` if it is installed, and report the findings without printing secrets.
+4. Write a prioritized remediation plan.
+   List the top 10 gaps, most serious first. For each: the risk in one plain-English sentence, the fix,
+   the files to change, a rough size (small, medium, large), and whether it blocks real client data.
+   Then list quick wins (under an hour each) separately.
+5. Do not claim compliance. Never say or imply that the project, or any deployment of it, is
+   SOC 2 certified, SOC 2 compliant, HIPAA compliant or "compliant" with anything. Describe controls,
+   evidence and gaps only. SOC 2 requires an independent audit, and HIPAA applicability needs
+   qualified legal or compliance advice.
+6. End your report with this line exactly:
+   "This is a self-assessment, not an audit or certification."
+```
+
+---
+
 ## Supported versions
 
 Only the latest commit on `main` gets fixes. This is a teaching repo, so there are no versioned releases or backports.

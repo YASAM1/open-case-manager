@@ -1518,7 +1518,7 @@
       "The prompt asks an agent to map architecture and data, find gaps against the guide, and write a prioritized remediation plan",
       "It tells the agent not to claim compliance"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F106",
