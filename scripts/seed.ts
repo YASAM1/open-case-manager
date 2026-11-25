@@ -47,6 +47,8 @@ type SeedMatter = {
   people?: { person: string; role: PersonRole }[]; // keys into sharedPeople
   dates?: { label: string; date: string }[];
   tasks?: { title: string; owner: string; dueInDays: number }[]; // negative = overdue
+  fee?: { contingencyPct: number; contingencySuitPct?: number }; // F127: PI contingency terms
+  negotiations?: { kind: "demand" | "offer"; amountCents: number; date: string; party?: string; note?: string }[]; // F124
 };
 
 // People who appear on more than one matter (e.g. Jordan Pike, F017 / conflict checks).
@@ -57,6 +59,7 @@ const sharedPeople: Record<string, Person> = {
   metro: { first: "Metro Transit Authority", org: "Metro Transit Authority" },
   keystone: { first: "Keystone Freight Inc.", org: "Keystone Freight Inc." },
   coastline: { first: "Coastline Freight LLC", org: "Coastline Freight LLC" },
+  summit: { first: "Summit Rideshare", org: "Summit Rideshare" },
   sunrise: { first: "Sunrise Foods Co.", org: "Sunrise Foods Co." },
   baoTran: { first: "Bao", last: "Tran", phone: "(555) 010-3390" },
   ngozi: { first: "Ngozi", last: "Okafor" },
@@ -113,6 +116,16 @@ const matters: SeedMatter[] = [
     clients: [{ first: "Ana", last: "Rivera", email: "ana.rivera@example.com", phone: "(555) 010-2231" }],
     people: [{ person: "coastline", role: "opposing_party" }],
     dates: [{ label: "Statute of limitations", date: "2027-12-02" }, { label: "MRI follow-up", date: "2026-12-09" }],
+  },
+  {
+    number: "PI-26-049", name: "Delacroix v. Summit Rideshare", caseType: "pi", stage: "Negotiation",
+    attorney: "u_jordan", paralegal: "u_dev", referral: "Instagram",
+    openedOn: "2026-03-02", incidentDate: "2025-06-15",
+    description: "Rideshare collision. Case costs to date: $1,850. Medical bills: $6,300.",
+    clients: [{ first: "Marie", last: "Delacroix", email: "marie.delacroix@example.com", phone: "(555) 010-7712" }],
+    people: [{ person: "summit", role: "opposing_party" }],
+    fee: { contingencyPct: 33, contingencySuitPct: 40 },
+    negotiations: [{ kind: "offer", amountCents: 4_000_000, date: "2026-11-23", party: "Summit Rideshare", note: "Reported in the client's email of Nov 23." }],
   },
   {
     number: "PI-26-041", name: "Abernathy v. Sunrise Foods", caseType: "pi", stage: "Intake",
@@ -229,7 +242,11 @@ async function seed() {
         })()),
         hourlyRateCents: m.caseType === "family" ? 32500 : null, // family = hourly $325; PI = contingency
         feeType: m.caseType === "family" ? ("hourly" as const) : ("contingency" as const), // F127
+        contingencyPct: m.fee?.contingencyPct ?? null, contingencySuitPct: m.fee?.contingencySuitPct ?? null,
       }).run();
+      for (const n of m.negotiations ?? []) {
+        tx.insert(schema.negotiationEntry).values({ id: id(), matterId, kind: n.kind, amountCents: n.amountCents, date: n.date, party: n.party ?? null, note: n.note ?? null, createdById: m.attorney }).run();
+      }
 
       m.clients.forEach((c, i) => {
         const contactId = id();
