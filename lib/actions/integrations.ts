@@ -32,6 +32,7 @@ export async function syncGmail(_prev: SyncState, _fd: FormData): Promise<SyncSt
   const ai = await analyzePendingEmails(); // F116: summarize + flag; display only
   audit(db, me, "update", "integration", "gmail", `Synced Gmail label “${r.label}”: ${r.imported} imported (${r.matched} linked to matters, ${r.unmatched} not matched), ${r.skipped} already imported; AI read ${ai.analyzed}, flagged ${ai.flagged}`);
   revalidatePath("/matters", "layout");
+  revalidatePath("/inbox");
   return {
     message: r.imported
       ? `Imported ${r.imported} ${r.imported === 1 ? "email" : "emails"} from “${r.label}”: ${r.matched} linked to matters${r.unmatched ? `, ${r.unmatched} not matched to a client` : ""}.`
