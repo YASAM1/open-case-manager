@@ -12,8 +12,9 @@ fi
 if [ -f package.json ]; then
   [ -d node_modules ] || npm install
   mkdir -p data uploads
-  if npm run | grep -q " db:migrate"; then npm run db:migrate; fi
-  if [ ! -f data/.seeded ] && npm run | grep -q " seed"; then
+  has_script() { node -e "process.exit(require('./package.json').scripts?.['$1'] ? 0 : 1)"; }
+  if has_script db:migrate; then npm run db:migrate; fi
+  if [ ! -f data/.seeded ] && has_script seed; then
     npm run seed && touch data/.seeded
   fi
   echo "Starting Open Case Manager at http://localhost:3000"
