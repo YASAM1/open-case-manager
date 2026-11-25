@@ -33,7 +33,7 @@ export function listAuditLog(limit = 200) {
     } else if (r.entityType === "contact") {
       record = { label: "Contact", href: null };
     } else if (r.entityType === "firm") {
-      record = { label: "All firm records", href: "/settings/data" };
+      record = r.entityId === "legacy-tracker" ? { label: "Legacy tracker import", href: "/admin/import" } : { label: "All firm records", href: "/settings/data" };
     }
     return { ...r, record };
   });

@@ -6,7 +6,7 @@ export const MAX_CSV_BYTES = 200_000;
 export const MAX_CSV_ROWS = 500;
 
 // Minimal RFC-4180-style parser: commas, quoted fields, doubled quotes, CRLF.
-function parseCsv(text: string): string[][] {
+export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [], field = "", quoted = false;
   for (let i = 0; i < text.length; i++) {

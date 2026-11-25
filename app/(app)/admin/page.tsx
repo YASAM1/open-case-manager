@@ -60,6 +60,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 {t === "performance" ? "Performance" : "AI spend"}
               </Link>
             ))}
+            <Link href="/admin/import" className="-mb-px flex pb-[10px] text-[13px] leading-4 text-muted hover:text-ink">Import</Link>
           </nav>
         </div>
 

@@ -1,4 +1,5 @@
 import { and, desc, eq } from "drizzle-orm";
+import Link from "next/link";
 import { Content, PageHeader, Panel } from "@/components/Panel";
 import { btnPrimary } from "@/components/ui";
 import { db, schema } from "@/db";
@@ -61,6 +62,10 @@ export default async function DataPage() {
           </table>
           <p className="text-[13px] leading-[18px] text-muted">Sign-in passwords, sessions and email tokens are never exported. Keep the zip somewhere safe: it holds client records.</p>
         </section>
+
+        <p className="text-[13px] leading-[18px] text-muted">
+          Moving from the old intake tracker? <Link href="/admin/import" className="text-ink underline">Import it from CSV</Link> with a preview that cleans up and flags each row.
+        </p>
 
         <section aria-label="Recent exports" className="flex flex-col gap-3">
           <h2 className="text-[15px] font-semibold leading-[18px] text-ink">Recent exports</h2>

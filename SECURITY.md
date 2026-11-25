@@ -28,7 +28,7 @@ These are built and tested through `feature_list.json` (each one passed a browse
 |---|---|
 | **Sign-in and roles** | Email and password sign-in (Better Auth, public sign-up off). Sessions last 12 hours. Three roles: `admin`, `attorney`, `paralegal`. **Every** server route and server action checks the signed-in user *and* their role, so hiding a button is never the only protection. Signed-out requests are redirected to sign-in. |
 | **Role limits** | Paralegals can't delete matters, change billing rates, see admin pages or open other people's activity. Search, chat and natural-language search only return records the user may see. Admin pages return a real 403 to other roles. |
-| **Audit log** | Create, update, delete, archive, restore, download, send and export actions each write a row: who, what, when, and which record. Only admins can view it (Settings → Audit log). |
+| **Audit log** | Create, update, delete, archive, restore, download, send, export and import actions each write a row: who, what, when, and which record. Only admins can view it (Settings → Audit log). |
 | **Secrets** | Keys live only in `.env`, which git ignores. `.env.example` lists every variable with blank values. The full git history is scanned with `gitleaks` (`npm run scan`). |
 | **Input checks** | Every server input is validated with `zod`. Public form pages also limit size, file type and request rate (IPs are hashed with a salt from `.env`, never stored raw). |
 | **Public links** | Intake forms and per-client form requests use long unguessable tokens. A form request never sends email or SMS; staff copy the link themselves. |
@@ -40,6 +40,7 @@ These are built and tested through `feature_list.json` (each one passed a browse
 | **Conflict checks** | No matter opens without a recorded conflict check (names searched, who ran it, when, decision). A "Potential conflict" needs attorney or admin approval. |
 | **Archive, don't delete** | Leads, matters and documents are archived and can be restored. Only admins can permanently delete (archived matters only, same-origin requests only), and every archive, restore and delete is logged. |
 | **Exports** | Only admins can export firm records (Settings → Data: one zip of CSV + JSON). The server checks the role and the request origin, every export is audit-logged, and sign-in passwords, sessions and email tokens are never included. Spreadsheet formulas in exported text are neutralized. |
+| **Legacy import** | Only admins can import the old tracker CSV (Admin → Import, 200 KB / 500 rows max). Nothing is saved until a person reviews the preview; the server re-checks every row, every imported matter gets a recorded conflict check (matches need explicit admin approval), and the import is audit-logged. |
 | **Local backups** | `npm run backup` copies the database (SQLite online backup, safe while running) and `uploads/` into `backups/<timestamp>/` with a checksum manifest. `backups/` is git-ignored. `npm run restore` checks the checksum and integrity before replacing anything and moves the current data aside instead of deleting it (steps in `BACKUP.md`). These copies are **not** encrypted and stay on the same machine (see section 3). |
 | **AI spend limits** | A firm-wide monthly AI cap (default $20,000) and per-person limits, stored in the database and editable by admins. Admins are alerted at 80%. At 100%, AI pauses for everyone except admins. Every AI call is logged with its cost. |
 | **Work records only** | The "Agents and People" view uses work records only: tasks, time entries, matter changes, sends and approvals. No screen capture, keystroke logging or idle tracking. |
@@ -119,7 +120,7 @@ compliance professional.
 | | |
 |---|---|
 | **Control** | Security-relevant actions are logged with who, what, when and which record; logs are protected, kept for a set period and actually reviewed; alerts fire on suspicious activity. |
-| **Evidence in this repo** | `audit_log` table written by `lib/audit.ts` for create, update, archive, restore, delete, download, send and export (admins view it in Settings → Audit log). Conflict checks record names searched, who, when and the decision. AI calls are logged with user, model and cost (`ai_run`). AI drafts record who approved or rejected them. |
+| **Evidence in this repo** | `audit_log` table written by `lib/audit.ts` for create, update, archive, restore, delete, download, send, export and import (admins view it in Settings → Audit log). Conflict checks record names searched, who, when and the decision. AI calls are logged with user, model and cost (`ai_run`). AI drafts record who approved or rejected them. |
 | **Gaps** | Tamper-evident or append-only log storage (today an admin with file access could edit it); a retention period; a log of sign-in successes and failures; alerts for repeated failed sign-ins, bulk exports, unusual downloads and role changes; a scheduled log review with notes. |
 
 ### 5.4 Backups and recovery

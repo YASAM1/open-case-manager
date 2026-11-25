@@ -1555,6 +1555,6 @@
       "Import creates leads and matters with notes kept",
       "The import is audit-logged and a non-admin cannot open the page"
     ],
-    "passes": false
+    "passes": true
   }
 ]

@@ -71,6 +71,7 @@ export const matter = sqliteTable(
     closedOn: text("closed_on"), // YYYY-MM-DD
     archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
     archivedById: text("archived_by_id").references(() => user.id),
+    legacyFileNo: text("legacy_file_no"), // "File #" from the old tracker when imported (F130); catches a second import
     ...timestamps,
   },
   (t) => [index("matter_archived_idx").on(t.archivedAt)],
@@ -127,6 +128,7 @@ export const lead = sqliteTable(
     channel: text("channel", { enum: ["manual", "web_form"] }).notNull().default("manual"), // how the lead reached us (F066)
     notes: text("notes"),
     convertedMatterId: text("converted_matter_id"), // set when the lead becomes a matter (F037)
+    legacyFileNo: text("legacy_file_no"), // "File #" from the old tracker when imported (F130)
     archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
     archivedById: text("archived_by_id").references(() => user.id),
     ...timestamps,
