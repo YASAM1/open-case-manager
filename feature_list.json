@@ -1541,7 +1541,7 @@
       "Run gitleaks git .",
       "Report shows no leaks"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F130",
