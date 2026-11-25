@@ -1436,7 +1436,7 @@
       "Open README.md",
       "See: what it is, setup steps, feature list, disclaimer, credit to the Anthropic harness article"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F099",
