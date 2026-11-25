@@ -1506,7 +1506,7 @@
       "See sections for access control, encryption, logging, backups, vendors, incident response and HIPAA notes for PI medical records",
       "See a clear statement that SOC 2 needs an independent audit and HIPAA applicability needs qualified advice"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "F105",

@@ -82,6 +82,140 @@ These are built and tested through `feature_list.json` (each one passed a browse
 
 ---
 
+## 5. SOC 2 / HIPAA hardening guide
+
+> **Implementation is not certification.** This guide is a work list for hardening the app toward SOC 2 and HIPAA
+> expectations. Finishing it does **not** make you SOC 2 certified or HIPAA compliant.
+> - **SOC 2 requires an independent audit.** Only a licensed CPA firm can examine your controls and issue a
+>   SOC 2 report, and the report covers your whole organization and its processes, not one piece of software.
+> - **Whether HIPAA applies to your firm, and what it requires, needs qualified legal or compliance advice.**
+>   HIPAA obligations depend on your role (for example, acting as a business associate) and on your whole
+>   organization: people, policies, devices and vendors, not just this app.
+>
+> Nothing in this repo should be described as "SOC 2 compliant," "HIPAA compliant" or "certified."
+
+Each area below lists the **control** (what good looks like), the **evidence in this repo** (what exists today and
+where to point an auditor or reviewer) and the **gaps** (what's left). Work through it with your IT provider or a
+compliance professional.
+
+### 5.1 Access control
+
+| | |
+|---|---|
+| **Control** | Every person has their own account; access follows the least privilege their job needs; access is reviewed and removed promptly; strong authentication. |
+| **Evidence in this repo** | Unique sign-ins (Better Auth, public sign-up off, 12+ character passwords, 12-hour sessions). Roles `admin` / `attorney` / `paralegal` checked on the server in every route and action (`lib/current-user.ts` `requireUser`, real 403 pages). Admin-only users page, audit log, exports and permanent delete. Search and chat filter by role (`lib/visibility.ts`). |
+| **Gaps** | MFA; account lockout after failed sign-ins; idle timeout and "sign out everywhere"; a written joiner / mover / leaver process; quarterly access reviews with a record of who reviewed what; per-matter access limits (ethical walls) for conflicts. |
+
+### 5.2 Encryption
+
+| | |
+|---|---|
+| **Control** | Client data is encrypted in transit and at rest; keys are managed outside the app and rotated. |
+| **Evidence in this repo** | Calls to Google and Anthropic use HTTPS. Secrets live only in `.env` (git-ignored) and are read through `process.env`. Passwords are hashed by Better Auth, never stored in plain text. |
+| **Gaps** | HTTPS-only deployment with HSTS (local dev is plain `http://localhost`); an encrypted database (for example SQLCipher or a managed encrypted database) and full-disk encryption on every server and laptop; encrypted backups; a key-management service instead of a `.env` file in production; a rotation schedule for `BETTER_AUTH_SECRET`, OAuth secrets and API keys. |
+
+### 5.3 Logging and monitoring
+
+| | |
+|---|---|
+| **Control** | Security-relevant actions are logged with who, what, when and which record; logs are protected, kept for a set period and actually reviewed; alerts fire on suspicious activity. |
+| **Evidence in this repo** | `audit_log` table written by `lib/audit.ts` for create, update, archive, restore, delete, download, send and export (admins view it in Settings → Audit log). Conflict checks record names searched, who, when and the decision. AI calls are logged with user, model and cost (`ai_run`). AI drafts record who approved or rejected them. |
+| **Gaps** | Tamper-evident or append-only log storage (today an admin with file access could edit it); a retention period; a log of sign-in successes and failures; alerts for repeated failed sign-ins, bulk exports, unusual downloads and role changes; a scheduled log review with notes. |
+
+### 5.4 Backups and recovery
+
+| | |
+|---|---|
+| **Control** | Backups are automatic, encrypted, stored off-site, and restored on a schedule to prove they work; recovery time and recovery point targets are written down. |
+| **Evidence in this repo** | `npm run backup` (consistent SQLite copy + `uploads/` + checksum manifest) and `npm run restore` (checksum and integrity check, current data moved aside, never deleted), documented step by step in [`BACKUP.md`](BACKUP.md). Archive-instead-of-delete for leads, matters and documents. |
+| **Gaps** | Scheduling (backups only run when someone types the command); encryption of backup files; off-site copies; a restore test on a calendar, with the result recorded; written recovery time (RTO) and recovery point (RPO) targets; a retention and destruction schedule for both live records and backups. |
+
+### 5.5 Vendors
+
+| | |
+|---|---|
+| **Control** | Every service that touches client data is known, reviewed before use and re-reviewed yearly, with signed terms covering confidentiality, data use, retention and breach notice. |
+| **Evidence in this repo** | The data-flow table in section 4 lists every place data leaves the machine: Google (Gmail, limited to one label) and Anthropic (only the text an AI step needs). AI output is draft-only, and email text is treated as untrusted data. |
+| **Gaps** | A vendor register with an owner for each vendor; signed commercial terms; confirmation **in writing** of each AI vendor's data retention, training use and staff access (read the current commercial terms and data-use policy; don't rely on a blog post or sales call); a yearly review of each vendor's own SOC 2 report; Business Associate Agreements where HIPAA applies (see 5.7); the hosting provider, email provider and backup storage added to the register once you deploy. |
+
+### 5.6 Incident response
+
+| | |
+|---|---|
+| **Control** | A written plan says how a security incident is spotted, who is in charge, how it's contained, how evidence is kept, and how clients, insurers and regulators are told within the required time. |
+| **Evidence in this repo** | Private vulnerability reporting (section 1). The audit log and AI run log support an investigation. The prompt-injection flag on email and form text shows suspicious content to staff instead of acting on it. |
+| **Gaps** | The plan itself: named incident lead and backup, contact list (IT, cyber insurer, outside counsel), steps to revoke sessions, rotate keys and disconnect Gmail and AI, evidence preservation, state breach-notification and HIPAA breach-notification timelines where they apply, client communication templates, and a yearly tabletop exercise. |
+
+### 5.7 HIPAA notes for Personal Injury medical records
+
+- **Why it comes up:** PI files are full of medical records, bills and treatment notes. When those records come
+  from a HIPAA covered entity (a hospital, doctor or health plan), they may be protected health information (PHI),
+  and providers or clients may ask the firm to sign a **Business Associate Agreement (BAA)**.
+- **Whether HIPAA applies to your firm is a legal question.** A firm that receives records directly from a client
+  with the client's authorization is often in a different position from a firm acting for a covered entity. Get
+  qualified advice; don't assume either way.
+- **If a BAA applies,** every vendor that stores or processes that PHI needs a BAA with you too: your host, your
+  email provider, your backup storage and any AI provider. Check whether each vendor offers a BAA, on which plan,
+  and which of its products the BAA covers. If a vendor won't sign one, PHI must not go to that vendor.
+- **In this app today:** uploaded medical records sit unencrypted in `uploads/`; AI steps can send matter text to
+  Anthropic; Gmail can carry records as attachments. Before PHI goes in: encrypt storage, decide which AI steps may
+  see medical text (or turn them off for PI), limit who can open medical documents, and set a retention period.
+- **Minimum necessary:** request and keep only the records the case needs, and share only what each person or
+  vendor needs.
+
+### 5.8 Mapping to SOC 2 Trust Services Criteria (AICPA)
+
+| Criteria | Control area | In this repo | Still to do |
+|---|---|---|---|
+| **CC1–CC2** Control environment, communication | Written security policies, named owner, staff training | This file, `CLAUDE.md`, `BACKUP.md` | Firm security policy, annual training, signed acceptable-use policy |
+| **CC3** Risk assessment | Yearly risk review | Data-flow table (section 4), gaps (section 3) | Formal risk register, reviewed yearly |
+| **CC5** Control activities | Rules built into the software | Role checks on every route, draft-only AI, human-only sending, conflict gate | Written description and test of each control |
+| **CC6** Logical and physical access | Who can sign in and what they can do | 5.1 | 5.1 gaps |
+| **CC7** System operations | Detect and respond to problems | 5.3, 5.6 | 5.3 and 5.6 gaps |
+| **CC8** Change management | How code changes reach production | Git history, one feature per commit, `feature_list.json` checks, `gitleaks` scan | Required code review, protected `main`, CI tests and secret scanning on every push |
+| **CC9** Risk mitigation, vendors | Third-party risk | 5.5 | 5.5 gaps |
+| **A1** Availability | Backups and recovery | 5.4 | 5.4 gaps |
+| **C1** Confidentiality | Protect confidential data | Git-ignored data, auth-checked file serving, label-scoped Gmail, admin-only export | 5.2 gaps, retention and destruction schedule |
+| **PI1** Processing integrity | Data is complete and correct | `zod` validation, required conflict check, invoice lines copied from time entries | Billing reconciliation reports |
+| **P1–P8** Privacy | Personal information handling | Work-records-only staff view; demo note on public forms | Privacy notice, access and deletion requests, consent records |
+
+### 5.9 Mapping to the HIPAA Security Rule (45 CFR Part 164, Subpart C)
+
+| Safeguard | Section | In this repo | Still to do |
+|---|---|---|---|
+| **Administrative** | §164.308 | Roles, audit log, conflict and approval workflows | Security officer named, risk analysis, workforce training, sanctions policy, contingency plan, BAAs |
+| **Physical** | §164.310 | Nothing (it's software) | Device encryption, screen locks, secure disposal, office and server access controls |
+| **Technical: access control** | §164.312(a) | Unique sign-ins, roles, 12-hour sessions | Emergency access procedure, automatic sign-out on idle, encryption at rest |
+| **Technical: audit controls** | §164.312(b) | Audit log for create, update, delete, download, send and export | Tamper-evident storage, retention, regular review |
+| **Technical: integrity** | §164.312(c) | Archive instead of delete; admin-only permanent delete; document versions kept | Checksums or other tamper detection on stored documents |
+| **Technical: authentication** | §164.312(d) | Password sign-in | MFA |
+| **Technical: transmission security** | §164.312(e) | Gmail and Anthropic APIs use HTTPS | HTTPS-only deployment with HSTS; a reviewed policy before PHI goes in email bodies |
+
+### 5.10 Before real client data: the short checklist
+
+- [ ] MFA on for every account
+- [ ] Deployed only over HTTPS, with the database, disk and backups encrypted
+- [ ] Encrypted off-site backups on a schedule, and one restore actually tested
+- [ ] Every vendor reviewed, with signed agreements (and BAAs where needed)
+- [ ] AI vendor data-use and retention terms confirmed in writing
+- [ ] Access review done, and departed users removed
+- [ ] Monitoring and alerts on sign-ins, exports and permission changes
+- [ ] Incident response plan written and shared with staff
+- [ ] Retention and destruction schedule set
+- [ ] Independent penetration test done, and its findings fixed
+- [ ] All sample data removed (`npm run seed` data is made up)
+
+### 5.11 Legal-ethics notes for law firms (U.S.)
+
+This isn't legal advice. Check your own state bar's rules and opinions.
+
+- **ABA Model Rule 1.1, Comment 8 (competence):** lawyers are expected to understand the benefits and risks of the technology they use.
+- **ABA Model Rule 1.6(c) (confidentiality):** lawyers must make reasonable efforts to prevent unauthorized access to or disclosure of client information.
+- **ABA Formal Opinion 477R (2017):** securing client communications, with a risk-based approach to how sensitive the information is.
+- **ABA Formal Opinion 512 (2024):** generative AI. It covers competence, confidentiality (including whether client data is used to train the vendor's models), supervision, client communication and reasonable fees.
+
+---
+
 ## Supported versions
 
 Only the latest commit on `main` gets fixes. This is a teaching repo, so there are no versioned releases or backports.
